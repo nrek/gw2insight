@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="20 42 112 112" role="img">
+  <title>GW2 Insight</title>
+  <path fill="#c5a778" d="M76 47c14 8 30 12 47 12v31c0 28-17 47-47 60-30-13-47-32-47-60V59c17 0 33-4 47-12Z"/>
+  <path fill="#132724" d="M76 51c14 7 29 11 43 12v27c0 26-16 44-43 56-27-12-43-30-43-56V63c14-1 29-5 43-12Z"/>
+  <path fill="none" stroke="#526d65" stroke-width="1" d="M76 57c12 6 25 9 37 10v23c0 23-13 38-37 50-24-12-37-27-37-50V67c12-1 25-4 37-10Z"/>
+  <path fill="none" stroke="#88c9bb" stroke-width="2" stroke-linejoin="round" d="M45 112 64 92l12 9 12-9 19 20M52 121l15-15 9 7 9-7 15 15M63 130l13-11 13 11"/>
+  <path fill="#e5ded0" d="m76 68 3.7 9.3 8.3 3.7-8.3 3.7L76 94l-3.7-9.3L64 81l8.3-3.7Z"/>
+</svg>
