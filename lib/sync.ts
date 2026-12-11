@@ -13,11 +13,16 @@ import {
   type SnapshotResource,
 } from "@/lib/snapshots";
 
+// First-screen resources lead so they can be flushed to the database (and
+// painted) before the slower inventory/achievement tail finishes. The shell
+// roster needs `characters`; Today needs the vault pair; `account` names the
+// profile. FIRST_SCREEN counts how many entries from the head belong to that
+// early flush.
 const RESOURCES: Array<{ resource: SnapshotResource; path: string; permissions: string[] }> = [
-  { resource: "vault_daily", path: "/v2/account/wizardsvault/daily", permissions: ["account", "progression"] },
-  { resource: "vault_weekly", path: "/v2/account/wizardsvault/weekly", permissions: ["account", "progression"] },
   { resource: "account", path: "/v2/account", permissions: ["account"] },
   { resource: "characters", path: "/v2/characters?ids=all", permissions: ["characters"] },
+  { resource: "vault_daily", path: "/v2/account/wizardsvault/daily", permissions: ["account", "progression"] },
+  { resource: "vault_weekly", path: "/v2/account/wizardsvault/weekly", permissions: ["account", "progression"] },
   { resource: "bank", path: "/v2/account/bank", permissions: ["inventories"] },
   { resource: "materials", path: "/v2/account/materials", permissions: ["inventories"] },
   { resource: "shared", path: "/v2/account/inventory", permissions: ["inventories"] },
@@ -33,9 +38,12 @@ export type SyncReport = {
   problems: string[];
 };
 
+export type CurrentProfileCheck = () => boolean | Promise<boolean>;
+
 const inflight = new Map<string, Promise<SyncReport>>();
-const progress = new Map<string, { done: number; total: number }>();
+const progress = new Map<string, { done: number; total: number; shellReady: boolean }>();
 const SYNC_TAIL = 2;
+const FIRST_SCREEN = 4;
 
 export function readSyncProgress(profileId: string) {
   const row = progress.get(profileId);
@@ -43,6 +51,9 @@ export function readSyncProgress(profileId: string) {
     running: inflight.has(profileId),
     done: row?.done ?? 0,
     total: row?.total ?? RESOURCES.length + SYNC_TAIL,
+    // True once account/characters/vault are committed this run — the shell
+    // can repaint its roster and Today screen while the rest keeps syncing.
+    shellReady: row?.shellReady ?? false,
   };
 }
 
@@ -50,10 +61,11 @@ export function syncProfile(
   db: DatabaseSync,
   profile: ProfileRecord,
   fetchGw2: (apiKey: string, path: string) => Promise<Gw2Result> = gw2Get,
+  currentProfileCheck?: CurrentProfileCheck,
 ): Promise<SyncReport> {
   const existing = inflight.get(profile.id);
   if (existing) return existing;
-  const job = runSync(db, profile, fetchGw2).finally(() => {
+  const job = runSync(db, profile, fetchGw2, currentProfileCheck).finally(() => {
     inflight.delete(profile.id);
     progress.delete(profile.id);
   });
@@ -65,6 +77,7 @@ async function runSync(
   db: DatabaseSync,
   profile: ProfileRecord,
   fetchGw2: (apiKey: string, path: string) => Promise<Gw2Result>,
+  currentProfileCheck?: CurrentProfileCheck,
 ): Promise<SyncReport> {
   if (!profile.apiKey) {
     throw new ProfileError("Add an ArenaNet API key before syncing.", 400);
@@ -74,37 +87,60 @@ async function runSync(
   const freshPayloads = new Map<SnapshotResource, unknown>();
   const outcomes = new Map<SnapshotResource, Parameters<typeof saveSnapshot>[3]>();
   const generation = new Date().toISOString();
-  const isCurrent = () => {
+  const isCurrent = async () => {
+    if (currentProfileCheck) return currentProfileCheck();
     const saved = getProfile(db, profile.id);
     return saved?.apiKey === profile.apiKey && saved?.keyCheckedAt === profile.keyCheckedAt;
   };
   const total = RESOURCES.length + SYNC_TAIL;
+  let shellReady = false;
+
+  const commitOutcomes = () => {
+    db.exec("BEGIN");
+    try {
+      for (const [resource, outcome] of outcomes) saveSnapshot(db, profile.id, resource, outcome, generation);
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+  };
 
   for (let index = 0; index < RESOURCES.length; index += 1) {
     const entry = RESOURCES[index];
-    progress.set(profile.id, { done: index + 1, total });
+    progress.set(profile.id, { done: index + 1, total, shellReady });
+    let rateLimited = false;
     if (profile.permissions.length > 0 && entry.permissions.some((permission) => !profile.permissions.includes(permission))) {
       outcomes.set(entry.resource, { ok: false, error: "Missing permission." });
       problems.push(`${label(entry.resource)}: Missing permission.`);
-      continue;
-    }
-
-    const result = await fetchGw2(profile.apiKey, entry.path);
-    if (!result.ok) {
-      outcomes.set(entry.resource, { ok: false, error: result.message });
-      problems.push(`${label(entry.resource)}: ${result.message}`);
-      if (result.status === 429) {
-        for (const remaining of RESOURCES.slice(index + 1)) outcomes.set(remaining.resource, { ok: false, error: result.message });
-        break;
+    } else {
+      const result = await fetchGw2(profile.apiKey, entry.path);
+      if (!result.ok) {
+        outcomes.set(entry.resource, { ok: false, error: result.message });
+        problems.push(`${label(entry.resource)}: ${result.message}`);
+        if (result.status === 429) {
+          for (const remaining of RESOURCES.slice(index + 1)) outcomes.set(remaining.resource, { ok: false, error: result.message });
+          rateLimited = true;
+        }
+      } else {
+        outcomes.set(entry.resource, { ok: true, payload: result.data });
+        freshPayloads.set(entry.resource, result.data);
       }
-      continue;
     }
 
-    outcomes.set(entry.resource, { ok: true, payload: result.data });
-    freshPayloads.set(entry.resource, result.data);
+    // Early flush: commit the first-screen snapshots (account, characters,
+    // vault) as soon as they are settled so the UI can paint them while the
+    // remaining resources keep syncing.
+    if (!shellReady && index >= FIRST_SCREEN - 1) {
+      if (!(await isCurrent())) return { problems: ["API key changed during sync; discarded the old response."] };
+      commitOutcomes();
+      shellReady = true;
+      progress.set(profile.id, { done: index + 1, total, shellReady });
+    }
+    if (rateLimited) break;
   }
 
-  if (!isCurrent()) return { problems: ["API key changed during sync; discarded the old response."] };
+  if (!(await isCurrent())) return { problems: ["API key changed during sync; discarded the old response."] };
   const roster = freshPayloads.get("characters");
   if (Array.isArray(roster) && !problems.some((s) => s.includes("rate limit"))) {
     const selected = db.prepare("SELECT character_name FROM character_selection WHERE profile_id = ?")
@@ -148,22 +184,16 @@ async function runSync(
   } else {
     outcomes.set("craft_characters", { ok: false, error: "Character detail refresh unavailable." });
   }
-  if (!isCurrent()) return { problems: ["API key changed during sync; discarded the old response."] };
-  db.exec("BEGIN");
-  try {
-    for (const [resource, outcome] of outcomes) saveSnapshot(db, profile.id, resource, outcome, generation);
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
+  if (!(await isCurrent())) return { problems: ["API key changed during sync; discarded the old response."] };
+  commitOutcomes();
+  shellReady = true; // everything is committed now, even after an early 429
 
-  progress.set(profile.id, { done: RESOURCES.length + 1, total });
+  progress.set(profile.id, { done: RESOURCES.length + 1, total, shellReady });
   if (freshPayloads.has("achievements")) await cacheAchievementDefs(db, freshPayloads.get("achievements"), profile.apiKey, fetchGw2);
   await cacheItems(db, freshPayloads, profile.apiKey, fetchGw2);
   await refreshHallCatalog(db, profile.apiKey, fetchGw2);
-  progress.set(profile.id, { done: total, total });
-  if (isCurrent()) saveHallFocus(db, profile.id);
+  progress.set(profile.id, { done: total, total, shellReady });
+  if (await isCurrent()) saveHallFocus(db, profile.id);
   return { problems };
 }
 

@@ -125,6 +125,58 @@ test("sync progress moves forward while a resource is loading", async () => {
   db.close();
 });
 
+test("first-screen snapshots are committed and flagged before the slow tail finishes", async () => {
+  const db = openDatabase(":memory:");
+  const created = createProfile(db, {
+    name: "Early",
+    apiKey: "test-key",
+    permissions: ["account", "characters", "inventories", "progression"],
+  });
+  let releaseBank!: () => void;
+  const bankGate = new Promise<void>((resolve) => {
+    releaseBank = resolve;
+  });
+  const calls: string[] = [];
+  const fetchGw2 = async (_apiKey: string, path: string): Promise<Gw2Result> => {
+    calls.push(path);
+    if (path === "/v2/account") return { ok: true, data: { name: "Tester.1234" } };
+    if (path.startsWith("/v2/characters")) return { ok: true, data: [character] };
+    if (path === "/v2/account/wizardsvault/daily") return { ok: true, data: { objectives: [] } };
+    if (path === "/v2/account/wizardsvault/weekly") return { ok: true, data: { objectives: [] } };
+    if (path === "/v2/account/bank") {
+      await bankGate;
+      return { ok: true, data: [] };
+    }
+    if (path === "/v2/account/materials" || path === "/v2/account/inventory") return { ok: true, data: [] };
+    return { ok: false, status: 404, message: "ArenaNet returned 404." };
+  };
+
+  const profile = getProfile(db, created.id);
+  assert.ok(profile);
+  const job = syncProfile(db, profile, fetchGw2);
+
+  // Wait until the early flush lands (bank is gated, so the sync cannot finish).
+  const deadline = Date.now() + 2000;
+  while (!readSyncProgress(created.id).shellReady && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+
+  const during = readSyncProgress(created.id);
+  assert.equal(during.running, true);
+  assert.equal(during.shellReady, true);
+  const snapshots = readSnapshots(db, created.id);
+  assert.ok(snapshots.find((row) => row.resource === "characters")?.payload);
+  assert.ok(snapshots.find((row) => row.resource === "account")?.payload);
+  assert.equal(snapshots.find((row) => row.resource === "bank"), undefined);
+  assert.equal(calls[0], "/v2/account");
+
+  releaseBank();
+  await job;
+  assert.equal(readSyncProgress(created.id).running, false);
+  assert.ok(readSnapshots(db, created.id).find((row) => row.resource === "bank"));
+  db.close();
+});
+
 test("replacing an API key drops the previous account snapshot", () => {
   const db = openDatabase(":memory:");
   const created = createProfile(db, { name: "Alpha", apiKey: "old-key", permissions: ["account"] });
@@ -162,7 +214,12 @@ test("crafting, inventory and unlock endpoints commit in the same generation", a
       calls.push(endpoint);
       if (endpoint === "/v2/characters?ids=all") return { ok: true, data: [{ name, level: 80 }] };
       if (endpoint.endsWith("/crafting")) {
-        assert.equal(readSnapshots(db, profile.id).length, 0);
+        // First-screen snapshots (account/characters/vault) may already be
+        // early-flushed by now, but the craft batch itself must not be.
+        const committed = readSnapshots(db, profile.id).map((s) => s.resource);
+        for (const resource of ["bank", "materials", "shared", "recipes", "craft_characters"]) {
+          assert.equal(committed.includes(resource as (typeof committed)[number]), false);
+        }
         return { ok: true, data: { crafting: [{ discipline: "Armorsmith", rating: 103, active: true }] } };
       }
       if (endpoint.endsWith("/inventory") && endpoint.startsWith("/v2/characters/")) return { ok: true, data: { bags: [] } };

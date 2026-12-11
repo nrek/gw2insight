@@ -234,6 +234,9 @@ export function AppShell({
   const router = useRouter();
   const refreshPage = useRef(router.refresh);
   refreshPage.current = router.refresh;
+  // Current roster, readable from the sync effect without re-arming it.
+  const rosterRef = useRef(roster);
+  rosterRef.current = roster;
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [exploreOpen, setExploreOpen] = useState(false);
   const [sync, setSync] = useState({ running: false, done: 0, total: 1 });
@@ -245,19 +248,27 @@ export function AppShell({
     let timer = 0;
     let poll = 0;
     let syncing = false;
+    let shellPainted = false;
 
     async function readProgress() {
       if (!syncing || cancelled) return;
       try {
         const response = await fetch("/api/sync");
         if (!response.ok || !syncing || cancelled) return;
-        const body = (await response.json()) as { done?: number; total?: number };
+        const body = (await response.json()) as { done?: number; total?: number; shellReady?: boolean };
         if (!syncing || cancelled) return;
         setSync({
           running: true,
           done: typeof body.done === "number" ? body.done : 0,
           total: typeof body.total === "number" && body.total > 0 ? body.total : 1,
         });
+        // First-screen snapshots (account/characters/vault) are committed
+        // mid-sync — repaint once so the roster and Today appear without
+        // waiting for the whole sync. Only needed while nothing is painted.
+        if (body.shellReady === true && !shellPainted && rosterRef.current.length === 0) {
+          shellPainted = true;
+          refreshKeepingScroll(() => refreshPage.current());
+        }
       } catch {
         // The bar keeps the last reading until this sync ends.
       }
@@ -266,6 +277,7 @@ export function AppShell({
     async function tick() {
       if (cancelled || syncing || document.visibilityState === "hidden") return;
       syncing = true;
+      shellPainted = false;
       setSync((current) => ({ ...current, running: true, done: 0 }));
       window.clearInterval(poll);
       poll = window.setInterval(() => void readProgress(), 400);

@@ -81,4 +81,6 @@ HTTPS is not set up. This is a home-LAN tool. Do not commit `data/gw2.sqlite` or
 
 GW2 Insight is fan-made and is not affiliated with ArenaNet. Guild Wars 2 and all associated content are property of ArenaNet / NCSOFT.
 
+Development responsibility and AI-assisted execution are documented in [AI_DISCLOSURES.md](AI_DISCLOSURES.md).
+
 The crafting completion mark and recipe button use [Font Awesome Free Circle Check](https://fontawesome.com/icons/circle-check?f=classic&s=solid) and [File Lines](https://fontawesome.com/icons/file-lines?f=classic&s=solid), © Fonticons, Inc., under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
