@@ -31,7 +31,10 @@ test("created profiles list without exposing keys", () => {
     profiles.map((profile) => profile.name),
     ["Alpha", "Beta"],
   );
-  assert.equal(profiles.every((profile) => profile.hasApiKey === false), true);
+  assert.equal(
+    profiles.every((profile) => profile.hasApiKey === false),
+    true,
+  );
   assert.equal(JSON.stringify(profiles).includes("apiKey"), false);
   db.close();
 });
@@ -66,9 +69,12 @@ test("duplicate names are rejected and a blank key is stored as empty", () => {
   const created = createProfile(db, { name: " Alpha ", apiKey: "   " });
   assert.equal(created.name, "Alpha");
   assert.equal(created.apiKey, null);
-  assert.throws(() => createProfile(db, { name: "alpha" }), (error: unknown) => {
-    return error instanceof ProfileError && error.status === 409;
-  });
+  assert.throws(
+    () => createProfile(db, { name: "alpha" }),
+    (error: unknown) => {
+      return error instanceof ProfileError && error.status === 409;
+    },
+  );
   db.close();
 });
 
@@ -77,12 +83,18 @@ test("a profile can change only its own key record", () => {
   const alpha = createProfile(db, { name: "Alpha" });
   const beta = createProfile(db, { name: "Beta" });
   assert.doesNotThrow(() => assertOwnsProfile(beta.id, beta.id));
-  assert.throws(() => assertOwnsProfile(beta.id, alpha.id), (error: unknown) => {
-    return error instanceof ProfileError && error.status === 403;
-  });
-  assert.throws(() => assertOwnsProfile(undefined, beta.id), (error: unknown) => {
-    return error instanceof ProfileError && error.status === 403;
-  });
+  assert.throws(
+    () => assertOwnsProfile(beta.id, alpha.id),
+    (error: unknown) => {
+      return error instanceof ProfileError && error.status === 403;
+    },
+  );
+  assert.throws(
+    () => assertOwnsProfile(undefined, beta.id),
+    (error: unknown) => {
+      return error instanceof ProfileError && error.status === 403;
+    },
+  );
   const hidden = concealForeignProfile(alpha);
   assert.equal(hidden.hasApiKey, false);
   assert.equal(hidden.keyLast4, null);
@@ -96,10 +108,18 @@ test("delete removes one profile and keeps the other key", () => {
   const beta = createProfile(db, { name: "Beta" });
   setProfileApiKey(db, beta.id, { apiKey: "stay-with-beta", tokenName: null, permissions: [] });
   deleteProfile(db, alpha.id);
-  assert.equal(listProfiles(db).map((profile) => profile.name).join(), "Beta");
+  assert.equal(
+    listProfiles(db)
+      .map((profile) => profile.name)
+      .join(),
+    "Beta",
+  );
   assert.equal(getProfile(db, beta.id)?.apiKey, "stay-with-beta");
-  assert.throws(() => deleteProfile(db, beta.id), (error: unknown) => {
-    return error instanceof ProfileError && error.status === 400;
-  });
+  assert.throws(
+    () => deleteProfile(db, beta.id),
+    (error: unknown) => {
+      return error instanceof ProfileError && error.status === 400;
+    },
+  );
   db.close();
 });

@@ -51,7 +51,9 @@ test("armorsmith goal stores the snapshot rating and a starter checklist", () =>
     goal.steps.map((step) => step.title),
     ["Use materials you already own", "Buy missing materials", "Craft in order"],
   );
-  const stored = db.prepare("SELECT current_rating FROM goals WHERE id = ?").get(goal.id) as { current_rating: number };
+  const stored = db.prepare("SELECT current_rating FROM goals WHERE id = ?").get(goal.id) as {
+    current_rating: number;
+  };
   assert.equal(Number(stored.current_rating), 40);
   db.close();
 });
@@ -183,7 +185,10 @@ test("deleting the main focus leaves the other goals and their checks intact", (
   deleteGoal(db, beta.id, active.id);
 
   assert.equal(readActiveGoal(db, beta.id), null);
-  assert.deepEqual(listGoals(db, beta.id).map((goal) => goal.id), [tracked.id]);
+  assert.deepEqual(
+    listGoals(db, beta.id).map((goal) => goal.id),
+    [tracked.id],
+  );
   assert.equal(readGoal(db, tracked.id)?.steps[0].done, true);
   db.close();
 });

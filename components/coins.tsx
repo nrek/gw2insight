@@ -10,9 +10,14 @@ export function Coins({ copper }: { copper: number }) {
   const coins = splitCoins(copper);
   const parts = [
     coins.gold > 0 ? { label: "gold" as const, value: coins.gold, className: "text-brass" } : null,
-    coins.silver > 0 || coins.gold > 0 ? { label: "silver" as const, value: coins.silver, className: "text-fog" } : null,
+    coins.silver > 0 || coins.gold > 0
+      ? { label: "silver" as const, value: coins.silver, className: "text-fog" }
+      : null,
     { label: "copper" as const, value: coins.copper, className: "text-[#c47a4a]" },
-  ].filter((part): part is { label: keyof typeof COIN_ICONS; value: number; className: string } => part !== null);
+  ].filter(
+    (part): part is { label: keyof typeof COIN_ICONS; value: number; className: string } =>
+      part !== null,
+  );
 
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">

@@ -23,11 +23,17 @@ export default async function GoalPage({ params }: { params: Promise<{ goalId: s
         <>
           <SavedCraftCard db={db} goal={goal} />
           <details>
-            <summary className="cursor-pointer text-sm text-brass">Saved checklist and history</summary>
-            <div className="mt-2"><HitListCard showGroups detailPage goal={{ ...hit, nextStep: null }} /></div>
+            <summary className="cursor-pointer text-sm text-brass">
+              Saved checklist and history
+            </summary>
+            <div className="mt-2">
+              <HitListCard showGroups detailPage goal={{ ...hit, nextStep: null }} />
+            </div>
           </details>
         </>
-      ) : <HitListCard showGroups detailPage goal={hit} />}
+      ) : (
+        <HitListCard showGroups detailPage goal={hit} />
+      )}
       <Link href="/" className="w-fit text-brass underline underline-offset-4">
         Back to Today
       </Link>

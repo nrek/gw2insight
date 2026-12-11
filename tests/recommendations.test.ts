@@ -2,9 +2,22 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { saveCharacterSelection } from "../lib/character-context";
 import { openDatabase } from "../lib/db";
-import { createGoalFromFacet, createGoalFromPrompt, deleteGoal, listGoals, readActiveGoal, readGoal, setStepDone } from "../lib/goals";
+import {
+  createGoalFromFacet,
+  createGoalFromPrompt,
+  deleteGoal,
+  listGoals,
+  readActiveGoal,
+  readGoal,
+  setStepDone,
+} from "../lib/goals";
 import { createProfile } from "../lib/profiles";
-import { evaluateExploreForProfile, exploreRecommendations, hitListSuggestions, orderPartial } from "../lib/recommendations";
+import {
+  evaluateExploreForProfile,
+  exploreRecommendations,
+  hitListSuggestions,
+  orderPartial,
+} from "../lib/recommendations";
 import { saveSnapshot } from "../lib/snapshots";
 
 const missingOwned = { inventory: "missing" as const, counts: new Map<number, number>() };
@@ -78,8 +91,20 @@ test("switching characters changes the Armorsmith rank, reason, and next action"
 });
 
 test("partial goals with blockers sort after lighter unblocked work", () => {
-  const unblocked = { ...armorsmith(boardFor("Smith", 40)), blocked: false, remainingWork: 10, progress: "partial" as const };
-  const blocked = { ...armorsmith(boardFor("Adept", 390)), blocked: true, remainingWork: 1, progress: "partial" as const, facetId: "blocked-goal", name: "Blocked route" };
+  const unblocked = {
+    ...armorsmith(boardFor("Smith", 40)),
+    blocked: false,
+    remainingWork: 10,
+    progress: "partial" as const,
+  };
+  const blocked = {
+    ...armorsmith(boardFor("Adept", 390)),
+    blocked: true,
+    remainingWork: 1,
+    progress: "partial" as const,
+    facetId: "blocked-goal",
+    name: "Blocked route",
+  };
   const ordered = orderPartial([blocked, unblocked]);
   assert.equal(ordered[0]?.facetId, "craft-armorsmith-400");
   assert.equal(ordered[1]?.facetId, "blocked-goal");
@@ -95,7 +120,10 @@ test("an untrained Armorsmith is worth starting, and unchecked goals stay browsa
     vaultWeekly: null,
     permissions: [],
   });
-  assert.equal(board.inProgress.some((item) => item.facetId === "craft-armorsmith-400"), false);
+  assert.equal(
+    board.inProgress.some((item) => item.facetId === "craft-armorsmith-400"),
+    false,
+  );
   const start = board.worthStarting.find((item) => item.facetId === "craft-armorsmith-400");
   assert.ok(start);
   assert.match(start.why, /Novice is Armorsmith 0/);
@@ -124,8 +152,20 @@ test("adding the recommendation to Today keeps that character's checklist", () =
   ).run(
     profile.id,
     JSON.stringify([
-      { name: "Smith", level: 80, profession: "Guardian", crafting: [{ discipline: "Armorsmith", rating: 40, active: true }], recipes: [] },
-      { name: "Adept", level: 80, profession: "Guardian", crafting: [{ discipline: "Armorsmith", rating: 390, active: true }], recipes: [] },
+      {
+        name: "Smith",
+        level: 80,
+        profession: "Guardian",
+        crafting: [{ discipline: "Armorsmith", rating: 40, active: true }],
+        recipes: [],
+      },
+      {
+        name: "Adept",
+        level: 80,
+        profession: "Guardian",
+        crafting: [{ discipline: "Armorsmith", rating: 390, active: true }],
+        recipes: [],
+      },
     ]),
     fetchedAt,
     fetchedAt,
@@ -137,19 +177,31 @@ test("adding the recommendation to Today keeps that character's checklist", () =
   db.prepare(
     `INSERT INTO account_snapshots (profile_id, resource, payload, checked_at, succeeded_at, error)
      VALUES (?, 'vault_weekly', ?, ?, ?, NULL)`,
-  ).run(profile.id, JSON.stringify({ meta_progress_current: 6, objectives: [] }), fetchedAt, fetchedAt);
+  ).run(
+    profile.id,
+    JSON.stringify({ meta_progress_current: 6, objectives: [] }),
+    fetchedAt,
+    fetchedAt,
+  );
 
   saveCharacterSelection(db, profile.id, "Smith");
   const smithBoard = evaluateExploreForProfile(db, profile.id);
-  const smith = [...smithBoard.inProgress, ...smithBoard.browse].find((item) => item.facetId === "craft-armorsmith-400");
+  const smith = [...smithBoard.inProgress, ...smithBoard.browse].find(
+    (item) => item.facetId === "craft-armorsmith-400",
+  );
   assert.equal(smith?.next, "Bronze Helmet Casing");
   const saved = createGoalFromFacet(db, profile.id, "craft-armorsmith-400", { focus: false });
-  assert.deepEqual(saved.steps.map((step) => step.title), smith?.steps.map((step) => step.title));
+  assert.deepEqual(
+    saved.steps.map((step) => step.title),
+    smith?.steps.map((step) => step.title),
+  );
   assert.notEqual(saved.steps[0]?.title, "Use materials you already own");
 
   saveCharacterSelection(db, profile.id, "Adept");
   const adeptBoard = evaluateExploreForProfile(db, profile.id);
-  const adept = [...adeptBoard.inProgress, ...adeptBoard.browse].find((item) => item.facetId === "craft-armorsmith-400");
+  const adept = [...adeptBoard.inProgress, ...adeptBoard.browse].find(
+    (item) => item.facetId === "craft-armorsmith-400",
+  );
   assert.notEqual(adept?.rank, smith?.rank);
   assert.match(adept?.why ?? "", /Adept is Armorsmith 390/);
   assert.equal(adept?.next, "Discover Knight's Gladiator Gauntlets");
@@ -157,8 +209,12 @@ test("adding the recommendation to Today keeps that character's checklist", () =
     readGoal(db, saved.id)?.steps.map((step) => step.title),
     smith?.steps.map((step) => step.title),
   );
-  const smithVault = [...smithBoard.inProgress, ...smithBoard.browse].find((item) => item.facetId === "vault-note");
-  const adeptVault = [...adeptBoard.inProgress, ...adeptBoard.browse].find((item) => item.facetId === "vault-note");
+  const smithVault = [...smithBoard.inProgress, ...smithBoard.browse].find(
+    (item) => item.facetId === "vault-note",
+  );
+  const adeptVault = [...adeptBoard.inProgress, ...adeptBoard.browse].find(
+    (item) => item.facetId === "vault-note",
+  );
   assert.equal(smithVault?.why, adeptVault?.why);
   assert.equal(smithVault?.remains, adeptVault?.remains);
   assert.equal(smithVault?.next, adeptVault?.next);
@@ -174,18 +230,34 @@ test("a finished vault with leftover objectives is the remaining list", () => {
     vaultDaily: {
       meta_progress_current: 4,
       objectives: [
-        { id: 1, title: "Extra daily", track: "PvE", progress_current: 0, progress_complete: 1, claimed: false },
+        {
+          id: 1,
+          title: "Extra daily",
+          track: "PvE",
+          progress_current: 0,
+          progress_complete: 1,
+          claimed: false,
+        },
       ],
     },
     vaultWeekly: {
       meta_progress_current: 6,
       objectives: [
-        { id: 2, title: "Extra weekly", track: "WvW", progress_current: 0, progress_complete: 1, claimed: false },
+        {
+          id: 2,
+          title: "Extra weekly",
+          track: "WvW",
+          progress_current: 0,
+          progress_complete: 1,
+          claimed: false,
+        },
       ],
     },
     permissions: ["account", "progression"],
   });
-  const card = [...board.inProgress, ...board.worthStarting, ...board.browse].find((item) => item.facetId === "vault-note");
+  const card = [...board.inProgress, ...board.worthStarting, ...board.browse].find(
+    (item) => item.facetId === "vault-note",
+  );
   assert.equal(card?.name, "Remaining Wizard's Vault chests");
   assert.equal(card?.progress, "partial");
   assert.match(card?.why ?? "", /chests are complete/);
@@ -209,24 +281,34 @@ test("Hit List recommendations follow the selected character and leave saved goa
   saveSnapshot(db, profile.id, "vault_daily", { ok: true, payload: vaultDaily() });
   const active = createGoalFromPrompt(db, profile.id, "Armorsmith to 400");
   setStepDone(db, profile.id, active.id, active.steps[0].id, true);
-  const suggestions = (profileId = profile.id) => hitListSuggestions(db, profileId, listGoals(db, profileId));
+  const suggestions = (profileId = profile.id) =>
+    hitListSuggestions(db, profileId, listGoals(db, profileId));
 
   saveCharacterSelection(db, profile.id, "First Hero");
   const [first, ...otherSuggestions] = suggestions();
   assert.equal(first?.name, "Reach level 80 with First Hero");
   assert.match(first.why, /level 23/);
   assert.equal(first.remainingWork, 57);
-  assert.deepEqual(otherSuggestions.map((item) => item.facetId), ["vault-note"]);
+  assert.deepEqual(
+    otherSuggestions.map((item) => item.facetId),
+    ["vault-note"],
+  );
   assert.deepEqual(suggestions(other.id), []);
 
   const goal = createGoalFromFacet(db, profile.id, first.facetId, { focus: false });
   const repeat = createGoalFromFacet(db, profile.id, first.facetId, { focus: false });
   assert.equal(goal.id, repeat.id);
   assert.equal(goal.title, first.name);
-  assert.deepEqual(goal.steps.map((step) => step.title), first.steps.map((step) => step.title));
+  assert.deepEqual(
+    goal.steps.map((step) => step.title),
+    first.steps.map((step) => step.title),
+  );
   assert.equal(readActiveGoal(db, profile.id)?.id, active.id);
   assert.equal(readGoal(db, active.id)?.steps[0].done, true);
-  assert.equal(suggestions().some((item) => item.facetId === first.facetId), false);
+  assert.equal(
+    suggestions().some((item) => item.facetId === first.facetId),
+    false,
+  );
 
   saveCharacterSelection(db, profile.id, "Second Hero");
   const second = suggestions()[0];
@@ -234,8 +316,13 @@ test("Hit List recommendations follow the selected character and leave saved goa
   assert.equal(second.remainingWork, 1);
   assert.notEqual(second.facetId, first.facetId);
   saveCharacterSelection(db, profile.id, "Veteran Hero");
-  assert.equal(suggestions().some((item) => item.facetId.startsWith("character-level-80-")), false);
-  assert.throws(() => createGoalFromFacet(db, profile.id, second.facetId, { focus: false }), { status: 404 });
+  assert.equal(
+    suggestions().some((item) => item.facetId.startsWith("character-level-80-")),
+    false,
+  );
+  assert.throws(() => createGoalFromFacet(db, profile.id, second.facetId, { focus: false }), {
+    status: 404,
+  });
 
   deleteGoal(db, profile.id, goal.id);
   saveCharacterSelection(db, profile.id, "First Hero");

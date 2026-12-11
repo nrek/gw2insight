@@ -1,6 +1,11 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { InventoryItem } from "@/lib/view";
-import { refinementViews, type CatalogName, type RefinementView, type StoredRecipe } from "@/lib/refinements";
+import {
+  refinementViews,
+  type CatalogName,
+  type RefinementView,
+  type StoredRecipe,
+} from "@/lib/refinements";
 import { loadCatalog, saveCatalogItems } from "@/lib/snapshots";
 
 const GW2_API = "https://api.guildwars2.com";
@@ -22,7 +27,9 @@ export async function loadRefinements(
   const owned = ownedOverride ?? new Map<number, number>();
   const seeds: number[] = [];
   for (const item of items) {
-    const count = ownedOverride ? (ownedOverride.get(item.id) ?? ownedCount(item)) : ownedCount(item);
+    const count = ownedOverride
+      ? (ownedOverride.get(item.id) ?? ownedCount(item))
+      : ownedCount(item);
     if (!ownedOverride && count > 0) owned.set(item.id, count);
     if (count <= 0 && (ownedOverride?.get(item.id) ?? 0) <= 0) continue;
     if (isMaterial(item)) seeds.push(item.id);
@@ -57,13 +64,15 @@ export async function loadRefinements(
     .sort((a, b) => shortTotal(a) - shortTotal(b) || a.outputName.localeCompare(b.outputName));
   const combinations = views.filter((row) => row.kind === "combination");
   const seen = new Set<number>();
-  const rows = [...ready.slice(0, PER_VIEW), ...short.slice(0, PER_VIEW), ...combinations.slice(0, PER_VIEW)].filter(
-    (row) => {
-      if (seen.has(row.recipeId)) return false;
-      seen.add(row.recipeId);
-      return true;
-    },
-  );
+  const rows = [
+    ...ready.slice(0, PER_VIEW),
+    ...short.slice(0, PER_VIEW),
+    ...combinations.slice(0, PER_VIEW),
+  ].filter((row) => {
+    if (seen.has(row.recipeId)) return false;
+    seen.add(row.recipeId);
+    return true;
+  });
   return {
     rows,
     pending,
@@ -84,13 +93,16 @@ function ownedCount(item: InventoryItem) {
 }
 
 function isMaterial(item: InventoryItem) {
-  return (item.materials ?? 0) > 0 || item.itemType === "CraftingMaterial" || /\b(shards?|fragments?)\b/i.test(item.name);
+  return (
+    (item.materials ?? 0) > 0 ||
+    item.itemType === "CraftingMaterial" ||
+    /\b(shards?|fragments?)\b/i.test(item.name)
+  );
 }
 
 function readInput(db: DatabaseSync, itemId: number) {
   const row = db.prepare("SELECT recipe_ids FROM recipe_inputs WHERE item_id = ?").get(itemId) as
-    | { recipe_ids: string }
-    | undefined;
+    { recipe_ids: string } | undefined;
   if (!row) return null;
   try {
     const parsed = JSON.parse(row.recipe_ids) as unknown;
@@ -125,7 +137,9 @@ async function searchInput(itemId: number) {
 }
 
 async function ensureRecipes(db: DatabaseSync, ids: number[]) {
-  const missing = ids.filter((id) => !db.prepare("SELECT id FROM recipe_records WHERE id = ?").get(id));
+  const missing = ids.filter(
+    (id) => !db.prepare("SELECT id FROM recipe_records WHERE id = ?").get(id),
+  );
   for (let index = 0; index < missing.length; index += 100) {
     const chunk = missing.slice(index, index + 100);
     const parsed = await fetchRecipes(chunk);
@@ -138,7 +152,13 @@ async function ensureRecipes(db: DatabaseSync, ids: number[]) {
          ingredients = excluded.ingredients`,
     );
     for (const recipe of parsed) {
-      insert.run(recipe.id, recipe.type, recipe.outputId, recipe.outputCount, JSON.stringify(recipe.ingredients));
+      insert.run(
+        recipe.id,
+        recipe.type,
+        recipe.outputId,
+        recipe.outputCount,
+        JSON.stringify(recipe.ingredients),
+      );
     }
   }
 }
@@ -166,7 +186,12 @@ async function fetchRecipes(ids: number[]) {
 function parseRecipe(entry: unknown): StoredRecipe | null {
   if (!entry || typeof entry !== "object") return null;
   const row = entry as Record<string, unknown>;
-  if (typeof row.id !== "number" || typeof row.type !== "string" || typeof row.output_item_id !== "number") return null;
+  if (
+    typeof row.id !== "number" ||
+    typeof row.type !== "string" ||
+    typeof row.output_item_id !== "number"
+  )
+    return null;
   if (!Array.isArray(row.ingredients)) return null;
   const ingredients: StoredRecipe["ingredients"] = [];
   for (const ingredient of row.ingredients) {
@@ -181,13 +206,18 @@ function parseRecipe(entry: unknown): StoredRecipe | null {
     id: row.id,
     type: row.type,
     outputId: row.output_item_id,
-    outputCount: typeof row.output_item_count === "number" && row.output_item_count > 0 ? row.output_item_count : 1,
+    outputCount:
+      typeof row.output_item_count === "number" && row.output_item_count > 0
+        ? row.output_item_count
+        : 1,
     ingredients,
   };
 }
 
 function readRecipes(db: DatabaseSync, ids: number[]) {
-  const lookup = db.prepare("SELECT id, type, output_id, output_count, ingredients FROM recipe_records WHERE id = ?");
+  const lookup = db.prepare(
+    "SELECT id, type, output_id, output_count, ingredients FROM recipe_records WHERE id = ?",
+  );
   const recipes: StoredRecipe[] = [];
   for (const id of ids) {
     const row = lookup.get(id) as
@@ -243,7 +273,9 @@ export async function ensureItems(db: DatabaseSync, ids: number[]) {
           description: typeof row.description === "string" ? row.description : null,
           itemType: typeof row.type === "string" ? row.type : null,
           vendorValue: typeof row.vendor_value === "number" ? row.vendor_value : 0,
-          flags: Array.isArray(row.flags) ? row.flags.filter((flag): flag is string => typeof flag === "string") : [],
+          flags: Array.isArray(row.flags)
+            ? row.flags.filter((flag): flag is string => typeof flag === "string")
+            : [],
         });
       }
     } catch {

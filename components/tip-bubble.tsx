@@ -11,7 +11,10 @@ export function TipBubble({ children }: { children: React.ReactNode }) {
     <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 hidden -translate-x-1/2 group-hover:block group-focus-within:block">
       <span className="relative block rounded-lg border border-line bg-overlay px-2.5 py-1.5 text-xs whitespace-nowrap text-paper shadow-lg">
         {children}
-        <span className="absolute top-full left-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border-r border-b border-line bg-overlay" aria-hidden />
+        <span
+          className="absolute top-full left-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border-r border-b border-line bg-overlay"
+          aria-hidden
+        />
       </span>
     </span>
   );

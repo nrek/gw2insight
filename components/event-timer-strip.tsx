@@ -31,10 +31,7 @@ const LABEL_COLUMN = "7.5rem";
  * five-minute lookback. A bronze line marks now; the active phase is outlined
  * in brass. The region comes from the page's unified region/map selector.
  */
-export function EventTimerStrip({ region, initialNow }: {
-  region: string;
-  initialNow: number;
-}) {
+export function EventTimerStrip({ region, initialNow }: { region: string; initialNow: number }) {
   const now = useClock(initialNow);
   const rows = timerRows(region, now - LOOKBACK_MS, now + TIMELINE_WINDOW_MS);
   const nowFrac = frac(0);
@@ -46,15 +43,30 @@ export function EventTimerStrip({ region, initialNow }: {
         {/* Bronze now line, full chart height. z-10 lifts it above the opaque track
             backgrounds; the Now ruler label is a later z-10 sibling, so it masks it.
             Desktop tracks start after the label column, hence the calc(). */}
-        <div aria-hidden className="absolute inset-y-0 z-10 hidden w-px bg-bronze-muted sm:block"
-          style={{ left: `calc(${LABEL_COLUMN} + (100% - ${LABEL_COLUMN}) * ${nowFrac})` }} />
-        <div aria-hidden className="absolute inset-y-0 z-10 w-px bg-bronze-muted sm:hidden"
-          style={{ left: `${nowFrac * 100}%` }} />
+        <div
+          aria-hidden
+          className="absolute inset-y-0 z-10 hidden w-px bg-bronze-muted sm:block"
+          style={{ left: `calc(${LABEL_COLUMN} + (100% - ${LABEL_COLUMN}) * ${nowFrac})` }}
+        />
+        <div
+          aria-hidden
+          className="absolute inset-y-0 z-10 w-px bg-bronze-muted sm:hidden"
+          style={{ left: `${nowFrac * 100}%` }}
+        />
         <div className="sm:pl-[7.5rem]">
           <div className="relative h-4 text-xs text-mute">
-            <span className="absolute z-10 -translate-x-1/2 bg-panel px-1" style={{ left: `${nowFrac * 100}%` }}>Now</span>
+            <span
+              className="absolute z-10 -translate-x-1/2 bg-panel px-1"
+              style={{ left: `${nowFrac * 100}%` }}
+            >
+              Now
+            </span>
             {TICKS.map((tick) => (
-              <span key={tick.label} className="absolute -translate-x-1/2" style={{ left: `${frac(tick.minutes * 60_000) * 100}%` }}>
+              <span
+                key={tick.label}
+                className="absolute -translate-x-1/2"
+                style={{ left: `${frac(tick.minutes * 60_000) * 100}%` }}
+              >
                 {tick.label}
               </span>
             ))}
@@ -71,8 +83,12 @@ export function EventTimerStrip({ region, initialNow }: {
             {/* No overflow-hidden here: the hover bubble rises above the track. Blocks are already clamped. */}
             <div className="relative mt-0.5 h-7 flex-1 rounded-md border border-line/60 bg-ink sm:mt-0">
               {TICKS.map((tick) => (
-                <div key={tick.label} className={`absolute inset-y-0 w-px ${tick.minutes === 60 ? "bg-line/60" : "bg-line/30"}`}
-                  style={{ left: `${frac(tick.minutes * 60_000) * 100}%` }} aria-hidden />
+                <div
+                  key={tick.label}
+                  className={`absolute inset-y-0 w-px ${tick.minutes === 60 ? "bg-line/60" : "bg-line/30"}`}
+                  style={{ left: `${frac(tick.minutes * 60_000) * 100}%` }}
+                  aria-hidden
+                />
               ))}
               {row.slices.map((slice) => (
                 <Block key={`${slice.name}-${slice.start}`} slice={slice} now={now} />
@@ -122,8 +138,14 @@ function Block({ slice, now }: { slice: TimerSlice; now: number }) {
   const frame = `group absolute inset-y-0 border-l ${active ? "border-l-brass" : "border-l-line/60"}`;
   const href = slice.link ? wikiPageUrl(slice.link) : null;
   return href ? (
-    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={tip} style={style}
-      className={`${frame} hover:bg-brass/20 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brass`}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={tip}
+      style={style}
+      className={`${frame} hover:bg-brass/20 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brass`}
+    >
       {label}
       {bubble}
     </a>

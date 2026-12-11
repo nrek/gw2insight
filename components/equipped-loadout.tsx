@@ -73,7 +73,9 @@ export function EquippedLoadout({ loadout }: { loadout: LoadoutView }) {
             ))}
           </ul>
         ) : (
-          <p className="mt-3 text-sm text-mute">No stat difference against {active?.name ?? "the equipped tab"}.</p>
+          <p className="mt-3 text-sm text-mute">
+            No stat difference against {active?.name ?? "the equipped tab"}.
+          </p>
         )
       ) : null}
     </section>

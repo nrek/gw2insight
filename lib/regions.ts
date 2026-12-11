@@ -50,7 +50,8 @@ export function limitedRegions(regions: string[]) {
 }
 
 export function gatheredPages(payload: unknown) {
-  const results = (payload as { query?: { results?: Record<string, unknown> } } | null)?.query?.results;
+  const results = (payload as { query?: { results?: Record<string, unknown> } } | null)?.query
+    ?.results;
   if (!results) return [];
   const pages = new Set<string>();
   for (const key of Object.keys(results)) {
@@ -61,7 +62,9 @@ export function gatheredPages(payload: unknown) {
 }
 
 export function wikitextOf(payload: unknown) {
-  const parsed = (payload as { parse?: { wikitext?: { "*"?: unknown }; text?: { "*"?: unknown } } } | null)?.parse;
+  const parsed = (
+    payload as { parse?: { wikitext?: { "*"?: unknown }; text?: { "*"?: unknown } } } | null
+  )?.parse;
   const text = parsed?.text?.["*"] ?? parsed?.wikitext?.["*"];
   return typeof text === "string" ? text : "";
 }
@@ -91,7 +94,9 @@ export function readPlaceCache(
   try {
     const regions = JSON.parse(row.regions) as unknown;
     return {
-      regions: Array.isArray(regions) ? regions.filter((region): region is string => typeof region === "string") : [],
+      regions: Array.isArray(regions)
+        ? regions.filter((region): region is string => typeof region === "string")
+        : [],
       gathered: Number(row.gathered) === 1,
     };
   } catch {
@@ -99,7 +104,10 @@ export function readPlaceCache(
   }
 }
 
-export async function placesFromWiki(name: string, get: (url: string) => Promise<unknown | null>): Promise<PlaceRecord | null> {
+export async function placesFromWiki(
+  name: string,
+  get: (url: string) => Promise<unknown | null>,
+): Promise<PlaceRecord | null> {
   const asked = await get(askUrl(name));
   if (asked === null) return null;
   const pages = gatheredPages(asked);

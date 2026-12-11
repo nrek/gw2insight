@@ -1,7 +1,12 @@
 import { wikiPageUrl } from "@/lib/wiki";
 
 /** Bronze "wiki" pill. Builds the URL from a page title, or takes a full wiki href. */
-export function WikiLink({ title, href, label = "wiki", pill = true }: {
+export function WikiLink({
+  title,
+  href,
+  label = "wiki",
+  pill = true,
+}: {
   title?: string;
   href?: string;
   label?: string;
@@ -14,9 +19,11 @@ export function WikiLink({ title, href, label = "wiki", pill = true }: {
       href={target}
       target="_blank"
       rel="noopener noreferrer"
-      className={pill
-        ? "inline-block shrink-0 rounded-full bg-bronze-muted px-3 py-1 text-sm font-medium text-ink"
-        : "shrink-0 text-sm text-brass underline underline-offset-4"}
+      className={
+        pill
+          ? "inline-block shrink-0 rounded-full bg-bronze-muted px-3 py-1 text-sm font-medium text-ink"
+          : "shrink-0 text-sm text-brass underline underline-offset-4"
+      }
     >
       {label}
     </a>

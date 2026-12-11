@@ -9,9 +9,15 @@ export function GET(request: Request) {
   const discipline = searchParams.get("discipline") ?? "";
   const query = searchParams.get("q") ?? "";
   if (!isDiscipline(discipline) || query.length > 100) {
-    return Response.json({ error: "Choose a discipline and use up to 100 search characters." }, { status: 400 });
+    return Response.json(
+      { error: "Choose a discipline and use up to 100 search characters." },
+      { status: 400 },
+    );
   }
-  return Response.json(findGoalRecipes(getDb(), discipline, query, Number(searchParams.get("rating") ?? 0)), {
-    headers: { "Cache-Control": "no-store" },
-  });
+  return Response.json(
+    findGoalRecipes(getDb(), discipline, query, Number(searchParams.get("rating") ?? 0)),
+    {
+      headers: { "Cache-Control": "no-store" },
+    },
+  );
 }

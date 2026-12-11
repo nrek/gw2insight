@@ -35,7 +35,8 @@ export const MASTERY_CATALOG: MasteryOpportunity[] = [
     requirement: "Complete the jumping puzzle.",
     tierCount: 1,
     map: "Mount Maelstrom, Dierdre's Steps",
-    waypointName: "Criterion Waypoint, Avernan Waypoint, Oxbow Isle Waypoint, or Irwin Isle Waypoint",
+    waypointName:
+      "Criterion Waypoint, Avernan Waypoint, Oxbow Isle Waypoint, or Irwin Isle Waypoint",
     chatLink: null,
     access:
       "Four keeper events in Mount Maelstrom open a portal into Dierdre's Steps for about a minute. The keepers are soloable. A griffon route from the volcano is also described on the wiki. Map completion is a separate signal and does not retire this achievement.",
@@ -61,13 +62,15 @@ export const MASTERY_CATALOG: MasteryOpportunity[] = [
     map: "Sparkfly Fen, Splintered Coast",
     waypointName: null,
     chatLink: null,
-    access: "Group event on the verified Tequatl schedule. The API requirement text leaves the tier number blank; the tier record says 10.",
+    access:
+      "Group event on the verified Tequatl schedule. The API requirement text leaves the tier number blank; the tier record says 10.",
     activity: "boss",
     party: "group",
     timing: "timed",
     linkedBossId: "tequatl_the_sunless",
     wiki: "https://wiki.guildwars2.com/wiki/Tequatl_the_Sunless",
-    entrance: "Splintered Coast in Sparkfly Fen. The wiki schedule table did not include a waypoint chat link in the sourced text.",
+    entrance:
+      "Splintered Coast in Sparkfly Fen. The wiki schedule table did not include a waypoint chat link in the sourced text.",
     solution: null,
     source: "https://api.guildwars2.com/v2/achievements?ids=910",
   },
@@ -125,7 +128,8 @@ export const MASTERY_CATALOG: MasteryOpportunity[] = [
     map: "Personal story",
     waypointName: null,
     chatLink: null,
-    access: "Story progress gates the step. If the account record does not say which step is open, the status stays unknown rather than eligible.",
+    access:
+      "Story progress gates the step. If the account record does not say which step is open, the status stays unknown rather than eligible.",
     activity: "story",
     party: "either",
     timing: "anytime",
@@ -169,7 +173,8 @@ export const MASTERY_CATALOG: MasteryOpportunity[] = [
     map: "Southsun Cove, Driftglass Springs",
     waypointName: null,
     chatLink: null,
-    access: "Group event on the verified Karka Queen schedule. The settler events must hold all four camps before she spawns.",
+    access:
+      "Group event on the verified Karka Queen schedule. The settler events must hold all four camps before she spawns.",
     activity: "boss",
     party: "group",
     timing: "timed",
@@ -190,7 +195,8 @@ export const MASTERY_CATALOG: MasteryOpportunity[] = [
     map: "Bloodtide Coast, Firth of Revanion",
     waypointName: null,
     chatLink: null,
-    access: "Meta achievement over the Evolved Jungle Wurm event sequence. Runs on the verified Triple Trouble schedule.",
+    access:
+      "Meta achievement over the Evolved Jungle Wurm event sequence. Runs on the verified Triple Trouble schedule.",
     activity: "boss",
     party: "group",
     timing: "timed",
@@ -206,12 +212,14 @@ export const MASTERY_CATALOG: MasteryOpportunity[] = [
     region: "Tyria",
     masteryPointId: 232,
     points: 1,
-    requirement: "Successfully decapitate the great jungle wurm in Bloodtide Coast and defeat all three of its heads.",
+    requirement:
+      "Successfully decapitate the great jungle wurm in Bloodtide Coast and defeat all three of its heads.",
     tierCount: 1,
     map: "Bloodtide Coast, Firth of Revanion",
     waypointName: null,
     chatLink: null,
-    access: "Requires a full Triple Trouble success: all three heads decapitated and killed in one event. Does not count toward the Triple Trouble meta achievement.",
+    access:
+      "Requires a full Triple Trouble success: all three heads decapitated and killed in one event. Does not count toward the Triple Trouble meta achievement.",
     activity: "boss",
     party: "group",
     timing: "timed",
@@ -232,7 +240,8 @@ export const MASTERY_CATALOG: MasteryOpportunity[] = [
     map: "Bloodtide Coast, Firth of Revanion",
     waypointName: null,
     chatLink: null,
-    access: "Part of the Evolved Jungle Wurm event sequence. The amber head must be decapitated and its wurm killed.",
+    access:
+      "Part of the Evolved Jungle Wurm event sequence. The amber head must be decapitated and its wurm killed.",
     activity: "boss",
     party: "group",
     timing: "timed",
@@ -253,7 +262,8 @@ export const MASTERY_CATALOG: MasteryOpportunity[] = [
     map: "Bloodtide Coast, Firth of Revanion",
     waypointName: null,
     chatLink: null,
-    access: "Part of the Evolved Jungle Wurm event sequence. The cobalt head must be decapitated and its wurm killed.",
+    access:
+      "Part of the Evolved Jungle Wurm event sequence. The cobalt head must be decapitated and its wurm killed.",
     activity: "boss",
     party: "group",
     timing: "timed",
@@ -274,7 +284,8 @@ export const MASTERY_CATALOG: MasteryOpportunity[] = [
     map: "Bloodtide Coast, Firth of Revanion",
     waypointName: null,
     chatLink: null,
-    access: "Part of the Evolved Jungle Wurm event sequence. The crimson head must be decapitated and its wurm killed.",
+    access:
+      "Part of the Evolved Jungle Wurm event sequence. The crimson head must be decapitated and its wurm killed.",
     activity: "boss",
     party: "group",
     timing: "timed",
@@ -305,7 +316,12 @@ export function scoreMastery(input: {
   progressKnown: boolean;
   region?: string;
   mapComplete?: Record<number, boolean>;
-  filters?: { party?: Party | "any"; timing?: Timing | "any"; activity?: Activity | "any"; hideComplete?: boolean };
+  filters?: {
+    party?: Party | "any";
+    timing?: Timing | "any";
+    activity?: Activity | "any";
+    hideComplete?: boolean;
+  };
 }): ScoredOpportunity[] {
   const catalog = input.catalog ?? MASTERY_CATALOG;
   const region = input.region ?? "Tyria";
@@ -314,9 +330,16 @@ export function scoreMastery(input: {
   const rows: ScoredOpportunity[] = [];
   for (const entry of catalog) {
     if (entry.region !== region) continue;
-    if (filters.party && filters.party !== "any" && entry.party !== "either" && entry.party !== filters.party) continue;
+    if (
+      filters.party &&
+      filters.party !== "any" &&
+      entry.party !== "either" &&
+      entry.party !== filters.party
+    )
+      continue;
     if (filters.timing && filters.timing !== "any" && entry.timing !== filters.timing) continue;
-    if (filters.activity && filters.activity !== "any" && entry.activity !== filters.activity) continue;
+    if (filters.activity && filters.activity !== "any" && entry.activity !== filters.activity)
+      continue;
     const mapDone = input.mapComplete?.[entry.achievementId] === true;
     void mapDone;
     const row = progress.get(entry.achievementId);
@@ -328,7 +351,12 @@ export function scoreMastery(input: {
     else if (entry.activity === "story") status = "gated";
     else status = "eligible";
     if (filters.hideComplete !== false && status === "complete") continue;
-    rows.push({ ...entry, status, current: row?.current ?? null, max: row?.max ?? entry.tierCount });
+    rows.push({
+      ...entry,
+      status,
+      current: row?.current ?? null,
+      max: row?.max ?? entry.tierCount,
+    });
   }
   const rank: Record<MasteryStatus, number> = {
     eligible: 0,

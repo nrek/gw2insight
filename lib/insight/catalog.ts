@@ -211,7 +211,10 @@ export const INSIGHT_RECIPES: CatalogRecipe[] = [
     rarity: "Fine",
     outputItemId: 19808,
     outputCount: 1,
-    ingredients: [{ itemId: 19740, name: "Bolt of Wool", count: 1 }, { itemId: 24291, name: "Vial of Thin Blood", count: 3 }],
+    ingredients: [
+      { itemId: 19740, name: "Bolt of Wool", count: 1 },
+      { itemId: 24291, name: "Vial of Thin Blood", count: 3 },
+    ],
     unlock: "automatic",
     xpKind: "part",
     transferable: true,
@@ -241,7 +244,10 @@ export const INSIGHT_RECIPES: CatalogRecipe[] = [
     rarity: "Basic",
     outputItemId: 13118,
     outputCount: 1,
-    ingredients: [{ itemId: 19740, name: "Bolt of Wool", count: 2 }, { itemId: 19789, name: "Spool of Wool Thread", count: 1 }],
+    ingredients: [
+      { itemId: 19740, name: "Bolt of Wool", count: 2 },
+      { itemId: 19789, name: "Spool of Wool Thread", count: 1 },
+    ],
     unlock: "automatic",
     xpKind: "part",
     transferable: true,

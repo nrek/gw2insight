@@ -71,7 +71,9 @@ export function Paperdoll({
             <GearSlot key={slot.slot} slot={slot} compact />
           ))}
         </div>
-        <h2 className="mt-6 text-xs tracking-[0.16em] text-brass uppercase">Aquatic gear and tools</h2>
+        <h2 className="mt-6 text-xs tracking-[0.16em] text-brass uppercase">
+          Aquatic gear and tools
+        </h2>
         <div className="mt-3 grid grid-cols-4 gap-2">
           {utility.map((slot) => (
             <GearSlot key={slot.slot} slot={slot} compact />
@@ -98,7 +100,10 @@ function GearSlot({ slot, compact = false }: { slot: DollSlot; compact?: boolean
         </div>
       ) : (
         <ItemTip seed={tipSeed(slot)} label={slot.name ? `${label}: ${slot.name}` : label}>
-          <span className={`grid place-items-center bg-black ${box}`} style={slotFrame(slot.rarity)}>
+          <span
+            className={`grid place-items-center bg-black ${box}`}
+            style={slotFrame(slot.rarity)}
+          >
             {slot.icon ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={slot.icon} alt="" className={icon} />

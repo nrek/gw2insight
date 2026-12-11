@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { attributeDelta } from "../lib/attributes";
-import { goalProgress, readCharacterContext, saveCharacterSelection } from "../lib/character-context";
+import {
+  goalProgress,
+  readCharacterContext,
+  saveCharacterSelection,
+} from "../lib/character-context";
 import { openDatabase } from "../lib/db";
 import { ProfileError } from "../lib/errors";
 import { createGoalFromPrompt, readGoal } from "../lib/goals";
@@ -13,11 +17,21 @@ function memoryDb() {
   return openDatabase(":memory:");
 }
 
-function snapshot(db: ReturnType<typeof memoryDb>, profileId: string, payload: unknown, error: string | null = null) {
+function snapshot(
+  db: ReturnType<typeof memoryDb>,
+  profileId: string,
+  payload: unknown,
+  error: string | null = null,
+) {
   db.prepare(
     `INSERT INTO account_snapshots (profile_id, resource, payload, checked_at, succeeded_at, error)
      VALUES (?, 'characters', ?, '2026-12-06T00:00:00.000Z', ?, ?)`,
-  ).run(profileId, payload === null ? null : JSON.stringify(payload), error ? null : "2026-12-06T00:00:00.000Z", error);
+  ).run(
+    profileId,
+    payload === null ? null : JSON.stringify(payload),
+    error ? null : "2026-12-06T00:00:00.000Z",
+    error,
+  );
 }
 
 test("the selected character rating replaces the account maximum", () => {
@@ -32,7 +46,9 @@ test("the selected character rating replaces the account maximum", () => {
       crafting: [{ discipline: "Armorsmith", rating: 40, active: true }],
       recipes: [],
       equipment: [{ id: 1, slot: "Helm" }],
-      skills: { pve: { heal: 77043, utilities: [77291], elite: 76968, legends: ["Legend5", "Legend4"] } },
+      skills: {
+        pve: { heal: 77043, utilities: [77291], elite: 76968, legends: ["Legend5", "Legend4"] },
+      },
     },
     {
       name: "Novice",
@@ -66,7 +82,11 @@ test("the selected character rating replaces the account maximum", () => {
 test("a known discovery is skipped and a missing discipline is zero", () => {
   const db = memoryDb();
   const beta = createProfile(db, { name: "beta", apiKey: "beta-key", permissions: ["characters"] });
-  const untrained = createProfile(db, { name: "Untrained", apiKey: "untrained-key", permissions: ["characters"] });
+  const untrained = createProfile(db, {
+    name: "Untrained",
+    apiKey: "untrained-key",
+    permissions: ["characters"],
+  });
   const list = armorsmithChecklist({ discipline: "Armorsmith", fromRating: 60, toRating: 400 });
   const first = list.rows[0];
   assert.equal(first?.discover, true);
@@ -80,7 +100,13 @@ test("a known discovery is skipped and a missing discipline is zero", () => {
     },
   ]);
   snapshot(db, untrained.id, [
-    { name: "Novice", profession: "Guardian", level: 20, crafting: [{ discipline: "Jeweler", rating: 12, active: true }], recipes: [] },
+    {
+      name: "Novice",
+      profession: "Guardian",
+      level: 20,
+      crafting: [{ discipline: "Jeweler", rating: 12, active: true }],
+      recipes: [],
+    },
   ]);
   const progress = goalProgress(readCharacterContext(db, beta.id), "Armorsmith", 400);
   assert.equal(progress.currentRating, 60);
@@ -95,17 +121,42 @@ test("a known discovery is skipped and a missing discipline is zero", () => {
 
 test("an unreadable roster explains why the rating is unavailable", () => {
   const db = memoryDb();
-  const locked = createProfile(db, { name: "Locked", apiKey: "locked-key", permissions: ["account"] });
-  const empty = createProfile(db, { name: "Empty", apiKey: "empty-key", permissions: ["characters"] });
-  const broken = createProfile(db, { name: "Broken", apiKey: "broken-key", permissions: ["characters"] });
-  const plain = createProfile(db, { name: "Plain", apiKey: "plain-key", permissions: ["characters"] });
+  const locked = createProfile(db, {
+    name: "Locked",
+    apiKey: "locked-key",
+    permissions: ["account"],
+  });
+  const empty = createProfile(db, {
+    name: "Empty",
+    apiKey: "empty-key",
+    permissions: ["characters"],
+  });
+  const broken = createProfile(db, {
+    name: "Broken",
+    apiKey: "broken-key",
+    permissions: ["characters"],
+  });
+  const plain = createProfile(db, {
+    name: "Plain",
+    apiKey: "plain-key",
+    permissions: ["characters"],
+  });
   snapshot(db, empty.id, []);
   snapshot(db, broken.id, null, "characters: denied");
   snapshot(db, plain.id, [{ name: "Enwrek", profession: "Revenant", level: 80 }]);
 
-  assert.equal(readCharacterContext(db, locked.id).discipline("Armorsmith").reason, "Missing permission: characters.");
-  assert.equal(readCharacterContext(db, empty.id).discipline("Armorsmith").reason, "This account has no characters.");
-  assert.equal(readCharacterContext(db, broken.id).discipline("Armorsmith").reason, "characters: denied");
+  assert.equal(
+    readCharacterContext(db, locked.id).discipline("Armorsmith").reason,
+    "Missing permission: characters.",
+  );
+  assert.equal(
+    readCharacterContext(db, empty.id).discipline("Armorsmith").reason,
+    "This account has no characters.",
+  );
+  assert.equal(
+    readCharacterContext(db, broken.id).discipline("Armorsmith").reason,
+    "characters: denied",
+  );
   const plainRating = readCharacterContext(db, plain.id).discipline("Armorsmith");
   assert.equal(plainRating.value, null);
   assert.equal(plainRating.reason, "Crafting was not in this character snapshot.");
@@ -119,17 +170,49 @@ test("equipped gear is the default tab and a proposed tab shows the stat delta",
   });
   assert.equal(equipped.length, 1);
   assert.equal(equipped[0].name, "Equipped");
-  assert.equal(activeBuild({ skills: { pve: { heal: 1, utilities: [2], elite: 3, legends: ["Legend5"] } } }).name, "Equipped build");
+  assert.equal(
+    activeBuild({ skills: { pve: { heal: 1, utilities: [2], elite: 3, legends: ["Legend5"] } } })
+      .name,
+    "Equipped build",
+  );
 
   const tabs = gearTabs({
     equipment_tabs: [
-      { tab: 1, name: "Open world", is_active: true, equipment: [{ id: 1, slot: "Helm", stats: { attributes: { Power: 20 } } }] },
-      { tab: 2, name: "Raid", is_active: false, equipment: [{ id: 2, slot: "Helm", stats: { attributes: { Power: 5, ConditionDamage: 30 } } }] },
+      {
+        tab: 1,
+        name: "Open world",
+        is_active: true,
+        equipment: [{ id: 1, slot: "Helm", stats: { attributes: { Power: 20 } } }],
+      },
+      {
+        tab: 2,
+        name: "Raid",
+        is_active: false,
+        equipment: [
+          { id: 2, slot: "Helm", stats: { attributes: { Power: 5, ConditionDamage: 30 } } },
+        ],
+      },
     ],
-    build_tabs: [{ is_active: true, build: { name: "Shiro", skills: { heal: 9, utilities: [], elite: 8 }, legends: ["Legend1"] } }],
+    build_tabs: [
+      {
+        is_active: true,
+        build: {
+          name: "Shiro",
+          skills: { heal: 9, utilities: [], elite: 8 },
+          legends: ["Legend1"],
+        },
+      },
+    ],
   });
   assert.equal(tabs.find((tab) => tab.active)?.name, "Open world");
-  assert.equal(activeBuild({ build_tabs: [{ is_active: true, build: { name: "Shiro", skills: { heal: 9, utilities: [], elite: 8 } } }] }).name, "Shiro");
+  assert.equal(
+    activeBuild({
+      build_tabs: [
+        { is_active: true, build: { name: "Shiro", skills: { heal: 9, utilities: [], elite: 8 } } },
+      ],
+    }).name,
+    "Shiro",
+  );
   const active = equipmentAttributes(tabs[0].equipment, new Map());
   const proposed = equipmentAttributes(tabs[1].equipment, new Map());
   assert.deepEqual(attributeDelta(active, proposed), [

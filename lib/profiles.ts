@@ -354,13 +354,17 @@ export function listProfiles(db: DatabaseSync): ProfilePublic[] {
 
 export function createProfile(
   db: DatabaseSync,
-  input: { name: string; apiKey?: string | null; tokenName?: string | null; permissions?: string[] },
+  input: {
+    name: string;
+    apiKey?: string | null;
+    tokenName?: string | null;
+    permissions?: string[];
+  },
 ): ProfileRecord {
   const name = normalizeName(input.name);
   const apiKey = normalizeApiKey(input.apiKey);
   const existing = db.prepare("SELECT id FROM profiles WHERE name = ? COLLATE NOCASE").get(name) as
-    | { id: string }
-    | undefined;
+    { id: string } | undefined;
   if (existing) {
     throw new ProfileError("A profile with that name already exists.", 409);
   }
@@ -375,8 +379,8 @@ export function createProfile(
       id,
       name,
       apiKey,
-      apiKey ? input.tokenName ?? null : null,
-      JSON.stringify(apiKey ? input.permissions ?? [] : []),
+      apiKey ? (input.tokenName ?? null) : null,
+      JSON.stringify(apiKey ? (input.permissions ?? []) : []),
       apiKey ? now : null,
       now,
     );
@@ -419,7 +423,9 @@ export function setProfileApiKey(
 }
 
 export function deleteProfile(db: DatabaseSync, id: string): { nextId: string | null } {
-  const rows = db.prepare("SELECT id FROM profiles ORDER BY created_at ASC").all() as { id: string }[];
+  const rows = db.prepare("SELECT id FROM profiles ORDER BY created_at ASC").all() as {
+    id: string;
+  }[];
   if (!rows.some((row) => row.id === id)) {
     throw new ProfileError("Profile not found.", 404);
   }

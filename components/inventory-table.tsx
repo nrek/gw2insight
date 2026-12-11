@@ -29,19 +29,28 @@ const COLUMNS: Array<{ key: InventorySortKey; label: string }> = [
   { key: "value", label: "Value" },
 ];
 
-export function InventoryTable({ items, initialQuery }: { items: InventoryRow[]; initialQuery: string }) {
+export function InventoryTable({
+  items,
+  initialQuery,
+}: {
+  items: InventoryRow[];
+  initialQuery: string;
+}) {
   const [query, setQuery] = useState(initialQuery);
   const [sortKey, setSortKey] = useState<InventorySortKey>("name");
   const [direction, setDirection] = useState<"asc" | "desc">("asc");
-  const visible = useMemo(() => sortItems(filterByName(items, query), sortKey, direction), [items, query, sortKey, direction]);
+  const visible = useMemo(
+    () => sortItems(filterByName(items, query), sortKey, direction),
+    [items, query, sortKey, direction],
+  );
   const total = items.reduce((sum, item) => sum + (item.value ?? 0) * holdingTotal(item), 0);
   const priced = items.some((item) => item.value !== null);
 
   function countCell(value: number | null) {
-  return value === null ? "—" : String(value);
-}
+    return value === null ? "—" : String(value);
+  }
 
-function sortBy(key: InventorySortKey) {
+  function sortBy(key: InventorySortKey) {
     if (key === sortKey) {
       setDirection((current) => (current === "asc" ? "desc" : "asc"));
       return;
@@ -60,7 +69,8 @@ function sortBy(key: InventorySortKey) {
         className="mt-6 w-full max-w-md rounded-md border border-line bg-ink px-3 py-2 text-paper outline-none focus:border-brass"
       />
       <p className="mt-3 text-sm text-mute">
-        {visible.length} item{visible.length === 1 ? "" : "s"}. A dash means that location was not available. Equipped gear is not counted.
+        {visible.length} item{visible.length === 1 ? "" : "s"}. A dash means that location was not
+        available. Equipped gear is not counted.
       </p>
       <div className="mt-4 overflow-hidden rounded-xl border border-line">
         {priced ? (
@@ -73,10 +83,26 @@ function sortBy(key: InventorySortKey) {
             <thead className="sticky top-0 bg-panel text-mute">
               <tr>
                 {COLUMNS.map((column) => (
-                  <th key={column.key} className="px-3 py-2 font-medium" aria-sort={sortKey === column.key ? (direction === "asc" ? "ascending" : "descending") : "none"}>
-                    <button type="button" onClick={() => sortBy(column.key)} className="inline-flex items-center gap-1 text-mute">
+                  <th
+                    key={column.key}
+                    className="px-3 py-2 font-medium"
+                    aria-sort={
+                      sortKey === column.key
+                        ? direction === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                  >
+                    <button
+                      type="button"
+                      onClick={() => sortBy(column.key)}
+                      className="inline-flex items-center gap-1 text-mute"
+                    >
                       {column.label}
-                      {sortKey === column.key ? <span aria-hidden>{direction === "asc" ? "▲" : "▼"}</span> : null}
+                      {sortKey === column.key ? (
+                        <span aria-hidden>{direction === "asc" ? "▲" : "▼"}</span>
+                      ) : null}
                     </button>
                   </th>
                 ))}
@@ -101,7 +127,16 @@ function sortBy(key: InventorySortKey) {
                         }}
                       >
                         <span className="flex items-center gap-2">
-                          {item.icon ? <img src={item.icon} alt="" width={28} height={28} style={rarityFrame(item.rarity)} className="h-7 w-7" /> : null}
+                          {item.icon ? (
+                            <img
+                              src={item.icon}
+                              alt=""
+                              width={28}
+                              height={28}
+                              style={rarityFrame(item.rarity)}
+                              className="h-7 w-7"
+                            />
+                          ) : null}
                           <span style={rarityText(item.rarity)}>{item.name}</span>
                         </span>
                       </ItemTip>
@@ -130,7 +165,9 @@ function sortBy(key: InventorySortKey) {
           </table>
         </div>
       </div>
-      {visible.length === 0 ? <p className="mt-4 text-lg text-mute">No items match “{query.trim()}”.</p> : null}
+      {visible.length === 0 ? (
+        <p className="mt-4 text-lg text-mute">No items match “{query.trim()}”.</p>
+      ) : null}
     </>
   );
 }

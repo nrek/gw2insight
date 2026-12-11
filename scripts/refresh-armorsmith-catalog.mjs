@@ -84,7 +84,9 @@ const steps = [
 const EXPAND = new Set(["Refinement", "Component", "Insignia", "Inscription"]);
 
 async function getJson(url) {
-  const response = await fetch(url, { headers: { "Accept-Language": "en", "user-agent": "gw2insight" } });
+  const response = await fetch(url, {
+    headers: { "Accept-Language": "en", "user-agent": "gw2insight" },
+  });
   if (!response.ok) throw new Error(`${response.status} ${url}`);
   return response.json();
 }
@@ -106,7 +108,10 @@ function normalize(row) {
     minRating: row.min_rating,
     type: row.type,
     disciplines: row.disciplines,
-    ingredients: row.ingredients.map((ingredient) => ({ itemId: ingredient.item_id, count: ingredient.count })),
+    ingredients: row.ingredients.map((ingredient) => ({
+      itemId: ingredient.item_id,
+      count: ingredient.count,
+    })),
   };
 }
 
@@ -128,7 +133,10 @@ async function recipeForOutput(itemId) {
 
 const byOutput = new Map();
 for (const step of steps) {
-  const recipe = step[0] === "refine" || step[0] === "part" ? await recipeForOutput(step[1]) : await recipeById(step[2]);
+  const recipe =
+    step[0] === "refine" || step[0] === "part"
+      ? await recipeForOutput(step[1])
+      : await recipeById(step[2]);
   if (!recipe) throw new Error(`no recipe for ${step.join(" ")}`);
   recipes.set(recipe.id, recipe);
   if (!byOutput.has(recipe.outputItemId)) byOutput.set(recipe.outputItemId, recipe);
@@ -149,13 +157,24 @@ while (pending.length > 0) {
   }
 }
 
-const itemIds = [...new Set([...byOutput.keys(), ...[...recipes.values()].flatMap((recipe) => recipe.ingredients.map((row) => row.itemId)), 9844])];
+const itemIds = [
+  ...new Set([
+    ...byOutput.keys(),
+    ...[...recipes.values()].flatMap((recipe) => recipe.ingredients.map((row) => row.itemId)),
+    9844,
+  ]),
+];
 const items = {};
 for (let offset = 0; offset < itemIds.length; offset += 150) {
   const chunk = itemIds.slice(offset, offset + 150);
   const rows = await getJson(`https://api.guildwars2.com/v2/items?ids=${chunk.join(",")}`);
   for (const row of rows) {
-    items[row.id] = { id: row.id, name: row.name, icon: row.icon ?? null, rarity: row.rarity ?? null };
+    items[row.id] = {
+      id: row.id,
+      name: row.name,
+      icon: row.icon ?? null,
+      rarity: row.rarity ?? null,
+    };
   }
 }
 
@@ -164,7 +183,8 @@ const catalogSteps = steps.map((step) => {
     const recipe = byOutput.get(step[1]);
     return { itemId: step[1], recipeId: recipe.id, crafts: step[2], discover: false };
   }
-  if (step[0] === "discover") return { itemId: step[1], recipeId: step[2], crafts: 1, discover: true };
+  if (step[0] === "discover")
+    return { itemId: step[1], recipeId: step[2], crafts: 1, discover: true };
   return { itemId: step[1], recipeId: step[2], crafts: step[3], discover: false };
 });
 
@@ -178,7 +198,9 @@ const catalog = {
 };
 
 writeFileSync(new URL("../lib/armorsmith-catalog.json", import.meta.url), JSON.stringify(catalog));
-console.log(`recipes ${recipes.size} items ${Object.keys(items).length} steps ${catalogSteps.length}`);
+console.log(
+  `recipes ${recipes.size} items ${Object.keys(items).length} steps ${catalogSteps.length}`,
+);
 
 function xpRequired(level) {
   if (level > 400) return 24028;
@@ -188,7 +210,8 @@ function xpRequired(level) {
 }
 function xpKind(recipe, rarity) {
   if (recipe.type === "Refinement") return "refinement";
-  if (recipe.type === "Component" || recipe.type === "Insignia" || recipe.type === "Inscription") return "part";
+  if (recipe.type === "Component" || recipe.type === "Insignia" || recipe.type === "Inscription")
+    return "part";
   if (rarity === "Exotic") return "exotic";
   return "item";
 }
@@ -210,9 +233,15 @@ for (const step of catalogSteps) {
     if (rating >= 400) break;
     const over = Math.max(0, rating - recipe.minRating);
     const span = kind === "item" ? 40 : kind === "exotic" ? 250 : 25;
-    const multiplier = kind === "refinement" ? 0.3 : kind === "part" ? 0.6 : kind === "exotic" ? 1.85 : 1.4;
+    const multiplier =
+      kind === "refinement" ? 0.3 : kind === "part" ? 0.6 : kind === "exotic" ? 1.85 : 1.4;
     const progress = 1 - over / span;
-    const gain = progress <= 0 ? 0 : Math.round(xpRequired(rating + 1) * multiplier * progress * bonus(kind, rarity, step.discover));
+    const gain =
+      progress <= 0
+        ? 0
+        : Math.round(
+            xpRequired(rating + 1) * multiplier * progress * bonus(kind, rarity, step.discover),
+          );
     bank += gain;
     while (rating < 400 && bank >= xpRequired(rating + 1)) {
       bank -= xpRequired(rating + 1);

@@ -84,7 +84,8 @@ test("missing inventory permission is not stored as an empty holding", async () 
     if (path.startsWith("/v2/achievements/categories")) {
       return { ok: true, data: [{ id: 11, name: "Hall of Monuments", achievements: [111] }] };
     }
-    if (path.startsWith("/v2/achievements?")) return { ok: true, data: [{ id: 111, name: "Traveler", bits: [] }] };
+    if (path.startsWith("/v2/achievements?"))
+      return { ok: true, data: [{ id: 111, name: "Traveler", bits: [] }] };
     throw new Error(`should not request ${path}`);
   };
   const profile = getProfile(db, created.id);
@@ -93,8 +94,14 @@ test("missing inventory permission is not stored as an empty holding", async () 
   const bank = readSnapshots(db, profile.id).find((row) => row.resource === "bank");
   assert.equal(bank?.payload, null);
   assert.equal(bank?.error, "Missing permission.");
-  assert.equal(calls.some((path) => path.includes("bank")), false);
-  assert.equal(report.problems.some((problem) => problem.includes("Missing permission")), true);
+  assert.equal(
+    calls.some((path) => path.includes("bank")),
+    false,
+  );
+  assert.equal(
+    report.problems.some((problem) => problem.includes("Missing permission")),
+    true,
+  );
   db.close();
 });
 
@@ -111,7 +118,11 @@ test("sync progress moves forward while a resource is loading", async () => {
     if (current.running) seen = Math.max(seen, current.done);
     if (path === "/v2/account") return { ok: true, data: { name: "Tester.1234" } };
     if (path.startsWith("/v2/characters")) return { ok: true, data: [character] };
-    if (path === "/v2/account/bank" || path === "/v2/account/materials" || path === "/v2/account/inventory") {
+    if (
+      path === "/v2/account/bank" ||
+      path === "/v2/account/materials" ||
+      path === "/v2/account/inventory"
+    ) {
       return { ok: true, data: [] };
     }
     if (path.startsWith("/v2/achievements/categories")) return { ok: true, data: [] };
@@ -147,7 +158,8 @@ test("first-screen snapshots are committed and flagged before the slow tail fini
       await bankGate;
       return { ok: true, data: [] };
     }
-    if (path === "/v2/account/materials" || path === "/v2/account/inventory") return { ok: true, data: [] };
+    if (path === "/v2/account/materials" || path === "/v2/account/inventory")
+      return { ok: true, data: [] };
     return { ok: false, status: 404, message: "ArenaNet returned 404." };
   };
 
@@ -167,7 +179,10 @@ test("first-screen snapshots are committed and flagged before the slow tail fini
   const snapshots = readSnapshots(db, created.id);
   assert.ok(snapshots.find((row) => row.resource === "characters")?.payload);
   assert.ok(snapshots.find((row) => row.resource === "account")?.payload);
-  assert.equal(snapshots.find((row) => row.resource === "bank"), undefined);
+  assert.equal(
+    snapshots.find((row) => row.resource === "bank"),
+    undefined,
+  );
   assert.equal(calls[0], "/v2/account");
 
   releaseBank();
@@ -181,7 +196,11 @@ test("replacing an API key drops the previous account snapshot", () => {
   const db = openDatabase(":memory:");
   const created = createProfile(db, { name: "Alpha", apiKey: "old-key", permissions: ["account"] });
   saveSnapshot(db, created.id, "account", { ok: true, payload: { name: "Old.0001" } });
-  setProfileApiKey(db, created.id, { apiKey: "new-key", tokenName: null, permissions: ["account"] });
+  setProfileApiKey(db, created.id, {
+    apiKey: "new-key",
+    tokenName: null,
+    permissions: ["account"],
+  });
   assert.equal(readSnapshots(db, created.id).length, 0);
   db.close();
 });
@@ -189,24 +208,38 @@ test("replacing an API key drops the previous account snapshot", () => {
 test("a late refresh cannot publish private snapshots after a key switch", async () => {
   const db = openDatabase(":memory:");
   try {
-    const created = createProfile(db, { name: "Fixture", apiKey: "old-fixture", permissions: ["account"] });
+    const created = createProfile(db, {
+      name: "Fixture",
+      apiKey: "old-fixture",
+      permissions: ["account"],
+    });
     const profile = getProfile(db, created.id)!;
     const outcome = await syncProfile(db, profile, async (_key, endpoint) => {
       if (endpoint === "/v2/account") {
-        setProfileApiKey(db, created.id, { apiKey: "new-fixture", tokenName: null, permissions: ["account"] });
+        setProfileApiKey(db, created.id, {
+          apiKey: "new-fixture",
+          tokenName: null,
+          permissions: ["account"],
+        });
         return { ok: true, data: { id: "old-fixture-account" } };
       }
       return { ok: false, status: 404, message: "Not available" };
     });
     assert.match(outcome.problems.join(" "), /discarded/);
     assert.deepEqual(readSnapshots(db, created.id), []);
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });
 
 test("crafting, inventory and unlock endpoints commit in the same generation", async () => {
   const db = openDatabase(":memory:");
   try {
-    const created = createProfile(db, { name: "Fixture", apiKey: "fixture", permissions: ["account", "characters", "inventories", "unlocks"] });
+    const created = createProfile(db, {
+      name: "Fixture",
+      apiKey: "fixture",
+      permissions: ["account", "characters", "inventories", "unlocks"],
+    });
     const name = "Fixture Actor";
     const profile = getProfile(db, created.id)!;
     const calls: string[] = [];
@@ -220,16 +253,28 @@ test("crafting, inventory and unlock endpoints commit in the same generation", a
         for (const resource of ["bank", "materials", "shared", "recipes", "craft_characters"]) {
           assert.equal(committed.includes(resource as (typeof committed)[number]), false);
         }
-        return { ok: true, data: { crafting: [{ discipline: "Armorsmith", rating: 103, active: true }] } };
+        return {
+          ok: true,
+          data: { crafting: [{ discipline: "Armorsmith", rating: 103, active: true }] },
+        };
       }
-      if (endpoint.endsWith("/inventory") && endpoint.startsWith("/v2/characters/")) return { ok: true, data: { bags: [] } };
-      if (endpoint.endsWith("/recipes") && endpoint.startsWith("/v2/characters/")) return { ok: true, data: { recipes: [402] } };
+      if (endpoint.endsWith("/inventory") && endpoint.startsWith("/v2/characters/"))
+        return { ok: true, data: { bags: [] } };
+      if (endpoint.endsWith("/recipes") && endpoint.startsWith("/v2/characters/"))
+        return { ok: true, data: { recipes: [402] } };
       return { ok: true, data: [] };
     });
     const rows = readSnapshots(db, profile.id);
-    const relevant = rows.filter((s) => ["characters", "craft_characters", "bank", "materials", "shared", "recipes"].includes(s.resource));
+    const relevant = rows.filter((s) =>
+      ["characters", "craft_characters", "bank", "materials", "shared", "recipes"].includes(
+        s.resource,
+      ),
+    );
     assert.equal(relevant.length, 6);
     assert.equal(new Set(relevant.map((s) => s.succeededAt)).size, 1);
-    for (const field of ["crafting", "inventory", "recipes"]) assert.ok(calls.includes(`/v2/characters/Fixture%20Actor/${field}`));
-  } finally { db.close(); }
+    for (const field of ["crafting", "inventory", "recipes"])
+      assert.ok(calls.includes(`/v2/characters/Fixture%20Actor/${field}`));
+  } finally {
+    db.close();
+  }
 });

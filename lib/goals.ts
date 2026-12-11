@@ -46,7 +46,11 @@ const DISCIPLINES = [
 ] as const;
 
 const STARTER_STEPS = [
-  { group: "Do now", title: "Use materials you already own", detail: "See ingredients and storage locations" },
+  {
+    group: "Do now",
+    title: "Use materials you already own",
+    detail: "See ingredients and storage locations",
+  },
   { group: "Get next", title: "Buy missing materials", detail: "Review shopping list" },
   { group: "Blocked", title: "Craft in order", detail: "Open recipe checklist" },
 ] as const;
@@ -80,9 +84,12 @@ export function interpretPrompt(prompt: string): {
   discipline: string | null;
   targetRating: number | null;
 } {
-  const match = prompt.match(/^(?:get|level|raise)\s+([a-z]+)\s+to\s+(\d{1,4})$/i) ?? prompt.match(/^([a-z]+)\s+to\s+(\d{1,4})$/i);
+  const match =
+    prompt.match(/^(?:get|level|raise)\s+([a-z]+)\s+to\s+(\d{1,4})$/i) ??
+    prompt.match(/^([a-z]+)\s+to\s+(\d{1,4})$/i);
   if (match) {
-    const discipline = DISCIPLINES.find((name) => name.toLowerCase() === match[1].toLowerCase()) ?? null;
+    const discipline =
+      DISCIPLINES.find((name) => name.toLowerCase() === match[1].toLowerCase()) ?? null;
     if (discipline) {
       return {
         kind: "discipline",
@@ -101,7 +108,8 @@ export function createGoalFromPrompt(
   rawPrompt: string,
   options: { focus?: boolean; facetId?: string | null } = {},
 ): GoalView {
-  const profile = db.prepare("SELECT id FROM profiles WHERE id = ?").get(profileId) as { id: string } | undefined;
+  const profile = db.prepare("SELECT id FROM profiles WHERE id = ?").get(profileId) as
+    { id: string } | undefined;
   if (!profile) throw new ProfileError("Choose a profile first.", 400);
 
   const prompt = rawPrompt.trim().replace(/\s+/g, " ");
@@ -113,11 +121,14 @@ export function createGoalFromPrompt(
     throw new ProfileError("Crafting ratings go from 1 to 500.", 400);
   }
 
-  const current = parsed.discipline ? readCharacterContext(db, profileId).discipline(parsed.discipline).value : null;
+  const current = parsed.discipline
+    ? readCharacterContext(db, profileId).discipline(parsed.discipline).value
+    : null;
   const id = randomUUID();
   const createdAt = new Date().toISOString();
   const steps = stepsFor(prompt, parsed.kind);
-  const activate = options.focus === true || (options.focus !== false && !readActiveGoal(db, profileId));
+  const activate =
+    options.focus === true || (options.focus !== false && !readActiveGoal(db, profileId));
 
   db.exec("BEGIN");
   try {
@@ -158,14 +169,21 @@ export function createGoalFromFacet(
   options: { focus?: boolean } = {},
 ): GoalView {
   const facet = facetById(facetId);
-  const profile = db.prepare("SELECT id FROM profiles WHERE id = ?").get(profileId) as { id: string } | undefined;
+  const profile = db.prepare("SELECT id FROM profiles WHERE id = ?").get(profileId) as
+    { id: string } | undefined;
   if (!profile) throw new ProfileError("Choose a profile first.", 400);
   const recommendation = recommendationFor(db, profileId, facetId);
   if (!facet && !recommendation) throw new ProfileError("That goal is not in Explore.", 404);
 
-  const existingId = existingFacetGoal(db, profileId, { id: facetId, prompt: facet?.prompt ?? null });
+  const existingId = existingFacetGoal(db, profileId, {
+    id: facetId,
+    prompt: facet?.prompt ?? null,
+  });
   if (existingId) {
-    db.prepare("UPDATE goals SET facet_id = ? WHERE id = ? AND facet_id IS NULL").run(facetId, existingId);
+    db.prepare("UPDATE goals SET facet_id = ? WHERE id = ? AND facet_id IS NULL").run(
+      facetId,
+      existingId,
+    );
     if (options.focus) return setGoalActive(db, profileId, existingId);
     const saved = readGoal(db, existingId);
     if (!saved) throw new ProfileError("Could not save the goal.", 500);
@@ -174,15 +192,21 @@ export function createGoalFromFacet(
 
   const checkedSteps = recommendation?.checked ? recommendation.steps : null;
   if (facet?.prompt && !checkedSteps) {
-    return createGoalFromPrompt(db, profileId, facet.prompt, { focus: options.focus, facetId: facet.id });
+    return createGoalFromPrompt(db, profileId, facet.prompt, {
+      focus: options.focus,
+      facetId: facet.id,
+    });
   }
 
   const id = randomUUID();
   const createdAt = new Date().toISOString();
-  const activate = options.focus === true || (options.focus !== false && !readActiveGoal(db, profileId));
+  const activate =
+    options.focus === true || (options.focus !== false && !readActiveGoal(db, profileId));
   const discipline = facet?.id === "craft-armorsmith-400" ? "Armorsmith" : null;
   const target = discipline ? 400 : null;
-  const current = discipline ? readCharacterContext(db, profileId).discipline(discipline).value : null;
+  const current = discipline
+    ? readCharacterContext(db, profileId).discipline(discipline).value
+    : null;
   db.exec("BEGIN");
   try {
     if (activate) db.prepare("UPDATE goals SET is_active = 0 WHERE profile_id = ?").run(profileId);
@@ -203,7 +227,11 @@ export function createGoalFromFacet(
       facetId,
       createdAt,
     );
-    insertSteps(db, id, checkedSteps && checkedSteps.length > 0 ? checkedSteps : facet?.steps ?? []);
+    insertSteps(
+      db,
+      id,
+      checkedSteps && checkedSteps.length > 0 ? checkedSteps : (facet?.steps ?? []),
+    );
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");
@@ -232,15 +260,27 @@ export function setGoalActive(db: DatabaseSync, profileId: string, goalId: strin
 
 export function clearActiveGoal(db: DatabaseSync, profileId: string, goalId: string) {
   ownedGoal(db, profileId, goalId);
-  db.prepare("UPDATE goals SET is_active = 0 WHERE id = ? AND profile_id = ?").run(goalId, profileId);
+  db.prepare("UPDATE goals SET is_active = 0 WHERE id = ? AND profile_id = ?").run(
+    goalId,
+    profileId,
+  );
 }
 
 export function deleteGoal(db: DatabaseSync, profileId: string, goalId: string) {
-  const result = db.prepare("DELETE FROM goals WHERE id = ? AND profile_id = ?").run(goalId, profileId);
-  if (Number(result.changes) === 0) throw new ProfileError("That goal is not on this profile.", 404);
+  const result = db
+    .prepare("DELETE FROM goals WHERE id = ? AND profile_id = ?")
+    .run(goalId, profileId);
+  if (Number(result.changes) === 0)
+    throw new ProfileError("That goal is not on this profile.", 404);
 }
 
-export function setStepDone(db: DatabaseSync, profileId: string, goalId: string, stepId: string, done: boolean): GoalView {
+export function setStepDone(
+  db: DatabaseSync,
+  profileId: string,
+  goalId: string,
+  stepId: string,
+  done: boolean,
+): GoalView {
   ownedGoal(db, profileId, goalId);
   const result = db
     .prepare("UPDATE goal_steps SET done = ? WHERE id = ? AND goal_id = ?")
@@ -252,9 +292,9 @@ export function setStepDone(db: DatabaseSync, profileId: string, goalId: string,
 }
 
 export function readActiveGoal(db: DatabaseSync, profileId: string): GoalView | null {
-  const row = db.prepare("SELECT id FROM goals WHERE profile_id = ? AND is_active = 1").get(profileId) as
-    | { id: string }
-    | undefined;
+  const row = db
+    .prepare("SELECT id FROM goals WHERE profile_id = ? AND is_active = 1")
+    .get(profileId) as { id: string } | undefined;
   return row ? readGoal(db, row.id) : null;
 }
 
@@ -285,7 +325,11 @@ export function readGoal(db: DatabaseSync, goalId: string): GoalView | null {
     kind: row.kind,
     discipline: row.discipline,
     targetRating,
-    currentRating: row.discipline ? progress.currentRating : row.current_rating === null ? null : Number(row.current_rating),
+    currentRating: row.discipline
+      ? progress.currentRating
+      : row.current_rating === null
+        ? null
+        : Number(row.current_rating),
     isActive: Number(row.is_active) === 1,
     facetId: row.facet_id,
     characterName: context.characterName,
@@ -306,9 +350,9 @@ export function readGoal(db: DatabaseSync, goalId: string): GoalView | null {
 
 function ownedGoal(db: DatabaseSync, profileId: string, goalId: string) {
   const row = db.prepare("SELECT id, profile_id FROM goals WHERE id = ?").get(goalId) as
-    | { id: string; profile_id: string }
-    | undefined;
-  if (!row || row.profile_id !== profileId) throw new ProfileError("That goal is not on this profile.", 404);
+    { id: string; profile_id: string } | undefined;
+  if (!row || row.profile_id !== profileId)
+    throw new ProfileError("That goal is not on this profile.", 404);
   return row;
 }
 
@@ -335,9 +379,9 @@ function existingFacetGoal(
   profileId: string,
   facet: { id: string; prompt: string | null },
 ): string | null {
-  const linked = db.prepare("SELECT id FROM goals WHERE profile_id = ? AND facet_id = ?").get(profileId, facet.id) as
-    | { id: string }
-    | undefined;
+  const linked = db
+    .prepare("SELECT id FROM goals WHERE profile_id = ? AND facet_id = ?")
+    .get(profileId, facet.id) as { id: string } | undefined;
   if (linked) return linked.id;
   if (facet.prompt !== "Armorsmith to 400") return null;
   const prior = db
@@ -349,4 +393,3 @@ function existingFacetGoal(
     .get(profileId) as { id: string } | undefined;
   return prior?.id ?? null;
 }
-

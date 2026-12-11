@@ -56,7 +56,12 @@ export async function hitFromGoal(db: DatabaseSync, goal: GoalView): Promise<Hit
   };
 }
 
-export async function goalListView(db: DatabaseSync, profileId: string, goalId: string, view: string) {
+export async function goalListView(
+  db: DatabaseSync,
+  profileId: string,
+  goalId: string,
+  view: string,
+) {
   if (view !== "owned" && view !== "buy" && view !== "craft") return null;
   const goal = readGoal(db, goalId);
   if (!goal || goal.profileId !== profileId) return null;
@@ -64,7 +69,10 @@ export async function goalListView(db: DatabaseSync, profileId: string, goalId: 
   if (!route?.built.supported) return null;
   const spec = LIST_VIEWS[view];
   const lines = route.built[view];
-  const values = await goalValues(db, lines.map((line) => line.itemId));
+  const values = await goalValues(
+    db,
+    lines.map((line) => line.itemId),
+  );
   return {
     heading: spec.title,
     goalTitle: goal.title,
@@ -76,11 +84,20 @@ async function insightsFor(db: DatabaseSync, goal: GoalView): Promise<Record<str
   const route = routeFor(db, goal);
   if (!route?.built.supported) return {};
   const { built } = route;
-  const shownIds = [built.owned, built.buy, built.craft].flatMap((lines) => lines.slice(0, SHOWN).map((line) => line.itemId));
+  const shownIds = [built.owned, built.buy, built.craft].flatMap((lines) =>
+    lines.slice(0, SHOWN).map((line) => line.itemId),
+  );
   const values = await goalValues(db, shownIds);
 
   return {
-    "Use materials you already own": pack(goal.id, "owned", built.owned, ownedSummary(built.owned, route.missing), values, false),
+    "Use materials you already own": pack(
+      goal.id,
+      "owned",
+      built.owned,
+      ownedSummary(built.owned, route.missing),
+      values,
+      false,
+    ),
     "Buy missing materials": pack(goal.id, "buy", built.buy, buySummary(built.buy), values, true),
     "Craft in order": pack(goal.id, "craft", built.craft, craftSummary(built.craft), values, false),
   };
@@ -90,7 +107,8 @@ function routeFor(db: DatabaseSync, goal: GoalView) {
   if (goal.discipline !== "Armorsmith" || goal.targetRating === null) return null;
   const owned = ownedForProfile(db, goal.profileId);
   const snapshots = snapshotMap(profileFreshness(db, goal.profileId).rows);
-  const payload = (resource: "characters" | "bank" | "materials" | "shared") => snapshots.get(resource)?.payload ?? null;
+  const payload = (resource: "characters" | "bank" | "materials" | "shared") =>
+    snapshots.get(resource)?.payload ?? null;
   const places = new Map(
     summarizeHoldings({
       characters: payload("characters"),
@@ -127,7 +145,11 @@ function pack(
   };
 }
 
-function priced(lines: InsightLine[], values: Map<number, number | null>, showCost: boolean): ListedLine[] {
+function priced(
+  lines: InsightLine[],
+  values: Map<number, number | null>,
+  showCost: boolean,
+): ListedLine[] {
   return lines.map((line) => {
     const unit = values.get(line.itemId) ?? null;
     return { ...line, value: unit, copper: showCost && unit !== null ? unit * line.count : null };

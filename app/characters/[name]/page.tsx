@@ -33,7 +33,9 @@ export default async function CharacterGearPage({ params }: { params: Promise<{ 
           <Link href="/characters" className="text-sm text-brass underline underline-offset-4">
             Characters
           </Link>
-          <p className="mt-4 text-lg text-mute">{snapshot?.error ?? "This character is still syncing."}</p>
+          <p className="mt-4 text-lg text-mute">
+            {snapshot?.error ?? "This character is still syncing."}
+          </p>
         </section>
       );
     }
@@ -43,7 +45,8 @@ export default async function CharacterGearPage({ params }: { params: Promise<{ 
   const ids = sheet.equipment.flatMap((piece) => [piece.id, ...piece.upgrades, ...piece.infusions]);
   const items = await loadGearItems(db, ids);
   const spare = await spareTrinket(db, snapshot?.payload, sheet.name);
-  const place = (order: readonly string[]) => order.map((slot) => dollSlot(slot, sheet.equipment, items));
+  const place = (order: readonly string[]) =>
+    order.map((slot) => dollSlot(slot, sheet.equipment, items));
 
   return (
     <section className="mx-auto max-w-6xl">
@@ -52,7 +55,11 @@ export default async function CharacterGearPage({ params }: { params: Promise<{ 
       </Link>
       <h1 className="mt-3 font-display text-5xl text-paper md:hidden">{sheet.name}</h1>
       <p className="mt-1 text-fog">
-        {[sheet.level === null ? null : `Lvl ${sheet.level}`, sheet.race, className(sheet.profession, sheet.specializationIds, specs)]
+        {[
+          sheet.level === null ? null : `Lvl ${sheet.level}`,
+          sheet.race,
+          className(sheet.profession, sheet.specializationIds, specs),
+        ]
           .filter(Boolean)
           .join(" ")}
       </p>
@@ -64,16 +71,16 @@ export default async function CharacterGearPage({ params }: { params: Promise<{ 
           className="pointer-events-none absolute inset-0 h-full w-full object-contain object-center opacity-50"
         />
         <div className="relative">
-        <Paperdoll
-          armor={place(ARMOR_SLOTS)}
-          weapons={place(WEAPON_SLOTS)}
-          accessories={place(ACCESSORY_SLOTS)}
-          utility={place(UTILITY_SLOTS)}
-          level={sheet.level}
-          profession={sheet.profession}
-          pieces={statPieces(sheet.equipment, items)}
-          spare={spare}
-        />
+          <Paperdoll
+            armor={place(ARMOR_SLOTS)}
+            weapons={place(WEAPON_SLOTS)}
+            accessories={place(ACCESSORY_SLOTS)}
+            utility={place(UTILITY_SLOTS)}
+            level={sheet.level}
+            profession={sheet.profession}
+            pieces={statPieces(sheet.equipment, items)}
+            spare={spare}
+          />
         </div>
       </div>
     </section>
@@ -81,17 +88,25 @@ export default async function CharacterGearPage({ params }: { params: Promise<{ 
 }
 
 async function spareTrinket(db: ReturnType<typeof getDb>, payload: unknown, name: string) {
-  const raw = Array.isArray(payload) ? payload.find((entry) => entry && typeof entry === "object" && (entry as { name?: unknown }).name === name) : null;
+  const raw = Array.isArray(payload)
+    ? payload.find(
+        (entry) =>
+          entry && typeof entry === "object" && (entry as { name?: unknown }).name === name,
+      )
+    : null;
   const equipped = new Set(
     raw && typeof raw === "object" && Array.isArray((raw as { equipment?: unknown }).equipment)
-      ? (raw as { equipment: { id?: unknown }[] }).equipment.flatMap((piece) => typeof piece?.id === "number" ? [piece.id] : [])
+      ? (raw as { equipment: { id?: unknown }[] }).equipment.flatMap((piece) =>
+          typeof piece?.id === "number" ? [piece.id] : [],
+        )
       : [],
   );
   const ids: number[] = [];
   const bags = raw && typeof raw === "object" ? (raw as { bags?: unknown }).bags : null;
   if (Array.isArray(bags)) {
     for (const bag of bags) {
-      const inventory = bag && typeof bag === "object" ? (bag as { inventory?: unknown }).inventory : null;
+      const inventory =
+        bag && typeof bag === "object" ? (bag as { inventory?: unknown }).inventory : null;
       if (!Array.isArray(inventory)) continue;
       for (const slot of inventory) {
         const id = slot && typeof slot === "object" ? (slot as { id?: unknown }).id : null;
@@ -100,17 +115,23 @@ async function spareTrinket(db: ReturnType<typeof getDb>, payload: unknown, name
     }
   }
   const items = await loadGearItems(db, ids);
-  const found = [...items].find(([, item]) => item.itemType === "Trinket" && Object.keys(item.attributes).length > 0);
+  const found = [...items].find(
+    ([, item]) => item.itemType === "Trinket" && Object.keys(item.attributes).length > 0,
+  );
   return found ? { name: found[1].name, attributes: found[1].attributes } : null;
 }
 
-function statPieces(equipment: SheetPiece[], items: Awaited<ReturnType<typeof loadGearItems>>): StatPiece[] {
+function statPieces(
+  equipment: SheetPiece[],
+  items: Awaited<ReturnType<typeof loadGearItems>>,
+): StatPiece[] {
   return equipment.map((piece) => {
     const item = items.get(piece.id);
     return {
       slot: piece.slot,
       name: item?.name ?? `Item ${piece.id}`,
-      attributes: piece.stats && Object.keys(piece.stats).length > 0 ? piece.stats : catalogAttributes(item),
+      attributes:
+        piece.stats && Object.keys(piece.stats).length > 0 ? piece.stats : catalogAttributes(item),
       defense: item?.defense ?? null,
       detailType: item?.detailType ?? null,
       children: [...piece.upgrades, ...piece.infusions].map((id) => {
@@ -121,7 +142,9 @@ function statPieces(equipment: SheetPiece[], items: Awaited<ReturnType<typeof lo
   });
 }
 
-function catalogAttributes(item: { attributes: Record<string, number>; defense: number | null } | undefined) {
+function catalogAttributes(
+  item: { attributes: Record<string, number>; defense: number | null } | undefined,
+) {
   if (!item) return null;
   if (item.defense === null && Object.keys(item.attributes).length === 0) return null;
   return item.attributes;
@@ -182,7 +205,10 @@ function safeDecode(name: string) {
   }
 }
 
-function wornAttributes(selected: Record<string, number> | null, catalog: Record<string, number> | undefined) {
-  const stats = selected && Object.keys(selected).length > 0 ? selected : catalog ?? null;
+function wornAttributes(
+  selected: Record<string, number> | null,
+  catalog: Record<string, number> | undefined,
+) {
+  const stats = selected && Object.keys(selected).length > 0 ? selected : (catalog ?? null);
   return stats && Object.keys(stats).length > 0 ? stats : null;
 }

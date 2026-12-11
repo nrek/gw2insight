@@ -25,7 +25,8 @@ export async function loadGuildMark(
   if (!guildId) return { mark: null, reason: "This character is not representing a guild." };
   const cached = readGuildMark(db, guildId);
   if (cached) return { mark: cached, reason: null };
-  if (!profile?.apiKey) return { mark: null, reason: "Add an ArenaNet key in Settings before syncing." };
+  if (!profile?.apiKey)
+    return { mark: null, reason: "Add an ArenaNet key in Settings before syncing." };
   if (profile.permissions.length > 0 && !profile.permissions.includes("guilds")) {
     return { mark: null, reason: "Missing permission: guilds." };
   }
@@ -68,7 +69,11 @@ export async function loadSpecializations(db: DatabaseSync, ids: number[]) {
   return found;
 }
 
-export function className(profession: string, ids: number[], specs: Map<number, SpecializationInfo>) {
+export function className(
+  profession: string,
+  ids: number[],
+  specs: Map<number, SpecializationInfo>,
+) {
   const elite = ids.map((id) => specs.get(id)).find((spec) => spec?.elite);
   return elite?.name ?? profession;
 }
@@ -92,7 +97,9 @@ async function layerUrl(kind: "backgrounds" | "foregrounds", id: number | null) 
 }
 
 function readGuildMark(db: DatabaseSync, id: string): GuildMark | null {
-  const row = db.prepare("SELECT name, tag, background_url, foreground_url FROM guild_marks WHERE id = ?").get(id) as
+  const row = db
+    .prepare("SELECT name, tag, background_url, foreground_url FROM guild_marks WHERE id = ?")
+    .get(id) as
     | { name: string; tag: string; background_url: string | null; foreground_url: string | null }
     | undefined;
   if (!row) return null;

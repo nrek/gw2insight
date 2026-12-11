@@ -18,7 +18,12 @@ const EXAMPLE: HitGoal = {
       detail: "See ingredients and storage locations",
       done: false,
     },
-    { group: "Get next", title: "Buy missing materials", detail: "Review shopping list", done: false },
+    {
+      group: "Get next",
+      title: "Buy missing materials",
+      detail: "Review shopping list",
+      done: false,
+    },
     { group: "Blocked", title: "Craft in order", detail: "Open recipe checklist", done: false },
   ],
 };
@@ -53,7 +58,15 @@ function goalFromApi(body: {
   };
 }
 
-export function TodayScreen({ goal, tracked = [], craftFocus = false }: { goal: HitGoal | null; tracked?: TrackedGoal[]; craftFocus?: boolean }) {
+export function TodayScreen({
+  goal,
+  tracked = [],
+  craftFocus = false,
+}: {
+  goal: HitGoal | null;
+  tracked?: TrackedGoal[];
+  craftFocus?: boolean;
+}) {
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -123,9 +136,11 @@ export function TodayScreen({ goal, tracked = [], craftFocus = false }: { goal: 
   if (shown?.id) {
     return (
       <div className="mx-auto flex max-w-lg flex-col gap-4 pt-2">
-        <p className="text-xs tracking-[0.16em] text-brass uppercase">{craftFocus ? "Checklist" : "Next"}</p>
+        <p className="text-xs tracking-[0.16em] text-brass uppercase">
+          {craftFocus ? "Checklist" : "Next"}
+        </p>
         <h1 className="font-display text-4xl leading-tight">
-          {craftFocus ? shown.title : next?.title ?? "Everything on this list is checked"}
+          {craftFocus ? shown.title : (next?.title ?? "Everything on this list is checked")}
         </h1>
         <p className="text-fog">
           {doneCount} of {shown.steps.length} checked
@@ -139,10 +154,18 @@ export function TodayScreen({ goal, tracked = [], craftFocus = false }: { goal: 
           Change focus
         </button>
         {error ? <p className="text-sm text-bad">{error}</p> : null}
-        {craftFocus ? <details>
-          <summary className="cursor-pointer text-sm text-brass">Saved checklist and history</summary>
-          <div className="mt-2"><HitListCard goal={shown} /></div>
-        </details> : <HitListCard goal={shown} />}
+        {craftFocus ? (
+          <details>
+            <summary className="cursor-pointer text-sm text-brass">
+              Saved checklist and history
+            </summary>
+            <div className="mt-2">
+              <HitListCard goal={shown} />
+            </div>
+          </details>
+        ) : (
+          <HitListCard goal={shown} />
+        )}
         {notice ? <p className="text-sm text-fog">{notice}</p> : null}
         <TrackedGoals goals={tracked} />
       </div>
@@ -151,7 +174,9 @@ export function TodayScreen({ goal, tracked = [], craftFocus = false }: { goal: 
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4 pt-3">
-      <h1 className="font-display text-[2.15rem] leading-tight text-paper">What are you working on?</h1>
+      <h1 className="font-display text-[2.15rem] leading-tight text-paper">
+        What are you working on?
+      </h1>
       <form onSubmit={build} className="grid gap-3">
         <input
           name="prompt"
@@ -172,13 +197,25 @@ export function TodayScreen({ goal, tracked = [], craftFocus = false }: { goal: 
       </form>
       {error ? <p className="text-sm text-bad">{error}</p> : null}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <button type="button" className="text-brass underline underline-offset-4" onClick={() => setPrompt("Get Armorsmith to 400")}>
+        <button
+          type="button"
+          className="text-brass underline underline-offset-4"
+          onClick={() => setPrompt("Get Armorsmith to 400")}
+        >
           Level a discipline
         </button>
-        <button type="button" className="text-brass underline underline-offset-4" onClick={() => setPrompt("Craft an item")}>
+        <button
+          type="button"
+          className="text-brass underline underline-offset-4"
+          onClick={() => setPrompt("Craft an item")}
+        >
           Craft an item
         </button>
-        <button type="button" className="text-brass underline underline-offset-4" onClick={() => setPrompt("Finish a legendary")}>
+        <button
+          type="button"
+          className="text-brass underline underline-offset-4"
+          onClick={() => setPrompt("Finish a legendary")}
+        >
           Finish a legendary
         </button>
       </div>

@@ -9,7 +9,13 @@ import type { ExploreFacet } from "@/lib/explore";
 export type ExploreGoal = {
   id: string;
   isActive: boolean;
-  steps: { id: string; title: string; detail: string; done: boolean; insight?: StepInsight | null }[];
+  steps: {
+    id: string;
+    title: string;
+    detail: string;
+    done: boolean;
+    insight?: StepInsight | null;
+  }[];
 };
 
 export function ExploreCard({
@@ -90,11 +96,15 @@ export function ExploreCard({
     }
   }
 
-  const planned = goal ? steps : details?.steps ?? facet.steps;
+  const planned = goal ? steps : (details?.steps ?? facet.steps);
   const title = details?.name ?? facet.name;
   const inProgress = details?.progress === "partial";
   const wikiTitle =
-    facet.id === "vault-note" ? "Wizard's Vault" : facet.id === "craft-armorsmith-400" ? "Armorsmith" : title;
+    facet.id === "vault-note"
+      ? "Wizard's Vault"
+      : facet.id === "craft-armorsmith-400"
+        ? "Armorsmith"
+        : title;
 
   return (
     <article className="rounded-xl border border-line bg-panel p-5">
@@ -130,7 +140,9 @@ export function ExploreCard({
           </button>
         )}
         {goal?.isActive ? (
-          <p className="rounded-md border border-brass px-3 py-2 text-sm text-brass">Current focus</p>
+          <p className="rounded-md border border-brass px-3 py-2 text-sm text-brass">
+            Current focus
+          </p>
         ) : (
           <button
             type="button"
@@ -146,14 +158,19 @@ export function ExploreCard({
         {planned.map((step, index) => {
           const saved = "id" in step ? step : null;
           return (
-            <li key={saved?.id ?? `${step.title}-${index}`} className="border-b border-line py-3 last:border-b-0">
+            <li
+              key={saved?.id ?? `${step.title}-${index}`}
+              className="border-b border-line py-3 last:border-b-0"
+            >
               <div className="flex items-start gap-3">
                 {saved && goal ? (
                   <button
                     type="button"
                     disabled={pending !== null}
                     aria-pressed={saved.done}
-                    aria-label={saved.done ? `Mark not done: ${step.title}` : `Mark done: ${step.title}`}
+                    aria-label={
+                      saved.done ? `Mark not done: ${step.title}` : `Mark done: ${step.title}`
+                    }
                     onClick={() => void toggle(saved)}
                     className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-[3px] border border-brass text-xs disabled:opacity-60 ${
                       saved.done ? "bg-brass text-ink" : "bg-transparent text-transparent"
@@ -163,7 +180,11 @@ export function ExploreCard({
                   </button>
                 ) : null}
                 <div className="min-w-0 flex-1">
-                  <span className={`block text-paper ${saved?.done ? "line-through opacity-70" : ""}`}>{step.title}</span>
+                  <span
+                    className={`block text-paper ${saved?.done ? "line-through opacity-70" : ""}`}
+                  >
+                    {step.title}
+                  </span>
                   {saved?.insight ? (
                     <StepInsightPanel label={step.detail} insight={saved.insight} />
                   ) : step.detail ? (

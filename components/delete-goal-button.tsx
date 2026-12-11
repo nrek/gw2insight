@@ -3,7 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function DeleteGoalButton({ id, title, backToToday = false }: { id: string; title: string; backToToday?: boolean }) {
+export function DeleteGoalButton({
+  id,
+  title,
+  backToToday = false,
+}: {
+  id: string;
+  title: string;
+  backToToday?: boolean;
+}) {
   const router = useRouter();
   const [status, setStatus] = useState<"idle" | "deleting" | "deleted">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +49,11 @@ export function DeleteGoalButton({ id, title, backToToday = false }: { id: strin
       >
         {status === "deleting" ? "Deleting…" : status === "deleted" ? "Deleted" : "Delete"}
       </button>
-      {error ? <p role="alert" className="mt-1 text-sm text-bad">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="mt-1 text-sm text-bad">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

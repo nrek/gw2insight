@@ -71,7 +71,11 @@ export function saveSnapshot(
   ).run(profileId, resource, now, outcome.error);
 }
 
-export function readSnapshots(db: DatabaseSync, profileId: string, now = new Date()): SnapshotRow[] {
+export function readSnapshots(
+  db: DatabaseSync,
+  profileId: string,
+  now = new Date(),
+): SnapshotRow[] {
   rolloverVault(db, profileId, now);
   const rows = db
     .prepare(
@@ -102,7 +106,11 @@ function rolloverVault(db: DatabaseSync, profileId: string, now: Date) {
        FROM account_snapshots
        WHERE profile_id = ? AND resource IN ('vault_daily', 'vault_weekly')`,
     )
-    .all(profileId) as Array<{ resource: "vault_daily" | "vault_weekly"; payload: string | null; succeeded_at: string | null }>;
+    .all(profileId) as Array<{
+    resource: "vault_daily" | "vault_weekly";
+    payload: string | null;
+    succeeded_at: string | null;
+  }>;
   const clear = db.prepare(
     `UPDATE account_snapshots
      SET payload = NULL, error = NULL
@@ -226,7 +234,9 @@ function parseFlags(raw: string | null) {
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? parsed.filter((flag): flag is string => typeof flag === "string") : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((flag): flag is string => typeof flag === "string")
+      : [];
   } catch {
     return [];
   }

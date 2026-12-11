@@ -35,8 +35,13 @@ export function ExploreBoard({
       sections
         .map((section) => ({
           ...section,
-          items: section.items.filter((item) =>
-            !needle || [item.name, item.why, item.next, item.benefits].join(" ").toLowerCase().includes(needle),
+          items: section.items.filter(
+            (item) =>
+              !needle ||
+              [item.name, item.why, item.next, item.benefits]
+                .join(" ")
+                .toLowerCase()
+                .includes(needle),
           ),
         }))
         .filter((section) => section.items.length > 0),
@@ -44,7 +49,9 @@ export function ExploreBoard({
   );
   const flat = visible.flatMap((section) => section.items);
   const selected = flat.find((item) => item.facetId === selectedId) ?? flat[0] ?? null;
-  const selectedFacet = selected ? facets.find((facet) => facet.id === selected.facetId) ?? null : null;
+  const selectedFacet = selected
+    ? (facets.find((facet) => facet.id === selected.facetId) ?? null)
+    : null;
 
   return (
     <div className="grid items-start gap-4 md:grid-cols-[18rem_minmax(0,1fr)]">
@@ -75,11 +82,18 @@ export function ExploreBoard({
                         aria-current={on ? "true" : undefined}
                       >
                         {item.name}
-                        {tracked ? <span className="mt-0.5 block text-xs text-mute">On Today</span> : null}
+                        {tracked ? (
+                          <span className="mt-0.5 block text-xs text-mute">On Today</span>
+                        ) : null}
                       </button>
-                      <Link href={`/explore/${item.facetId}`} className="block px-2 py-2 text-sm text-paper md:hidden">
+                      <Link
+                        href={`/explore/${item.facetId}`}
+                        className="block px-2 py-2 text-sm text-paper md:hidden"
+                      >
                         {item.name}
-                        {tracked ? <span className="mt-0.5 block text-xs text-mute">On Today</span> : null}
+                        {tracked ? (
+                          <span className="mt-0.5 block text-xs text-mute">On Today</span>
+                        ) : null}
                       </Link>
                     </li>
                   );

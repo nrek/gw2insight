@@ -12,7 +12,11 @@ import { profileFreshness } from "@/lib/view";
 
 const CENTRAL_TYRIA = "Central Tyria";
 
-export default async function EventsPage({ searchParams }: { searchParams: Promise<{ q?: string; map?: string }> }) {
+export default async function EventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; map?: string }>;
+}) {
   const { q = "", map = "" } = await searchParams;
   const active = await getActiveProfile();
   const db = active ? getDb() : null;
@@ -51,7 +55,10 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
               label="Region / map"
               groups={[
                 { label: "Regions", options: regions.map((value) => ({ value, label: value })) },
-                { label: "Central Tyria maps", options: maps.map((value) => ({ value, label: value })) },
+                {
+                  label: "Central Tyria maps",
+                  options: maps.map((value) => ({ value, label: value })),
+                },
               ]}
             />
           </div>
@@ -65,7 +72,11 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           {selected !== CENTRAL_TYRIA ? <input type="hidden" name="map" value={selected} /> : null}
           <label className="grid gap-1 text-sm">
             Search
-            <input name="q" defaultValue={q} className="rounded-md border border-line bg-ink px-3 py-2" />
+            <input
+              name="q"
+              defaultValue={q}
+              className="rounded-md border border-line bg-ink px-3 py-2"
+            />
           </label>
         </form>
         <EventBoard
@@ -81,7 +92,10 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         />
         <p className="mt-4 text-sm text-mute">
           Public boss ids still without a verified clock: {catalogGaps().join(", ")}.{" "}
-          <Link href="/mastery" className="text-brass underline">Mastery points</Link> can link here when a point names one of these bosses.
+          <Link href="/mastery" className="text-brass underline">
+            Mastery points
+          </Link>{" "}
+          can link here when a point names one of these bosses.
         </p>
       </div>
     </section>

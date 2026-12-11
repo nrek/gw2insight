@@ -39,9 +39,14 @@ export function TrackedGoals({ goals }: { goals: TrackedGoal[] }) {
       {error ? <p className="mt-2 text-sm text-bad">{error}</p> : null}
       <ul className="mt-2">
         {goals.map((goal) => (
-          <li key={goal.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line py-2">
+          <li
+            key={goal.id}
+            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line py-2"
+          >
             <div className="min-w-0">
-              <a href={`/goals/${goal.id}`} className="text-brass underline underline-offset-4">{goal.title}</a>
+              <a href={`/goals/${goal.id}`} className="text-brass underline underline-offset-4">
+                {goal.title}
+              </a>
               <p className="text-xs text-mute">
                 {goal.doneCount} of {goal.stepCount} checked
               </p>

@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { PROFILE_COOKIE, PROFILE_READY_COOKIE, profileCookie, profileReadyCookie } from "@/lib/constants";
+import {
+  PROFILE_COOKIE,
+  PROFILE_READY_COOKIE,
+  profileCookie,
+  profileReadyCookie,
+} from "@/lib/constants";
 import { getDb } from "@/lib/db";
 import { getPublicProfile } from "@/lib/profiles";
 

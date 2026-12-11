@@ -22,14 +22,15 @@ export function CharacterSummary({
   guildReason: string | null;
   now: Date;
 }) {
-  const identity = [
-    sheet.level === null ? null : `Lvl ${sheet.level}`,
-    sheet.race,
-    classLabel,
-  ].filter(Boolean).join(" ");
+  const identity = [sheet.level === null ? null : `Lvl ${sheet.level}`, sheet.race, classLabel]
+    .filter(Boolean)
+    .join(" ");
   const age = sheet.created ? formatCharacterAge(sheet.created, now) : null;
   const birthdate = sheet.created ? formatBirthdate(sheet.created) : null;
-  const daily = sheet.ageSeconds !== null && sheet.created ? formatDailyPlaytime(sheet.ageSeconds, sheet.created, now) : null;
+  const daily =
+    sheet.ageSeconds !== null && sheet.created
+      ? formatDailyPlaytime(sheet.ageSeconds, sheet.created, now)
+      : null;
 
   return (
     <article className="rounded-xl border border-line bg-black px-4 py-4">
@@ -63,7 +64,9 @@ export function CharacterSummary({
         <div>
           <dt className="text-xs tracking-[0.14em] text-brass uppercase">Playtime</dt>
           <dd className="mt-1 text-sm text-paper">
-            {sheet.ageSeconds === null ? "Playtime was not in this character snapshot." : formatPlaytime(sheet.ageSeconds)}
+            {sheet.ageSeconds === null
+              ? "Playtime was not in this character snapshot."
+              : formatPlaytime(sheet.ageSeconds)}
           </dd>
           {daily ? <dd className="text-sm text-mute">{daily}</dd> : null}
         </div>
@@ -73,11 +76,15 @@ export function CharacterSummary({
         </div>
         <div>
           <dt className="text-xs tracking-[0.14em] text-brass uppercase">Character age</dt>
-          <dd className="mt-1 text-sm text-paper">{age ?? "Character age was not in this snapshot."}</dd>
+          <dd className="mt-1 text-sm text-paper">
+            {age ?? "Character age was not in this snapshot."}
+          </dd>
         </div>
         <div>
           <dt className="text-xs tracking-[0.14em] text-brass uppercase">Birthdate</dt>
-          <dd className="mt-1 text-sm text-paper">{birthdate ?? "Birthdate was not in this snapshot."}</dd>
+          <dd className="mt-1 text-sm text-paper">
+            {birthdate ?? "Birthdate was not in this snapshot."}
+          </dd>
         </div>
       </dl>
     </article>

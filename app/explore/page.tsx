@@ -4,7 +4,13 @@ import { getDb } from "@/lib/db";
 import { listFacets, permissionBlock } from "@/lib/explore";
 import { listGoals } from "@/lib/goals";
 import { exploreGoalFrom } from "@/lib/hit-goal";
-import { evaluateExploreForProfile, exploreRecommendations, facetForRecommendation, type ExploreBoard as Board, type Recommendation } from "@/lib/recommendations";
+import {
+  evaluateExploreForProfile,
+  exploreRecommendations,
+  facetForRecommendation,
+  type ExploreBoard as Board,
+  type Recommendation,
+} from "@/lib/recommendations";
 import { getActiveProfile } from "@/lib/session";
 
 export default async function ExplorePage() {
@@ -27,16 +33,17 @@ export default async function ExplorePage() {
   for (const goal of saved) {
     const view: ExploreGoal = await exploreGoalFrom(db, goal);
     if (goal.facetId) goals[goal.facetId] = view;
-    if (goal.discipline === "Armorsmith" && goal.targetRating === 400) goals["craft-armorsmith-400"] = view;
+    if (goal.discipline === "Armorsmith" && goal.targetRating === 400)
+      goals["craft-armorsmith-400"] = view;
   }
   const permissions = active?.permissions ?? [];
-  const blocked = Object.fromEntries(facets.map((facet) => [facet.id, permissionBlock(permissions, facet.permission)]));
+  const blocked = Object.fromEntries(
+    facets.map((facet) => [facet.id, permissionBlock(permissions, facet.permission)]),
+  );
 
   return (
     <section>
-      <p className="max-w-2xl text-fog">
-        Set your goals to track on your homepage.
-      </p>
+      <p className="max-w-2xl text-fog">Set your goals to track on your homepage.</p>
       <div className="mt-6">
         <ExploreBoard sections={sections(board)} facets={facets} goals={goals} blocked={blocked} />
       </div>
@@ -55,7 +62,8 @@ function facetsOnBoard(board: Board) {
 function sections(board: Board) {
   const rows: { title: string; items: ExploreBoardItem[] }[] = [];
   if (board.inProgress.length > 0) rows.push({ title: "In progress", items: board.inProgress });
-  if (board.worthStarting.length > 0) rows.push({ title: "Worth starting", items: board.worthStarting });
+  if (board.worthStarting.length > 0)
+    rows.push({ title: "Worth starting", items: board.worthStarting });
   rows.push({ title: "Browse all", items: board.browse });
   return rows;
 }

@@ -7,7 +7,9 @@ import type { CatalogRecipe } from "../lib/insight/catalog";
 import type { PriceRow } from "../lib/prices";
 import type { CraftableRow } from "../lib/workshop-craftables";
 
-function recipe(input: Partial<CatalogRecipe> & { id: number; name: string; outputItemId: number }): CatalogRecipe {
+function recipe(
+  input: Partial<CatalogRecipe> & { id: number; name: string; outputItemId: number },
+): CatalogRecipe {
   return {
     discipline: "Armorsmith",
     minRating: 0,
@@ -26,20 +28,31 @@ function index(db: DatabaseSync, rows: CatalogRecipe[]) {
   const add = db.prepare(
     "INSERT INTO discipline_goal_recipes (discipline, recipe_id, search_name, min_rating, payload) VALUES (?, ?, ?, ?, ?)",
   );
-  for (const row of rows) add.run(row.discipline, row.id, row.name.toLowerCase(), row.minRating, JSON.stringify(row));
+  for (const row of rows)
+    add.run(row.discipline, row.id, row.name.toLowerCase(), row.minRating, JSON.stringify(row));
 }
 
 function card(ingredients: CraftableRow["ingredients"]): CraftableRow {
   return {
-    recipeId: 900, name: "Fixture Insignia", discipline: "Armorsmith", minRating: 175,
-    type: "Insignia", outputItemId: 10900, outputCount: 1, crafts: 2, unlockConfirmed: true, ingredients,
+    recipeId: 900,
+    name: "Fixture Insignia",
+    discipline: "Armorsmith",
+    minRating: 175,
+    type: "Insignia",
+    outputItemId: 10900,
+    outputCount: 1,
+    crafts: 2,
+    unlockConfirmed: true,
+    ingredients,
   };
 }
 
 function quoteStub(sells: Map<number, number>, asked: number[][]) {
   return async (ids: number[]) => {
     asked.push([...ids].sort((a, b) => a - b));
-    return new Map<number, PriceRow>(ids.map((id) => [id, { buy: null, sell: sells.get(id) ?? null }]));
+    return new Map<number, PriceRow>(
+      ids.map((id) => [id, { buy: null, sell: sells.get(id) ?? null }]),
+    );
   };
 }
 
@@ -47,15 +60,31 @@ test("a chain expands to raw leaves and only short items are priced", async () =
   const db = openDatabase(":memory:");
   try {
     index(db, [
-      recipe({ id: 701, name: "Fixture Bolt", outputItemId: 300, type: "Refinement",
-        ingredients: [{ itemId: 310, name: "Fixture Scrap", count: 2 }] }),
+      recipe({
+        id: 701,
+        name: "Fixture Bolt",
+        outputItemId: 300,
+        type: "Refinement",
+        ingredients: [{ itemId: 310, name: "Fixture Scrap", count: 2 }],
+      }),
     ]);
-    const counts = new Map([[300, 5], [301, 2], [310, 0]]);
+    const counts = new Map([
+      [300, 5],
+      [301, 2],
+      [310, 0],
+    ]);
     const asked: number[][] = [];
-    const trees = await ingredientTrees(db, [card([
-      { itemId: 300, name: "Fixture Bolt", need: 1, have: 5 },
-      { itemId: 301, name: "Fixture Scale", need: 3, have: 2 },
-    ])], counts, quoteStub(new Map([[301, 128]]), asked));
+    const trees = await ingredientTrees(
+      db,
+      [
+        card([
+          { itemId: 300, name: "Fixture Bolt", need: 1, have: 5 },
+          { itemId: 301, name: "Fixture Scale", need: 3, have: 2 },
+        ]),
+      ],
+      counts,
+      quoteStub(new Map([[301, 128]]), asked),
+    );
 
     const roots = trees.get(900);
     assert.ok(roots);
@@ -66,63 +95,122 @@ test("a chain expands to raw leaves and only short items are priced", async () =
     );
     assert.equal(bolt.children.length, 1);
     assert.deepEqual(
-      { itemId: bolt.children[0].itemId, need: bolt.children[0].need, have: bolt.children[0].have, short: bolt.children[0].short },
+      {
+        itemId: bolt.children[0].itemId,
+        need: bolt.children[0].need,
+        have: bolt.children[0].have,
+        short: bolt.children[0].short,
+      },
       { itemId: 310, need: 2, have: 0, short: 2 },
     );
     assert.equal(bolt.children[0].sell, null);
     assert.deepEqual({ short: scale.short, sell: scale.sell }, { short: 1, sell: 128 });
     assert.deepEqual(asked, [[301, 310]]);
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });
 
 test("needs scale by whole crafts of a multi-output recipe", async () => {
   const db = openDatabase(":memory:");
   try {
     index(db, [
-      recipe({ id: 702, name: "Fixture Ingot", outputItemId: 400, outputCount: 2,
-        ingredients: [{ itemId: 410, name: "Fixture Ore", count: 3 }] }),
+      recipe({
+        id: 702,
+        name: "Fixture Ingot",
+        outputItemId: 400,
+        outputCount: 2,
+        ingredients: [{ itemId: 410, name: "Fixture Ore", count: 3 }],
+      }),
     ]);
-    const trees = await ingredientTrees(db, [card([{ itemId: 400, name: "Fixture Ingot", need: 3, have: 3 }])],
-      new Map([[400, 3], [410, 0]]), quoteStub(new Map(), []));
+    const trees = await ingredientTrees(
+      db,
+      [card([{ itemId: 400, name: "Fixture Ingot", need: 3, have: 3 }])],
+      new Map([
+        [400, 3],
+        [410, 0],
+      ]),
+      quoteStub(new Map(), []),
+    );
     const ore = trees.get(900)![0].children[0];
     // 3 needed at 2 per craft = 2 crafts = 6 ore
-    assert.deepEqual({ itemId: ore.itemId, need: ore.need, short: ore.short }, { itemId: 410, need: 6, short: 6 });
-  } finally { db.close(); }
+    assert.deepEqual(
+      { itemId: ore.itemId, need: ore.need, short: ore.short },
+      { itemId: 410, need: 6, short: 6 },
+    );
+  } finally {
+    db.close();
+  }
 });
 
 test("a recipe cycle stops instead of recursing forever", async () => {
   const db = openDatabase(":memory:");
   try {
     index(db, [
-      recipe({ id: 703, name: "Fixture Alpha", outputItemId: 500, ingredients: [{ itemId: 501, name: "Fixture Beta", count: 1 }] }),
-      recipe({ id: 704, name: "Fixture Beta", outputItemId: 501, ingredients: [{ itemId: 500, name: "Fixture Alpha", count: 1 }] }),
+      recipe({
+        id: 703,
+        name: "Fixture Alpha",
+        outputItemId: 500,
+        ingredients: [{ itemId: 501, name: "Fixture Beta", count: 1 }],
+      }),
+      recipe({
+        id: 704,
+        name: "Fixture Beta",
+        outputItemId: 501,
+        ingredients: [{ itemId: 500, name: "Fixture Alpha", count: 1 }],
+      }),
     ]);
-    const trees = await ingredientTrees(db, [card([{ itemId: 500, name: "Fixture Alpha", need: 1, have: 1 }])],
-      new Map([[500, 1]]), quoteStub(new Map(), []));
+    const trees = await ingredientTrees(
+      db,
+      [card([{ itemId: 500, name: "Fixture Alpha", need: 1, have: 1 }])],
+      new Map([[500, 1]]),
+      quoteStub(new Map(), []),
+    );
     const alpha = trees.get(900)![0];
     const beta = alpha.children[0];
     assert.equal(beta.itemId, 501);
     const alphaAgain = beta.children[0];
     assert.equal(alphaAgain.itemId, 500);
     assert.deepEqual(alphaAgain.children, []);
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });
 
 test("the lowest-rating maker wins when two recipes output the same item", async () => {
   const db = openDatabase(":memory:");
   try {
     index(db, [
-      recipe({ id: 705, name: "Costly Fixture", outputItemId: 600, minRating: 400,
-        ingredients: [{ itemId: 610, name: "Rare Fixture Part", count: 9 }] }),
-      recipe({ id: 706, name: "Cheap Fixture", outputItemId: 600, minRating: 25,
-        ingredients: [{ itemId: 611, name: "Common Fixture Part", count: 1 }] }),
+      recipe({
+        id: 705,
+        name: "Costly Fixture",
+        outputItemId: 600,
+        minRating: 400,
+        ingredients: [{ itemId: 610, name: "Rare Fixture Part", count: 9 }],
+      }),
+      recipe({
+        id: 706,
+        name: "Cheap Fixture",
+        outputItemId: 600,
+        minRating: 25,
+        ingredients: [{ itemId: 611, name: "Common Fixture Part", count: 1 }],
+      }),
     ]);
-    const trees = await ingredientTrees(db, [card([{ itemId: 600, name: "Fixture", need: 1, have: 1 }])],
-      new Map([[600, 1], [611, 4]]), quoteStub(new Map(), []));
+    const trees = await ingredientTrees(
+      db,
+      [card([{ itemId: 600, name: "Fixture", need: 1, have: 1 }])],
+      new Map([
+        [600, 1],
+        [611, 4],
+      ]),
+      quoteStub(new Map(), []),
+    );
     const fixture = trees.get(900)![0];
     assert.equal(fixture.children.length, 1);
     assert.equal(fixture.children[0].itemId, 611);
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });
 
 test("a deterministic forge entry is the maker when no crafting recipe exists", async () => {
@@ -132,37 +220,68 @@ test("a deterministic forge entry is the maker when no crafting recipe exists", 
     // makeable at the forge from four gifts; Gift of Blood 71655 has an indexed
     // crafting recipe, so the crafting maker wins below the forge maker.
     index(db, [
-      recipe({ id: 11736, name: "Gift of Blood", outputItemId: 71655, minRating: 400,
-        ingredients: [{ itemId: 24294, name: "Vial of Potent Blood", count: 250 }] }),
+      recipe({
+        id: 11736,
+        name: "Gift of Blood",
+        outputItemId: 71655,
+        minRating: 400,
+        ingredients: [{ itemId: 24294, name: "Vial of Potent Blood", count: 250 }],
+      }),
     ]);
-    const trees = await ingredientTrees(db, [{
-      recipeId: "forge:mystic-tribute",
-      ingredients: [{ itemId: 76530, name: "Gift of Condensed Magic", need: 2 }],
-    }], new Map(), quoteStub(new Map(), []));
+    const trees = await ingredientTrees(
+      db,
+      [
+        {
+          recipeId: "forge:mystic-tribute",
+          ingredients: [{ itemId: 76530, name: "Gift of Condensed Magic", need: 2 }],
+        },
+      ],
+      new Map(),
+      quoteStub(new Map(), []),
+    );
     const condensed = trees.get("forge:mystic-tribute")![0];
     assert.equal(condensed.children.length, 4);
-    assert.equal(condensed.recipe?.source, "https://wiki.guildwars2.com/wiki/Gift_of_Condensed_Magic");
+    assert.equal(
+      condensed.recipe?.source,
+      "https://wiki.guildwars2.com/wiki/Gift_of_Condensed_Magic",
+    );
     const blood = condensed.children.find((child) => child.itemId === 71655);
     assert.ok(blood);
     // 2 condensed needed → 2 of each gift → crafting recipe expands the blood gift.
     assert.equal(blood.need, 2);
     assert.equal(blood.children[0]?.itemId, 24294);
     assert.equal(blood.children[0]?.need, 500);
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });
 
 test("nodes carry maker metadata and adapt to the shared drill-down shape", async () => {
   const db = openDatabase(":memory:");
   try {
     index(db, [
-      recipe({ id: 707, name: "Fixture Lining", outputItemId: 650, outputCount: 2, ingredients: [
-        { itemId: 651, name: "Fixture Bolt", count: 2 },
-        { itemId: 652, name: "Fixture Thread", count: 1 },
-      ] }),
+      recipe({
+        id: 707,
+        name: "Fixture Lining",
+        outputItemId: 650,
+        outputCount: 2,
+        ingredients: [
+          { itemId: 651, name: "Fixture Bolt", count: 2 },
+          { itemId: 652, name: "Fixture Thread", count: 1 },
+        ],
+      }),
     ]);
-    const counts = new Map([[650, 1], [651, 9], [652, 0]]);
-    const trees = await ingredientTrees(db, [card([{ itemId: 650, name: "Fixture Lining", need: 3, have: 1 }])],
-      counts, quoteStub(new Map([[652, 64]]), []));
+    const counts = new Map([
+      [650, 1],
+      [651, 9],
+      [652, 0],
+    ]);
+    const trees = await ingredientTrees(
+      db,
+      [card([{ itemId: 650, name: "Fixture Lining", need: 3, have: 1 }])],
+      counts,
+      quoteStub(new Map([[652, 64]]), []),
+    );
     const lining = trees.get(900)![0];
     // 3 needed at 2 per craft = 2 crafts; thread stock (0) limits supplied crafts.
     assert.deepEqual(lining.recipe, { source: "fixture", crafts: 2, yield: 2, suppliedCrafts: 0 });
@@ -172,15 +291,26 @@ test("nodes carry maker metadata and adapt to the shared drill-down shape", asyn
       { have: progress.have, need: progress.need, partial: progress.partial },
       { have: 1, need: 3, partial: false },
     );
-    assert.deepEqual(progress.recipe, { source: "fixture", crafts: 2, yield: 2, suppliedCrafts: 0, note: null });
+    assert.deepEqual(progress.recipe, {
+      source: "fixture",
+      crafts: 2,
+      yield: 2,
+      suppliedCrafts: 0,
+      note: null,
+    });
     assert.deepEqual(progress.shortfall, { count: 2, sell: null });
     const bolt = progress.children.find((child) => child.itemId === 651)!;
     const thread = progress.children.find((child) => child.itemId === 652)!;
     // Stock on hand (9) caps at the row's need for the gauge.
-    assert.deepEqual({ have: bolt.have, need: bolt.need, shortfall: bolt.shortfall }, { have: 4, need: 4, shortfall: undefined });
+    assert.deepEqual(
+      { have: bolt.have, need: bolt.need, shortfall: bolt.shortfall },
+      { have: 4, need: 4, shortfall: undefined },
+    );
     assert.equal(thread.recipe, undefined);
     assert.deepEqual(thread.shortfall, { count: 2, sell: 64 });
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });
 
 test("a long chain stops at the depth cap", async () => {
@@ -188,15 +318,30 @@ test("a long chain stops at the depth cap", async () => {
   try {
     const chain: CatalogRecipe[] = [];
     for (let step = 0; step < 10; step += 1) {
-      chain.push(recipe({ id: 720 + step, name: `Fixture Step ${step}`, outputItemId: 800 + step,
-        ingredients: [{ itemId: 801 + step, name: `Fixture Step ${step + 1}`, count: 1 }] }));
+      chain.push(
+        recipe({
+          id: 720 + step,
+          name: `Fixture Step ${step}`,
+          outputItemId: 800 + step,
+          ingredients: [{ itemId: 801 + step, name: `Fixture Step ${step + 1}`, count: 1 }],
+        }),
+      );
     }
     index(db, chain);
-    const trees = await ingredientTrees(db, [card([{ itemId: 800, name: "Fixture Step 0", need: 1, have: 1 }])],
-      new Map(), quoteStub(new Map(), []));
+    const trees = await ingredientTrees(
+      db,
+      [card([{ itemId: 800, name: "Fixture Step 0", need: 1, have: 1 }])],
+      new Map(),
+      quoteStub(new Map(), []),
+    );
     let depth = 0;
     let cursor = trees.get(900)![0];
-    while (cursor.children.length > 0) { cursor = cursor.children[0]; depth += 1; }
+    while (cursor.children.length > 0) {
+      cursor = cursor.children[0];
+      depth += 1;
+    }
     assert.equal(depth, 5);
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });

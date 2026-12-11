@@ -17,12 +17,31 @@ export type ExploreFacet = {
 };
 
 const MANUAL = {
-  confirm: { group: "Do now", title: "Confirm it is still open", detail: "This app does not sync this progress yet." },
-  note: { group: "Get next", title: "Note what is still missing", detail: "Write the requirement you see in game." },
-  finish: { group: "Blocked", title: "Finish the next contribution", detail: "Check this off when that part is done." },
+  confirm: {
+    group: "Do now",
+    title: "Confirm it is still open",
+    detail: "This app does not sync this progress yet.",
+  },
+  note: {
+    group: "Get next",
+    title: "Note what is still missing",
+    detail: "Write the requirement you see in game.",
+  },
+  finish: {
+    group: "Blocked",
+    title: "Finish the next contribution",
+    detail: "Check this off when that part is done.",
+  },
 } as const;
 
-function manual(id: string, group: string, name: string, summary: string, benefit: string, next: string): ExploreFacet {
+function manual(
+  id: string,
+  group: string,
+  name: string,
+  summary: string,
+  benefit: string,
+  next: string,
+): ExploreFacet {
   return {
     id,
     group,
@@ -106,9 +125,21 @@ const FACETS: ExploreFacet[] = [
     permission: "guilds",
     prompt: null,
     steps: [
-      { group: "Do now", title: "Confirm Treasure Trove is still locked", detail: "Guild progress is not synced yet. Look in the guild panel." },
-      { group: "Get next", title: "Note the influence or favor still required", detail: "Write the cost you see. This app does not invent that number." },
-      { group: "Blocked", title: "Make the contribution", detail: "The higher gold cap applies to the whole guild once the upgrade finishes." },
+      {
+        group: "Do now",
+        title: "Confirm Treasure Trove is still locked",
+        detail: "Guild progress is not synced yet. Look in the guild panel.",
+      },
+      {
+        group: "Get next",
+        title: "Note the influence or favor still required",
+        detail: "Write the cost you see. This app does not invent that number.",
+      },
+      {
+        group: "Blocked",
+        title: "Make the contribution",
+        detail: "The higher gold cap applies to the whole guild once the upgrade finishes.",
+      },
     ],
   },
   {
@@ -116,14 +147,27 @@ const FACETS: ExploreFacet[] = [
     group: "Guild progression",
     name: "Guild Banquet",
     summary: "A guild hall decoration that can be activated for nearby members.",
-    benefit: "Benefits your guild. Activating a banquet grants nourishment to members nearby in the guild hall.",
+    benefit:
+      "Benefits your guild. Activating a banquet grants nourishment to members nearby in the guild hall.",
     next: "Unlock the decoration, then a member with permission activates a banquet.",
     permission: "guilds",
     prompt: null,
     steps: [
-      { group: "Do now", title: "Confirm the banquet decoration is still locked", detail: "Guild progress is not synced yet. Look in the guild panel." },
-      { group: "Get next", title: "Note the influence or favor still required", detail: "Write the cost you see. This app does not invent that number." },
-      { group: "Blocked", title: "Activate a banquet in the hall", detail: "Members nearby get the nourishment. The buff itself is not synced." },
+      {
+        group: "Do now",
+        title: "Confirm the banquet decoration is still locked",
+        detail: "Guild progress is not synced yet. Look in the guild panel.",
+      },
+      {
+        group: "Get next",
+        title: "Note the influence or favor still required",
+        detail: "Write the cost you see. This app does not invent that number.",
+      },
+      {
+        group: "Blocked",
+        title: "Activate a banquet in the hall",
+        detail: "Members nearby get the nourishment. The buff itself is not synced.",
+      },
     ],
   },
   {
@@ -136,9 +180,21 @@ const FACETS: ExploreFacet[] = [
     permission: "guilds",
     prompt: null,
     steps: [
-      { group: "Do now", title: "Confirm the next vault upgrade is still locked", detail: "Guild progress is not synced yet. Look in the guild panel." },
-      { group: "Get next", title: "Note the influence or favor still required", detail: "Write the cost you see. This app does not invent that number." },
-      { group: "Blocked", title: "Make the contribution", detail: "The extra vault space belongs to the guild once the upgrade finishes." },
+      {
+        group: "Do now",
+        title: "Confirm the next vault upgrade is still locked",
+        detail: "Guild progress is not synced yet. Look in the guild panel.",
+      },
+      {
+        group: "Get next",
+        title: "Note the influence or favor still required",
+        detail: "Write the cost you see. This app does not invent that number.",
+      },
+      {
+        group: "Blocked",
+        title: "Make the contribution",
+        detail: "The extra vault space belongs to the guild once the upgrade finishes.",
+      },
     ],
   },
   manual(
@@ -219,7 +275,10 @@ export function filterFacets(facets: ExploreFacet[], query: string) {
   const needle = query.trim().toLowerCase();
   if (!needle) return facets;
   return facets.filter((facet) =>
-    [facet.group, facet.name, facet.summary, facet.benefit].join(" ").toLowerCase().includes(needle),
+    [facet.group, facet.name, facet.summary, facet.benefit]
+      .join(" ")
+      .toLowerCase()
+      .includes(needle),
   );
 }
 

@@ -12,7 +12,13 @@ const catalog = new Map([
   [19685, { name: "Mystic Coin", icon: null }],
 ]);
 
-function recipe(id: number, type: string, outputId: number, ingredients: Array<[number, number]>, outputCount = 1): StoredRecipe {
+function recipe(
+  id: number,
+  type: string,
+  outputId: number,
+  ingredients: Array<[number, number]>,
+  outputCount = 1,
+): StoredRecipe {
   return {
     id,
     type,
@@ -37,7 +43,12 @@ test("owned ore becomes the ingots that recipe can make", () => {
 
 test("a refinement short one ingredient stays visible and names the gap", () => {
   const rows = refinementViews(
-    [recipe(16, "Refinement", 19679, [[19697, 10], [19704, 1]])],
+    [
+      recipe(16, "Refinement", 19679, [
+        [19697, 10],
+        [19704, 1],
+      ]),
+    ],
     new Map([[19697, 10]]),
     catalog,
   );
@@ -59,7 +70,12 @@ test("a recipe that uses nothing owned is left out", () => {
 
 test("a shard recipe that is not a refinement is a combination", () => {
   const rows = refinementViews(
-    [recipe(99, "Component", 19685, [[20796, 1], [19697, 1]])],
+    [
+      recipe(99, "Component", 19685, [
+        [20796, 1],
+        [19697, 1],
+      ]),
+    ],
     new Map([[20796, 3]]),
     catalog,
   );

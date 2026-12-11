@@ -21,14 +21,30 @@ import {
 const RESOURCES: Array<{ resource: SnapshotResource; path: string; permissions: string[] }> = [
   { resource: "account", path: "/v2/account", permissions: ["account"] },
   { resource: "characters", path: "/v2/characters?ids=all", permissions: ["characters"] },
-  { resource: "vault_daily", path: "/v2/account/wizardsvault/daily", permissions: ["account", "progression"] },
-  { resource: "vault_weekly", path: "/v2/account/wizardsvault/weekly", permissions: ["account", "progression"] },
+  {
+    resource: "vault_daily",
+    path: "/v2/account/wizardsvault/daily",
+    permissions: ["account", "progression"],
+  },
+  {
+    resource: "vault_weekly",
+    path: "/v2/account/wizardsvault/weekly",
+    permissions: ["account", "progression"],
+  },
   { resource: "bank", path: "/v2/account/bank", permissions: ["inventories"] },
   { resource: "materials", path: "/v2/account/materials", permissions: ["inventories"] },
   { resource: "shared", path: "/v2/account/inventory", permissions: ["inventories"] },
   { resource: "achievements", path: "/v2/account/achievements", permissions: ["progression"] },
-  { resource: "worldbosses", path: "/v2/account/worldbosses", permissions: ["account", "progression"] },
-  { resource: "legendaryarmory", path: "/v2/account/legendaryarmory", permissions: ["inventories"] },
+  {
+    resource: "worldbosses",
+    path: "/v2/account/worldbosses",
+    permissions: ["account", "progression"],
+  },
+  {
+    resource: "legendaryarmory",
+    path: "/v2/account/legendaryarmory",
+    permissions: ["inventories"],
+  },
   { resource: "minis", path: "/v2/account/minis", permissions: ["unlocks"] },
   { resource: "wallet", path: "/v2/account/wallet", permissions: ["wallet"] },
   { resource: "recipes", path: "/v2/account/recipes", permissions: ["account", "unlocks"] },
@@ -98,7 +114,8 @@ async function runSync(
   const commitOutcomes = () => {
     db.exec("BEGIN");
     try {
-      for (const [resource, outcome] of outcomes) saveSnapshot(db, profile.id, resource, outcome, generation);
+      for (const [resource, outcome] of outcomes)
+        saveSnapshot(db, profile.id, resource, outcome, generation);
       db.exec("COMMIT");
     } catch (error) {
       db.exec("ROLLBACK");
@@ -110,7 +127,10 @@ async function runSync(
     const entry = RESOURCES[index];
     progress.set(profile.id, { done: index + 1, total, shellReady });
     let rateLimited = false;
-    if (profile.permissions.length > 0 && entry.permissions.some((permission) => !profile.permissions.includes(permission))) {
+    if (
+      profile.permissions.length > 0 &&
+      entry.permissions.some((permission) => !profile.permissions.includes(permission))
+    ) {
       outcomes.set(entry.resource, { ok: false, error: "Missing permission." });
       problems.push(`${label(entry.resource)}: Missing permission.`);
     } else {
@@ -119,7 +139,8 @@ async function runSync(
         outcomes.set(entry.resource, { ok: false, error: result.message });
         problems.push(`${label(entry.resource)}: ${result.message}`);
         if (result.status === 429) {
-          for (const remaining of RESOURCES.slice(index + 1)) outcomes.set(remaining.resource, { ok: false, error: result.message });
+          for (const remaining of RESOURCES.slice(index + 1))
+            outcomes.set(remaining.resource, { ok: false, error: result.message });
           rateLimited = true;
         }
       } else {
@@ -132,7 +153,8 @@ async function runSync(
     // vault) as soon as they are settled so the UI can paint them while the
     // remaining resources keep syncing.
     if (!shellReady && index >= FIRST_SCREEN - 1) {
-      if (!(await isCurrent())) return { problems: ["API key changed during sync; discarded the old response."] };
+      if (!(await isCurrent()))
+        return { problems: ["API key changed during sync; discarded the old response."] };
       commitOutcomes();
       shellReady = true;
       progress.set(profile.id, { done: index + 1, total, shellReady });
@@ -140,56 +162,95 @@ async function runSync(
     if (rateLimited) break;
   }
 
-  if (!(await isCurrent())) return { problems: ["API key changed during sync; discarded the old response."] };
+  if (!(await isCurrent()))
+    return { problems: ["API key changed during sync; discarded the old response."] };
   const roster = freshPayloads.get("characters");
   if (Array.isArray(roster) && !problems.some((s) => s.includes("rate limit"))) {
-    const selected = db.prepare("SELECT character_name FROM character_selection WHERE profile_id = ?")
+    const selected = db
+      .prepare("SELECT character_name FROM character_selection WHERE profile_id = ?")
       .get(profile.id) as { character_name: string } | undefined;
-    const actors = roster.filter((c) => c && typeof c.name === "string")
-      .sort((a, b) => Number(b.name === selected?.character_name) - Number(a.name === selected?.character_name) || (b.level ?? 0) - (a.level ?? 0));
-    const pins = db.prepare("SELECT payload FROM insight_goals WHERE profile_id = ? AND kind = 'craft' AND pinned = 1 ORDER BY updated_at DESC LIMIT 10")
+    const actors = roster
+      .filter((c) => c && typeof c.name === "string")
+      .sort(
+        (a, b) =>
+          Number(b.name === selected?.character_name) -
+            Number(a.name === selected?.character_name) || (b.level ?? 0) - (a.level ?? 0),
+      );
+    const pins = db
+      .prepare(
+        "SELECT payload FROM insight_goals WHERE profile_id = ? AND kind = 'craft' AND pinned = 1 ORDER BY updated_at DESC LIMIT 10",
+      )
       .all(profile.id) as { payload: string }[];
     const names = new Set(actors.slice(0, 1).map((a) => a.name as string));
     for (const pin of pins) {
       try {
         const actor = JSON.parse(pin.payload)?.request?.actor;
         if (actors.some((entry) => entry.name === actor)) names.add(actor);
-      } catch { /* Older pins may not have a typed actor. */ }
+      } catch {
+        /* Older pins may not have a typed actor. */
+      }
     }
     const prior = readSnapshots(db, profile.id).find((s) => s.resource === "craft_characters");
-    const records = prior?.payload && typeof prior.payload === "object" ? { ...prior.payload } as Record<string, unknown> : {};
-    for (const key of Object.keys(records)) if (!actors.some((a) => a.name === key)) delete records[key];
-    await Promise.all([...names].slice(0, 4).map(async (name) => {
-      const base = `/v2/characters/${encodeURIComponent(name)}`;
-      const specs = [
-        ["crafting", ["account", "characters"]],
-        ["inventory", ["account", "characters", "inventories"]],
-        ["recipes", ["account", "characters", "inventories"]],
-      ] as const;
-      const old = records[name] as Record<string, { data: unknown; at: string | null }> | undefined;
-      const values = await Promise.all(specs.map(async ([field, scopes]) => {
-        const result: Gw2Result = profile.permissions.length && scopes.some((scope) => !profile.permissions.includes(scope))
-          ? { ok: false, status: 403, message: "Missing permission." }
-          : await fetchGw2(profile.apiKey!, `${base}/${field}`);
-        const key = field === "inventory" ? "bags" : field;
-        const data = result.ok && result.data && typeof result.data === "object"
-          ? (result.data as Record<string, unknown>)[key] : null;
-        return [field, Array.isArray(data)
-          ? { data, at: generation, error: null }
-          : { data: old?.[field]?.data ?? null, at: old?.[field]?.at ?? null, error: result.ok ? "Incomplete response." : result.message }];
-      }));
-      Object.defineProperty(records, name, { value: Object.fromEntries(values), enumerable: true, configurable: true, writable: true });
-    }));
+    const records =
+      prior?.payload && typeof prior.payload === "object"
+        ? ({ ...prior.payload } as Record<string, unknown>)
+        : {};
+    for (const key of Object.keys(records))
+      if (!actors.some((a) => a.name === key)) delete records[key];
+    await Promise.all(
+      [...names].slice(0, 4).map(async (name) => {
+        const base = `/v2/characters/${encodeURIComponent(name)}`;
+        const specs = [
+          ["crafting", ["account", "characters"]],
+          ["inventory", ["account", "characters", "inventories"]],
+          ["recipes", ["account", "characters", "inventories"]],
+        ] as const;
+        const old = records[name] as
+          Record<string, { data: unknown; at: string | null }> | undefined;
+        const values = await Promise.all(
+          specs.map(async ([field, scopes]) => {
+            const result: Gw2Result =
+              profile.permissions.length &&
+              scopes.some((scope) => !profile.permissions.includes(scope))
+                ? { ok: false, status: 403, message: "Missing permission." }
+                : await fetchGw2(profile.apiKey!, `${base}/${field}`);
+            const key = field === "inventory" ? "bags" : field;
+            const data =
+              result.ok && result.data && typeof result.data === "object"
+                ? (result.data as Record<string, unknown>)[key]
+                : null;
+            return [
+              field,
+              Array.isArray(data)
+                ? { data, at: generation, error: null }
+                : {
+                    data: old?.[field]?.data ?? null,
+                    at: old?.[field]?.at ?? null,
+                    error: result.ok ? "Incomplete response." : result.message,
+                  },
+            ];
+          }),
+        );
+        Object.defineProperty(records, name, {
+          value: Object.fromEntries(values),
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        });
+      }),
+    );
     outcomes.set("craft_characters", { ok: true, payload: records });
   } else {
     outcomes.set("craft_characters", { ok: false, error: "Character detail refresh unavailable." });
   }
-  if (!(await isCurrent())) return { problems: ["API key changed during sync; discarded the old response."] };
+  if (!(await isCurrent()))
+    return { problems: ["API key changed during sync; discarded the old response."] };
   commitOutcomes();
   shellReady = true; // everything is committed now, even after an early 429
 
   progress.set(profile.id, { done: RESOURCES.length + 1, total, shellReady });
-  if (freshPayloads.has("achievements")) await cacheAchievementDefs(db, freshPayloads.get("achievements"), profile.apiKey, fetchGw2);
+  if (freshPayloads.has("achievements"))
+    await cacheAchievementDefs(db, freshPayloads.get("achievements"), profile.apiKey, fetchGw2);
   await cacheItems(db, freshPayloads, profile.apiKey, fetchGw2);
   await refreshHallCatalog(db, profile.apiKey, fetchGw2);
   progress.set(profile.id, { done: total, total, shellReady });
@@ -237,7 +298,15 @@ async function cacheAchievementDefs(
 }
 
 function collectIds(payload: unknown, resource: SnapshotResource, ids: Set<number>) {
-  if (resource === "achievements" || resource === "worldbosses" || resource === "minis" || resource === "wallet" || resource === "recipes" || resource === "craft_characters") return;
+  if (
+    resource === "achievements" ||
+    resource === "worldbosses" ||
+    resource === "minis" ||
+    resource === "wallet" ||
+    resource === "recipes" ||
+    resource === "craft_characters"
+  )
+    return;
   if (resource === "characters" && Array.isArray(payload)) {
     for (const character of payload) {
       if (!character || typeof character !== "object") continue;
@@ -323,7 +392,9 @@ function parseItems(data: unknown[]) {
       description: typeof row.description === "string" ? row.description : null,
       itemType: typeof row.type === "string" ? row.type : null,
       vendorValue: typeof row.vendor_value === "number" ? row.vendor_value : 0,
-      flags: Array.isArray(row.flags) ? row.flags.filter((flag): flag is string => typeof flag === "string") : [],
+      flags: Array.isArray(row.flags)
+        ? row.flags.filter((flag): flag is string => typeof flag === "string")
+        : [],
     });
   }
   return items;
@@ -346,10 +417,17 @@ export function freshnessFor(db: DatabaseSync, profileId: string) {
   const rows = readSnapshots(db, profileId);
   const checkedAt = latest(rows.map((row) => row.checkedAt));
   const succeededAt = latest(rows.map((row) => row.succeededAt));
-  const problems = rows.filter((row) => row.error).map((row) => `${label(row.resource)}: ${row.error}`);
+  const problems = rows
+    .filter((row) => row.error)
+    .map((row) => `${label(row.resource)}: ${row.error}`);
   return { checkedAt, succeededAt, problems, rows };
 }
 
 function latest(values: Array<string | null>) {
-  return values.filter((value): value is string => Boolean(value)).sort().at(-1) ?? null;
+  return (
+    values
+      .filter((value): value is string => Boolean(value))
+      .sort()
+      .at(-1) ?? null
+  );
 }

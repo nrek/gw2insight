@@ -4,11 +4,11 @@ A self-hosted second screen for Guild Wars 2. Run it on your own PC, open it fro
 
 Profiles are local: each profile stores its own ArenaNet API key in a local SQLite file. There are no accounts, no servers, and no telemetry — your API key never leaves your machine except to call the official ArenaNet API. A hosted version is planned at [gw2insight.com](https://gw2insight.com); this repository is the open-source local app.
 
-| Key | Value |
-|-----|-------|
-| App | `http://127.0.0.1:3042` |
-| Phone | `http://<pc-lan-ipv4>:3042` on the same Wi-Fi |
-| Data | `data/gw2.sqlite` (created on first run, gitignored) |
+| Key   | Value                                                |
+| ----- | ---------------------------------------------------- |
+| App   | `http://127.0.0.1:3042`                              |
+| Phone | `http://<pc-lan-ipv4>:3042` on the same Wi-Fi        |
+| Data  | `data/gw2.sqlite` (created on first run, gitignored) |
 
 ## Setup
 
@@ -26,14 +26,14 @@ To run a second local instance against a disposable database, set `GW2_SQLITE_PA
 
 ## What the pages do
 
-| Route | What it reads |
-|---|---|
-| `/` | Pinned next steps, plus the Wizard's Vault and current focus |
+| Route          | What it reads                                                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `/`            | Pinned next steps, plus the Wizard's Vault and current focus                                                                     |
 | `/disciplines` | Level a discipline or search its recipes for an item goal; the next verified batch also appears on Hit List and Home when pinned |
-| `/lists` | Saved goals, suggestions, and live batches for pinned crafting goals |
-| `/mastery` | Central Tyria mastery catalog plus `/v2/account/achievements` when the key has progression |
-| `/forge` | Validated Mystic Forge recipes against bags, bank, materials, and shared slots |
-| `/events` | Versioned UTC schedules. Completion since daily reset needs `account` and `progression` |
+| `/lists`       | Saved goals, suggestions, and live batches for pinned crafting goals                                                             |
+| `/mastery`     | Central Tyria mastery catalog plus `/v2/account/achievements` when the key has progression                                       |
+| `/forge`       | Validated Mystic Forge recipes against bags, bank, materials, and shared slots                                                   |
+| `/events`      | Versioned UTC schedules. Completion since daily reset needs `account` and `progression`                                          |
 
 A missing permission, a failed response, or a malformed payload stays unavailable. It is not shown as an empty inventory or a finished goal.
 
@@ -69,13 +69,19 @@ HTTPS is not set up. This is a home-LAN tool. Do not commit `data/gw2.sqlite` or
 
 ## Scripts
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Start the dev server on `0.0.0.0:3042` |
-| `npm test` | Run the test suite against in-memory SQLite |
-| `npm run seed` | Create the database file and schema without starting the server |
-| `npm run recipes:refresh` | Refresh the public recipe index |
-| `npm run sync` | One-off account sync from the command line |
+| Command                   | What it does                                                    |
+| ------------------------- | --------------------------------------------------------------- |
+| `npm run dev`             | Start the dev server on `0.0.0.0:3042`                          |
+| `npm run build`           | Create and type-check the production build                      |
+| `npm run format`          | Apply the repository's readability and formatting rules         |
+| `npm run format:check`    | Verify formatting without changing files                        |
+| `npm test`                | Run the test suite against in-memory SQLite                     |
+| `npm run seed`            | Create the database file and schema without starting the server |
+| `npm run recipes:refresh` | Refresh the public recipe index                                 |
+| `npm run sync`            | One-off account sync from the command line                      |
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the readability rules and review checklist used by
+maintainers.
 
 ## Credits
 

@@ -21,7 +21,10 @@ export function HitListBuilder({ heading = "Build hit list" }: { heading?: strin
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ prompt: text }),
       });
-      const body = (await response.json().catch(() => null)) as { error?: string; goal?: { id: string } } | null;
+      const body = (await response.json().catch(() => null)) as {
+        error?: string;
+        goal?: { id: string };
+      } | null;
       if (!response.ok || !body?.goal) {
         setError(body?.error ?? "Could not add that to the hit list.");
         return;
@@ -59,7 +62,11 @@ export function HitListBuilder({ heading = "Build hit list" }: { heading?: strin
           {pending ? "Adding…" : "Add to Hit List"}
         </button>
       </form>
-      {error ? <p role="alert" className="mt-3 text-sm text-bad">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="mt-3 text-sm text-bad">
+          {error}
+        </p>
+      ) : null}
     </section>
   );
 }

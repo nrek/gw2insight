@@ -76,7 +76,8 @@ export function summarizeHoldings(input: {
 export function collectItemIds(payloads: Array<unknown | null>, resource: "characters" | "slots") {
   const ids = new Set<number>();
   for (const payload of payloads) {
-    const counts = resource === "characters" ? countsFromCharacters(payload) : countsFromSlots(payload);
+    const counts =
+      resource === "characters" ? countsFromCharacters(payload) : countsFromSlots(payload);
     if (!counts) continue;
     for (const id of counts.keys()) ids.add(id);
   }

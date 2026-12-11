@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   const itemId = Number(id);
-  if (!Number.isInteger(itemId)) return NextResponse.json({ error: "Unknown item." }, { status: 404 });
+  if (!Number.isInteger(itemId))
+    return NextResponse.json({ error: "Unknown item." }, { status: 404 });
   const card = await loadItemCard(getDb(), itemId);
   if (!card) return NextResponse.json({ error: "Unknown item." }, { status: 404 });
   return NextResponse.json({ card });

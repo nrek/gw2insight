@@ -4,7 +4,13 @@ import { profileCookie, PROFILE_COOKIE } from "@/lib/constants";
 import { getDb } from "@/lib/db";
 import { lookupToken } from "@/lib/gw2";
 import { jsonError, readJson } from "@/lib/http";
-import { assertOwnsProfile, deleteProfile, normalizeApiKey, setProfileApiKey, toPublic } from "@/lib/profiles";
+import {
+  assertOwnsProfile,
+  deleteProfile,
+  normalizeApiKey,
+  setProfileApiKey,
+  toPublic,
+} from "@/lib/profiles";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

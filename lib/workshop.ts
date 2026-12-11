@@ -51,7 +51,11 @@ export function eligibleCounts(input: {
       if (!Array.isArray(bags)) continue;
       for (const bag of bags) {
         if (!bag || typeof bag !== "object") continue;
-        skippedCharacterBound += takeSlots(counts, (bag as { inventory?: unknown }).inventory, input.characterName);
+        skippedCharacterBound += takeSlots(
+          counts,
+          (bag as { inventory?: unknown }).inventory,
+          input.characterName,
+        );
       }
     }
   }
@@ -99,38 +103,56 @@ export function reservePinned(cards: WorkshopCard[], owned: Map<number, number>)
         next: "Another project already uses this stock. This route is not ready.",
       };
     }
-    for (const row of card.consumes) ledger.set(row.itemId, (ledger.get(row.itemId) ?? 0) - row.count);
+    for (const row of card.consumes)
+      ledger.set(row.itemId, (ledger.get(row.itemId) ?? 0) - row.count);
     return card;
   });
 }
 
 /** Within reach: shorts and checks, plus ready Forge combinations (craft-station recipes live on Can make now). */
 export function withinReachCards(cards: WorkshopCard[]) {
-  return cards.filter((card) =>
-    card.status === "within" || card.status === "missing" || card.status === "check"
-    || (card.kind === "forge" && card.status === "ready"));
+  return cards.filter(
+    (card) =>
+      card.status === "within" ||
+      card.status === "missing" ||
+      card.status === "check" ||
+      (card.kind === "forge" && card.status === "ready"),
+  );
 }
 
-function refinementCard(row: RefinementView, places: Map<number, StoragePlace>, coverageComplete: boolean): WorkshopCard {
+function refinementCard(
+  row: RefinementView,
+  places: Map<number, StoragePlace>,
+  coverageComplete: boolean,
+): WorkshopCard {
   const wikiTitle = row.outputName === `Item ${row.outputId}` ? null : row.outputName;
   const ingredients = row.ingredients.map((ingredient) => ({
-    itemId: ingredient.id, name: ingredient.name, need: ingredient.need, short: ingredient.short,
+    itemId: ingredient.id,
+    name: ingredient.name,
+    need: ingredient.need,
+    short: ingredient.short,
   }));
-  const consumes = row.ingredients.map((ingredient) => ({ itemId: ingredient.id, count: ingredient.need * (row.canMake > 0 ? row.canMake : 1) }));
+  const consumes = row.ingredients.map((ingredient) => ({
+    itemId: ingredient.id,
+    count: ingredient.need * (row.canMake > 0 ? row.canMake : 1),
+  }));
   const shortUnits = row.ingredients.reduce((sum, ingredient) => sum + ingredient.short, 0);
   const made = (row.canMake > 0 ? row.canMake : 0) * row.outputCount;
-  const retrieves = row.canMake > 0
-    ? row.ingredients.flatMap((ingredient) => {
-        const place = retrieveFrom(places.get(ingredient.id), ingredient.need * row.canMake);
-        return place ? [`retrieve ${ingredient.need * row.canMake} ${ingredient.name} from ${place}`] : [];
-      })
-    : [];
+  const retrieves =
+    row.canMake > 0
+      ? row.ingredients.flatMap((ingredient) => {
+          const place = retrieveFrom(places.get(ingredient.id), ingredient.need * row.canMake);
+          return place
+            ? [`retrieve ${ingredient.need * row.canMake} ${ingredient.name} from ${place}`]
+            : [];
+        })
+      : [];
   if (row.canMake > 0) {
     return {
       id: `recipe:${row.recipeId}`,
       kind: "refinement",
       title: row.outputName,
-    outputItemId: row.outputId,
+      outputItemId: row.outputId,
       status: "ready",
       next: sentence([`Refine ${made} ${row.outputName}`, ...retrieves]),
       wikiTitle,
@@ -141,7 +163,9 @@ function refinementCard(row: RefinementView, places: Map<number, StoragePlace>, 
       shortUnits: 0,
     };
   }
-  const named = row.ingredients.filter((ingredient) => ingredient.short > 0).map((ingredient) => `${ingredient.short} ${ingredient.name}`);
+  const named = row.ingredients
+    .filter((ingredient) => ingredient.short > 0)
+    .map((ingredient) => `${ingredient.short} ${ingredient.name}`);
   const shortText = named.join(", ");
   const partial = !coverageComplete;
   return {
@@ -164,10 +188,16 @@ function refinementCard(row: RefinementView, places: Map<number, StoragePlace>, 
 function forgeCard(match: ForgeMatch, coverageComplete: boolean): WorkshopCard {
   const recipe = match.recipe;
   const ingredients = match.slots.map((slot) => ({
-    itemId: slot.itemId, name: slot.name, need: slot.count, short: slot.short,
+    itemId: slot.itemId,
+    name: slot.name,
+    need: slot.count,
+    short: slot.short,
   }));
-  const seed = recipe.outputItemId != null && recipe.slots.some((slot) => slot.itemId === recipe.outputItemId && slot.count > 0);
-  const seedShort = seed && match.slots.some((slot) => slot.itemId === recipe.outputItemId && slot.short > 0);
+  const seed =
+    recipe.outputItemId != null &&
+    recipe.slots.some((slot) => slot.itemId === recipe.outputItemId && slot.count > 0);
+  const seedShort =
+    seed && match.slots.some((slot) => slot.itemId === recipe.outputItemId && slot.short > 0);
   if (recipe.random || recipe.outputName == null) {
     return {
       id: `forge:${recipe.id}`,
@@ -214,12 +244,14 @@ function forgeCard(match: ForgeMatch, coverageComplete: boolean): WorkshopCard {
       shortUnits: 0,
     };
   }
-  const shorts = match.slots.filter((slot) => slot.short > 0).map((slot) => `${slot.short} ${slot.name}`);
+  const shorts = match.slots
+    .filter((slot) => slot.short > 0)
+    .map((slot) => `${slot.short} ${slot.name}`);
   return {
     id: `forge:${recipe.id}`,
     kind: "forge",
     title: recipe.name,
-      outputItemId: recipe.outputItemId ?? null,
+    outputItemId: recipe.outputItemId ?? null,
     status: coverageComplete ? "within" : "check",
     next: coverageComplete
       ? `${shorts.join(", ")} short in synced storage. Vendor and Trading Post prices are not indexed.`

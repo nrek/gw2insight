@@ -5,7 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Recommendation } from "@/lib/recommendations";
 
-export function HitListSuggestions({ suggestions, savedGoalIds }: { suggestions: Recommendation[]; savedGoalIds: string[] }) {
+export function HitListSuggestions({
+  suggestions,
+  savedGoalIds,
+}: {
+  suggestions: Recommendation[];
+  savedGoalIds: string[];
+}) {
   const router = useRouter();
   const [refreshing, startTransition] = useTransition();
   const [pending, setPending] = useState<string | null>(null);
@@ -22,9 +28,15 @@ export function HitListSuggestions({ suggestions, savedGoalIds }: { suggestions:
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ facetId: item.facetId, focus: false }),
       });
-      const body = (await response.json().catch(() => null)) as { error?: string; goal?: { id: string; title: string } } | null;
+      const body = (await response.json().catch(() => null)) as {
+        error?: string;
+        goal?: { id: string; title: string };
+      } | null;
       if (!response.ok || !body?.goal) {
-        setError({ facetId: item.facetId, message: body?.error ?? "Could not add that suggestion." });
+        setError({
+          facetId: item.facetId,
+          message: body?.error ?? "Could not add that suggestion.",
+        });
         return;
       }
 
@@ -43,13 +55,17 @@ export function HitListSuggestions({ suggestions, savedGoalIds }: { suggestions:
       {added && savedGoalIds.includes(added.id) ? (
         <p role="status" className="mt-2 text-sm text-fog">
           Added {added.name}.{" "}
-          <Link href={`/goals/${added.id}`} prefetch={false} className="text-brass underline">Open checklist</Link>
+          <Link href={`/goals/${added.id}`} prefetch={false} className="text-brass underline">
+            Open checklist
+          </Link>
         </p>
       ) : null}
       {suggestions.length === 0 ? (
         <p className="mt-2 text-sm text-mute">
           No new suggestions from your current data.{" "}
-          <Link href="/explore" className="text-brass underline">Browse Explore</Link>
+          <Link href="/explore" className="text-brass underline">
+            Browse Explore
+          </Link>
         </p>
       ) : (
         <ul className="mt-3 divide-y divide-line border-t border-line">
@@ -64,12 +80,19 @@ export function HitListSuggestions({ suggestions, savedGoalIds }: { suggestions:
                 <div className="mt-2 grid gap-2 text-fog">
                   <p>{item.why}</p>
                   {item.remains !== "Unknown" ? <p>{item.remains}</p> : null}
-                  {item.next !== "Unknown" ? <p><span className="text-paper">Next:</span> {item.next}</p> : null}
-                  <p><span className="text-paper">Benefits:</span> {item.benefits}</p>
+                  {item.next !== "Unknown" ? (
+                    <p>
+                      <span className="text-paper">Next:</span> {item.next}
+                    </p>
+                  ) : null}
+                  <p>
+                    <span className="text-paper">Benefits:</span> {item.benefits}
+                  </p>
                   <ol className="list-decimal space-y-1 pl-5">
                     {item.steps.map((step, index) => (
                       <li key={index}>
-                        <span className="text-paper">{step.title}</span>{step.detail ? <> — {step.detail}</> : null}
+                        <span className="text-paper">{step.title}</span>
+                        {step.detail ? <> — {step.detail}</> : null}
                       </li>
                     ))}
                   </ol>
@@ -81,7 +104,11 @@ export function HitListSuggestions({ suggestions, savedGoalIds }: { suggestions:
                   >
                     {pending === item.facetId ? "Adding…" : "Add to Hit List"}
                   </button>
-                  {error?.facetId === item.facetId ? <p role="alert" className="text-bad">{error.message}</p> : null}
+                  {error?.facetId === item.facetId ? (
+                    <p role="alert" className="text-bad">
+                      {error.message}
+                    </p>
+                  ) : null}
                 </div>
               </details>
             </li>

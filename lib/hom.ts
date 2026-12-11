@@ -86,25 +86,62 @@ export function buildHallFocus(input: {
   const progress = new Map((input.progress ?? []).map((row) => [row.id, row]));
   const names = input.names;
 
-  const originalDone = input.categories.length === 0 || !input.progress
-    ? null
-    : originalIds.filter((id) => progress.get(id)?.done === true).length;
+  const originalDone =
+    input.categories.length === 0 || !input.progress
+      ? null
+      : originalIds.filter((id) => progress.get(id)?.done === true).length;
 
-  const newer = newerIds.map((id) => objectiveFromAchievement(id, progress.get(id) ?? null, names.get(id) ?? null));
+  const newer = newerIds.map((id) =>
+    objectiveFromAchievement(id, progress.get(id) ?? null, names.get(id) ?? null),
+  );
   const claimed = new Set<string>();
   const inferred: HallObjective[] = [];
 
-  inferred.push(takeMatching(newer, /level 80/i, claimed) ?? levelObjective(input.characterName, input.level));
+  inferred.push(
+    takeMatching(newer, /level 80/i, claimed) ?? levelObjective(input.characterName, input.level),
+  );
 
   const gear = gearCounts(input.armory, input.itemTypes);
   inferred.push(takeMatching(newer, /legendary armor/i, claimed) ?? armorObjective(gear));
-  inferred.push(takeMatching(newer, /triple|three unique/i, claimed) ?? weaponObjective("legendary-weapons-3", "Legendary Weapon Triple Threat", WEAPON_SET_TARGET, gear));
-  inferred.push(takeMatching(newer, /legendary weapon/i, claimed) ?? weaponObjective("legendary-weapon", "Legendary Weapon Owner", WEAPON_TARGET, gear));
+  inferred.push(
+    takeMatching(newer, /triple|three unique/i, claimed) ??
+      weaponObjective(
+        "legendary-weapons-3",
+        "Legendary Weapon Triple Threat",
+        WEAPON_SET_TARGET,
+        gear,
+      ),
+  );
+  inferred.push(
+    takeMatching(newer, /legendary weapon/i, claimed) ??
+      weaponObjective("legendary-weapon", "Legendary Weapon Owner", WEAPON_TARGET, gear),
+  );
 
   inferred.push(takeMatching(newer, /miniature/i, claimed) ?? miniObjective(input.miniCount));
-  inferred.push(takeMatching(newer, /vista/i, claimed) ?? unknownObjective("vistas", "Map Completion: Vistas Discovered", "Vista progress is not on the character record. The preview asks for 100 vistas on one character."));
-  inferred.push(takeMatching(newer, /map completion/i, claimed) ?? unknownObjective("map-completion", "Core Tyria map completion", "Map completion is not on the character record."));
-  inferred.push(takeMatching(newer, /yakslapper/i, claimed) ?? unknownObjective("yakslapper", "Yakslapper", "Supply-caravan kills are not on the character record."));
+  inferred.push(
+    takeMatching(newer, /vista/i, claimed) ??
+      unknownObjective(
+        "vistas",
+        "Map Completion: Vistas Discovered",
+        "Vista progress is not on the character record. The preview asks for 100 vistas on one character.",
+      ),
+  );
+  inferred.push(
+    takeMatching(newer, /map completion/i, claimed) ??
+      unknownObjective(
+        "map-completion",
+        "Core Tyria map completion",
+        "Map completion is not on the character record.",
+      ),
+  );
+  inferred.push(
+    takeMatching(newer, /yakslapper/i, claimed) ??
+      unknownObjective(
+        "yakslapper",
+        "Yakslapper",
+        "Supply-caravan kills are not on the character record.",
+      ),
+  );
 
   for (const row of newer) {
     if (!claimed.has(row.id)) inferred.push(row);
@@ -127,18 +164,30 @@ export function buildHallFocus(input: {
     newerTotal: newer.length,
     shortWins,
     unknown: inferred.filter((row) => row.status === "unknown"),
-    note: newer.length === 0
-      ? "The public Hall of Monuments category is still the original eleven titles. Monument weapons, homestead decorations, and the Prismatic armor set are not in that category."
-      : "New Hall achievements are in the public category. Short wins use those records when a name matches, and the character record otherwise.",
+    note:
+      newer.length === 0
+        ? "The public Hall of Monuments category is still the original eleven titles. Monument weapons, homestead decorations, and the Prismatic armor set are not in that category."
+        : "New Hall achievements are in the public category. Short wins use those records when a name matches, and the character record otherwise.",
   };
 }
 
-function objectiveFromAchievement(id: number, row: AchievementProgress | null, name: string | null): HallObjective {
+function objectiveFromAchievement(
+  id: number,
+  row: AchievementProgress | null,
+  name: string | null,
+): HallObjective {
   const title = name ?? `Achievement ${id}`;
   if (!row) {
-    return { id: `achievement-${id}`, title, status: "unknown", remaining: null, detail: "No progress is stored for this achievement." };
+    return {
+      id: `achievement-${id}`,
+      title,
+      status: "unknown",
+      remaining: null,
+      detail: "No progress is stored for this achievement.",
+    };
   }
-  if (row.done) return { id: `achievement-${id}`, title, status: "done", remaining: 0, detail: "Done." };
+  if (row.done)
+    return { id: `achievement-${id}`, title, status: "done", remaining: 0, detail: "Done." };
   if (row.current != null && row.max != null) {
     const remaining = Math.max(0, row.max - row.current);
     return {
@@ -149,7 +198,13 @@ function objectiveFromAchievement(id: number, row: AchievementProgress | null, n
       detail: `${row.current} of ${row.max}.`,
     };
   }
-  return { id: `achievement-${id}`, title, status: "open", remaining: 1, detail: "Started, with no count on the account record." };
+  return {
+    id: `achievement-${id}`,
+    title,
+    status: "open",
+    remaining: 1,
+    detail: "Started, with no count on the account record.",
+  };
 }
 
 function takeMatching(rows: HallObjective[], pattern: RegExp, claimed: Set<string>) {
@@ -161,11 +216,21 @@ function takeMatching(rows: HallObjective[], pattern: RegExp, claimed: Set<strin
 
 function levelObjective(name: string | null, level: number | null): HallObjective {
   if (level == null) {
-    return unknownObjective("level-80", "Reach level 80", "The selected character's level is not in the snapshot.");
+    return unknownObjective(
+      "level-80",
+      "Reach level 80",
+      "The selected character's level is not in the snapshot.",
+    );
   }
   const who = name ?? "This character";
   if (level >= LEVEL_TARGET) {
-    return { id: "level-80", title: "Reach level 80", status: "done", remaining: 0, detail: `${who} is level ${level}.` };
+    return {
+      id: "level-80",
+      title: "Reach level 80",
+      status: "done",
+      remaining: 0,
+      detail: `${who} is level ${level}.`,
+    };
   }
   return {
     id: "level-80",
@@ -176,7 +241,10 @@ function levelObjective(name: string | null, level: number | null): HallObjectiv
   };
 }
 
-function gearCounts(armory: { id: number; count: number }[] | null, itemTypes: Map<number, string>) {
+function gearCounts(
+  armory: { id: number; count: number }[] | null,
+  itemTypes: Map<number, string>,
+) {
   if (!armory) return null;
   let armor = 0;
   let weapons = 0;
@@ -192,9 +260,18 @@ function gearCounts(armory: { id: number; count: number }[] | null, itemTypes: M
 }
 
 function armorObjective(gear: ReturnType<typeof gearCounts>): HallObjective {
-  if (!gear) return unknownObjective("legendary-armor", "Legendary Armor Piece Owner", "The legendary armory has not been read.");
+  if (!gear)
+    return unknownObjective(
+      "legendary-armor",
+      "Legendary Armor Piece Owner",
+      "The legendary armory has not been read.",
+    );
   if (gear.unclassified > 0 && gear.armor < ARMOR_TARGET) {
-    return unknownObjective("legendary-armor", "Legendary Armor Piece Owner", "An armory item has no stored item type, so the armor count is incomplete.");
+    return unknownObjective(
+      "legendary-armor",
+      "Legendary Armor Piece Owner",
+      "An armory item has no stored item type, so the armor count is incomplete.",
+    );
   }
   const remaining = Math.max(0, ARMOR_TARGET - gear.armor);
   return {
@@ -206,10 +283,19 @@ function armorObjective(gear: ReturnType<typeof gearCounts>): HallObjective {
   };
 }
 
-function weaponObjective(id: string, title: string, target: number, gear: ReturnType<typeof gearCounts>): HallObjective {
+function weaponObjective(
+  id: string,
+  title: string,
+  target: number,
+  gear: ReturnType<typeof gearCounts>,
+): HallObjective {
   if (!gear) return unknownObjective(id, title, "The legendary armory has not been read.");
   if (gear.unclassified > 0 && gear.weapons < target) {
-    return unknownObjective(id, title, "An armory item has no stored item type, so the weapon count is incomplete.");
+    return unknownObjective(
+      id,
+      title,
+      "An armory item has no stored item type, so the weapon count is incomplete.",
+    );
   }
   const remaining = Math.max(0, target - gear.weapons);
   return {
@@ -222,7 +308,12 @@ function weaponObjective(id: string, title: string, target: number, gear: Return
 }
 
 function miniObjective(count: number | null): HallObjective {
-  if (count == null) return unknownObjective("miniatures", "Miniature Aficionado", "Unlocked miniatures have not been read.");
+  if (count == null)
+    return unknownObjective(
+      "miniatures",
+      "Miniature Aficionado",
+      "Unlocked miniatures have not been read.",
+    );
   const remaining = Math.max(0, MINI_TARGET - count);
   return {
     id: "miniatures",

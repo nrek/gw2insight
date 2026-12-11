@@ -9,7 +9,9 @@ import type { ProfilePublic } from "@/lib/profiles";
 export function ProfileMark({ name, className }: { name: string; className: string }) {
   return (
     <span className={`block overflow-hidden rounded-full border border-brass bg-ink ${className}`}>
-      <span className="grid h-full w-full place-items-center text-lg text-brass">{name.slice(0, 1).toUpperCase()}</span>
+      <span className="grid h-full w-full place-items-center text-lg text-brass">
+        {name.slice(0, 1).toUpperCase()}
+      </span>
     </span>
   );
 }
@@ -74,13 +76,16 @@ export function ProfileSelect({ profiles }: { profiles: ProfilePublic[] }) {
                 className="flex flex-col items-center disabled:opacity-60"
               >
                 <ProfileMark name={profile.name} className="h-40 w-40" />
-                <span className="mt-4 text-sm tracking-[0.28em] text-paper">{profile.name.toUpperCase()}</span>
+                <span className="mt-4 text-sm tracking-[0.28em] text-paper">
+                  {profile.name.toUpperCase()}
+                </span>
               </button>
             ))}
           </div>
         ) : (
           <p className="max-w-md text-center text-sm leading-6 text-paper">
-            Create a profile to get started. Each profile keeps its own Guild Wars 2 API key, goals, and settings.
+            Create a profile to get started. Each profile keeps its own Guild Wars 2 API key, goals,
+            and settings.
           </p>
         )}
         <form onSubmit={(event) => void create(event)} className="flex flex-col items-center gap-3">

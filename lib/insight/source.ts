@@ -1,18 +1,33 @@
 import { createHash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import { craftRequest, nextBatch, type CraftRequest, type PlannerInput, type Stock, type Vendor } from "@/lib/insight/batch";
+import {
+  craftRequest,
+  nextBatch,
+  type CraftRequest,
+  type PlannerInput,
+  type Stock,
+  type Vendor,
+} from "@/lib/insight/batch";
 import { INSIGHT_RECIPES } from "@/lib/insight/catalog";
 import { disciplineRecipe } from "@/lib/insight/discipline-goals";
 import { publicRecipes, sellListings } from "@/lib/insight/evidence";
 import { getProfile } from "@/lib/profiles";
 import { readSnapshots, snapshotMap, type SnapshotRow } from "@/lib/snapshots";
 
-type Coverage = { source: string; state: "fresh" | "stale" | "partial" | "unauthorized" | "unavailable"; at: string | null };
-export const digest = (data: unknown) => createHash("sha256").update(JSON.stringify(data)).digest("hex");
+type Coverage = {
+  source: string;
+  state: "fresh" | "stale" | "partial" | "unauthorized" | "unavailable";
+  at: string | null;
+};
+export const digest = (data: unknown) =>
+  createHash("sha256").update(JSON.stringify(data)).digest("hex");
 const MAX_AGE = 15 * 60_000;
-const record = (data: unknown) => data && typeof data === "object" ? data as Record<string, unknown> : null;
-const numeric = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-const numberList = (value: unknown): number[] | null => Array.isArray(value) && value.every(numeric) ? value : null;
+const record = (data: unknown) =>
+  data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+const numeric = (value: unknown) =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+const numberList = (value: unknown): number[] | null =>
+  Array.isArray(value) && value.every(numeric) ? value : null;
 
 function details(row: SnapshotRow | undefined, actor: string, field: string) {
   const all = record(row?.payload);
@@ -20,10 +35,22 @@ function details(row: SnapshotRow | undefined, actor: string, field: string) {
   return record(data?.[field]);
 }
 
-function status(source: string, valid: boolean, at: string | null, error: string | null, now: number): Coverage {
+function status(
+  source: string,
+  valid: boolean,
+  at: string | null,
+  error: string | null,
+  now: number,
+): Coverage {
   const state = valid
-    ? (error || !at || now - Date.parse(at) > MAX_AGE ? "stale" : "fresh")
-    : error?.includes("permission") ? "unauthorized" : at ? "partial" : "unavailable";
+    ? error || !at || now - Date.parse(at) > MAX_AGE
+      ? "stale"
+      : "fresh"
+    : error?.includes("permission")
+      ? "unauthorized"
+      : at
+        ? "partial"
+        : "unavailable";
   return { source, state, at };
 }
 
@@ -33,14 +60,23 @@ function addSlots(stock: Stock[], slots: unknown, place: string, actor: string, 
   for (const raw of slots) {
     if (raw === null) continue;
     const item = record(raw);
-    if (!item || !numeric(item.id) || !numeric(item.count)) { valid = false; continue; }
+    if (!item || !numeric(item.id) || !numeric(item.count)) {
+      valid = false;
+      continue;
+    }
     if (!item.count) continue;
     if (item.binding === "Character" && (item.bound_to ?? owner) !== actor) continue;
     if (item.binding && item.binding !== "Character" && item.binding !== "Account") continue;
     const transfer = Boolean(owner && owner !== actor);
     if (transfer && item.binding === "Character") continue;
-    stock.push({ itemId: item.id as number, count: item.count as number, location: place, transfer, owner,
-      boundTo: item.binding === "Character" ? actor : undefined });
+    stock.push({
+      itemId: item.id as number,
+      count: item.count as number,
+      location: place,
+      transfer,
+      owner,
+      boundTo: item.binding === "Character" ? actor : undefined,
+    });
   }
   return valid;
 }
@@ -50,12 +86,18 @@ function addBags(stock: Stock[], bags: unknown, actor: string, name: string) {
   let valid = true;
   for (const [i, bag] of bags.entries()) {
     if (bag == null) continue;
-    if (!addSlots(stock, record(bag)?.inventory, `${name} · bag ${i + 1}`, actor, name)) valid = false;
+    if (!addSlots(stock, record(bag)?.inventory, `${name} · bag ${i + 1}`, actor, name))
+      valid = false;
   }
   return valid;
 }
 
-export function readCraftSource(db: DatabaseSync, profileId: string, request: CraftRequest, now = Date.now()) {
+export function readCraftSource(
+  db: DatabaseSync,
+  profileId: string,
+  request: CraftRequest,
+  now = Date.now(),
+) {
   const profile = getProfile(db, profileId);
   const snapshots = snapshotMap(readSnapshots(db, profileId, new Date(now)));
   const characters = snapshots.get("characters");
@@ -64,31 +106,72 @@ export function readCraftSource(db: DatabaseSync, profileId: string, request: Cr
   const actor = roster.find((c) => record(c)?.name === request.actor);
   const account = record(snapshots.get("account")?.payload);
   // Realm identity remains stable across key rotations when the API publishes the account ID.
-  const accountGeneration = typeof account?.id === "string" ? `account:${account.id}` : `key:${profile?.keyCheckedAt ?? "none"}`;
+  const accountGeneration =
+    typeof account?.id === "string"
+      ? `account:${account.id}`
+      : `key:${profile?.keyCheckedAt ?? "none"}`;
   const crafting = details(exact, request.actor, "crafting");
   const targetedStamp = typeof crafting?.at === "string" ? crafting.at : null;
-  const useExact = actor && Array.isArray(crafting?.data) && (!characters?.succeededAt || (targetedStamp ?? "") >= characters.succeededAt);
+  const useExact =
+    actor &&
+    Array.isArray(crafting?.data) &&
+    (!characters?.succeededAt || (targetedStamp ?? "") >= characters.succeededAt);
   const disciplineRows = useExact ? crafting?.data : record(actor)?.crafting;
-  const discipline = Array.isArray(disciplineRows) ? disciplineRows.find((r) => record(r)?.discipline === request.discipline) : null;
+  const discipline = Array.isArray(disciplineRows)
+    ? disciplineRows.find((r) => record(r)?.discipline === request.discipline)
+    : null;
   const validRating = numeric(discipline?.rating) && discipline.rating <= 500;
   const coverage: Coverage[] = [
-    status("Discipline rating", validRating, useExact ? targetedStamp : characters?.succeededAt ?? null,
-      (useExact && typeof crafting?.error === "string" ? crafting.error : null) ?? characters?.error ?? null, now),
+    status(
+      "Discipline rating",
+      validRating,
+      useExact ? targetedStamp : (characters?.succeededAt ?? null),
+      (useExact && typeof crafting?.error === "string" ? crafting.error : null) ??
+        characters?.error ??
+        null,
+      now,
+    ),
   ];
   const stock: Stock[] = [];
   const inventory = details(exact, request.actor, "inventory");
   const bagStamp = typeof inventory?.at === "string" ? inventory.at : null;
-  const useBags = actor && Array.isArray(inventory?.data) && (!characters?.succeededAt || (bagStamp ?? "") >= characters.succeededAt);
-  const bagStatus = status("Selected character bags", Boolean(actor && addBags(stock, useBags ? inventory?.data : record(actor)?.bags, request.actor, request.actor)),
-    useBags ? bagStamp : characters?.succeededAt ?? null, (useBags && typeof inventory?.error === "string" ? inventory.error : null) ?? characters?.error ?? null, now);
+  const useBags =
+    actor &&
+    Array.isArray(inventory?.data) &&
+    (!characters?.succeededAt || (bagStamp ?? "") >= characters.succeededAt);
+  const bagStatus = status(
+    "Selected character bags",
+    Boolean(
+      actor &&
+      addBags(stock, useBags ? inventory?.data : record(actor)?.bags, request.actor, request.actor),
+    ),
+    useBags ? bagStamp : (characters?.succeededAt ?? null),
+    (useBags && typeof inventory?.error === "string" ? inventory.error : null) ??
+      characters?.error ??
+      null,
+    now,
+  );
   coverage.push(bagStatus);
   for (const other of roster) {
     const c = record(other);
-    if (typeof c?.name === "string" && c.name !== request.actor) addBags(stock, c.bags, request.actor, c.name);
+    if (typeof c?.name === "string" && c.name !== request.actor)
+      addBags(stock, c.bags, request.actor, c.name);
   }
-  for (const [key, label] of [["bank", "Bank"], ["materials", "Material storage"], ["shared", "Shared inventory"]] as const) {
+  for (const [key, label] of [
+    ["bank", "Bank"],
+    ["materials", "Material storage"],
+    ["shared", "Shared inventory"],
+  ] as const) {
     const snap = snapshots.get(key);
-    coverage.push(status(label, addSlots(stock, snap?.payload, label, request.actor), snap?.succeededAt ?? null, snap?.error ?? null, now));
+    coverage.push(
+      status(
+        label,
+        addSlots(stock, snap?.payload, label, request.actor),
+        snap?.succeededAt ?? null,
+        snap?.error ?? null,
+        now,
+      ),
+    );
   }
   const inventoryComplete = coverage.slice(1).every((c) => c.state === "fresh");
   const recipeSnapshot = snapshots.get("recipes");
@@ -97,21 +180,49 @@ export function readCraftSource(db: DatabaseSync, profileId: string, request: Cr
   const recipeStamp = typeof characterRecipes?.at === "string" ? characterRecipes.at : null;
   const targetedIds = numberList(characterRecipes?.data);
   const combinedIds = numberList(record(actor)?.recipes);
-  const known = new Set([...(accountRecipes ?? []), ...(targetedIds ?? []), ...(combinedIds ?? [])]);
-  const accountUnlocks = status("Account recipe unlocks", accountRecipes !== null, recipeSnapshot?.succeededAt ?? null, recipeSnapshot?.error ?? null, now);
-  const actorUnlocks = status("Character recipe list", (targetedIds ?? combinedIds) !== null, targetedIds ? recipeStamp : characters?.succeededAt ?? null,
-    targetedIds && typeof characterRecipes?.error === "string" ? characterRecipes.error : characters?.error ?? null, now);
+  const known = new Set([
+    ...(accountRecipes ?? []),
+    ...(targetedIds ?? []),
+    ...(combinedIds ?? []),
+  ]);
+  const accountUnlocks = status(
+    "Account recipe unlocks",
+    accountRecipes !== null,
+    recipeSnapshot?.succeededAt ?? null,
+    recipeSnapshot?.error ?? null,
+    now,
+  );
+  const actorUnlocks = status(
+    "Character recipe list",
+    (targetedIds ?? combinedIds) !== null,
+    targetedIds ? recipeStamp : (characters?.succeededAt ?? null),
+    targetedIds && typeof characterRecipes?.error === "string"
+      ? characterRecipes.error
+      : (characters?.error ?? null),
+    now,
+  );
   coverage.push(accountUnlocks, actorUnlocks);
   const wallet = new Map<number, number>();
   const walletSnapshot = snapshots.get("wallet");
   const walletRows = Array.isArray(walletSnapshot?.payload) ? walletSnapshot.payload : null;
-  const walletCoverage = status("Wallet", !!walletRows, walletSnapshot?.succeededAt ?? null, walletSnapshot?.error ?? null, now);
-  if (walletCoverage.state === "fresh") for (const entry of walletRows ?? []) {
-    if (numeric(record(entry)?.id) && numeric(record(entry)?.value)) wallet.set(entry.id, entry.value);
-  }
+  const walletCoverage = status(
+    "Wallet",
+    !!walletRows,
+    walletSnapshot?.succeededAt ?? null,
+    walletSnapshot?.error ?? null,
+    now,
+  );
+  if (walletCoverage.state === "fresh")
+    for (const entry of walletRows ?? []) {
+      if (numeric(record(entry)?.id) && numeric(record(entry)?.value))
+        wallet.set(entry.id, entry.value);
+    }
   coverage.push(walletCoverage);
   const protectedStock = new Map<number, number>();
-  const pins = db.prepare("SELECT payload FROM insight_goals WHERE profile_id = ? AND kind = 'craft' AND pinned = 1")
+  const pins = db
+    .prepare(
+      "SELECT payload FROM insight_goals WHERE profile_id = ? AND kind = 'craft' AND pinned = 1",
+    )
     .all(profileId) as { payload: string }[];
   for (const { payload } of pins) {
     try {
@@ -120,47 +231,102 @@ export function readCraftSource(db: DatabaseSync, profileId: string, request: Cr
       for (const [id, count] of craftRequest(pin.request)?.protected ?? []) {
         protectedStock.set(id, Math.max(protectedStock.get(id) ?? 0, count));
       }
-    } catch { /* Older pins may lack a request or account generation. */ }
+    } catch {
+      /* Older pins may lack a request or account generation. */
+    }
   }
   const reserved = [...protectedStock].sort(([a], [b]) => a - b);
   const alternates: NonNullable<PlannerInput["alternates"]> = [];
-  if (status("Roster", Array.isArray(characters?.payload), characters?.succeededAt ?? null, characters?.error ?? null, now).state === "fresh") {
+  if (
+    status(
+      "Roster",
+      Array.isArray(characters?.payload),
+      characters?.succeededAt ?? null,
+      characters?.error ?? null,
+      now,
+    ).state === "fresh"
+  ) {
     for (const raw of roster) {
       const alt = record(raw);
-      if (typeof alt?.name !== "string" || alt.name === request.actor || !Array.isArray(alt.crafting)) continue;
-      const station = alt.crafting.map(record).find((row) => row?.discipline === request.discipline);
+      if (
+        typeof alt?.name !== "string" ||
+        alt.name === request.actor ||
+        !Array.isArray(alt.crafting)
+      )
+        continue;
+      const station = alt.crafting
+        .map(record)
+        .find((row) => row?.discipline === request.discipline);
       if (station?.active === true && numeric(station.rating)) {
-        alternates.push({ actor: alt.name, discipline: request.discipline, rating: station.rating as number,
-          known: new Set([...(accountRecipes ?? []), ...(numberList(alt.recipes) ?? [])]) });
+        alternates.push({
+          actor: alt.name,
+          discipline: request.discipline,
+          rating: station.rating as number,
+          known: new Set([...(accountRecipes ?? []), ...(numberList(alt.recipes) ?? [])]),
+        });
       }
     }
     alternates.sort((a, b) => b.rating - a.rating || a.actor.localeCompare(b.actor));
   }
   const input: PlannerInput = {
-    request, stock, inventoryComplete, known, wallet, rating: validRating ? discipline.rating : null,
+    request,
+    stock,
+    inventoryComplete,
+    known,
+    wallet,
+    rating: validRating ? discipline.rating : null,
     active: typeof discipline?.active === "boolean" ? discipline.active : null,
     // Missing IDs alone are not evidence: the recipe itself must also be explicitly verified as discoverable by the catalog.
     unlockCoverage: accountUnlocks.state === "fresh" && actorUnlocks.state === "fresh",
-    recipes: INSIGHT_RECIPES, now, reserved, alternates,
+    recipes: INSIGHT_RECIPES,
+    now,
+    reserved,
+    alternates,
   };
-  const observation = digest([accountGeneration, input.rating, input.active, stock, [...known].sort((a, b) => a - b)]);
-  const version = digest([observation, [...wallet].sort(([a], [b]) => a - b), coverage.map((c) => c.state), reserved,
-    alternates.map((a) => [a.actor, a.rating, [...a.known].sort((x, y) => x - y)])]);
-  return { input, coverage, observation, version, accountGeneration, hasActor: Boolean(actor), profile };
+  const observation = digest([
+    accountGeneration,
+    input.rating,
+    input.active,
+    stock,
+    [...known].sort((a, b) => a - b),
+  ]);
+  const version = digest([
+    observation,
+    [...wallet].sort(([a], [b]) => a - b),
+    coverage.map((c) => c.state),
+    reserved,
+    alternates.map((a) => [a.actor, a.rating, [...a.known].sort((x, y) => x - y)]),
+  ]);
+  return {
+    input,
+    coverage,
+    observation,
+    version,
+    accountGeneration,
+    hasActor: Boolean(actor),
+    profile,
+  };
 }
 
 function candidatesForProbes(input: PlannerInput, plan: ReturnType<typeof nextBatch>) {
   const near = [
     ...plan.blocked.slice(0, 4).map(({ recipe }) => recipe),
-    ...input.recipes.filter((r) => r.discipline === input.request.discipline && r.id === input.request.recipeId),
+    ...input.recipes.filter(
+      (r) => r.discipline === input.request.discipline && r.id === input.request.recipeId,
+    ),
   ];
   const ids = new Set([
     ...plan.probe,
     ...near.filter((r) => r.id === input.request.recipeId).map((r) => r.outputItemId),
-    ...near.flatMap((r) => [...r.ingredients.map((i) => i.itemId), ...(r.sheetItemId ? [r.sheetItemId] : [])]),
+    ...near.flatMap((r) => [
+      ...r.ingredients.map((i) => i.itemId),
+      ...(r.sheetItemId ? [r.sheetItemId] : []),
+    ]),
   ]);
   for (const id of ids) {
-    for (const recipe of input.recipes.filter((r) => r.outputItemId === id && r.discipline === input.request.discipline).slice(0, 2)) {
+    for (const recipe of input.recipes
+      .filter((r) => r.outputItemId === id && r.discipline === input.request.discipline)
+      .slice(0, 2)) {
       for (const i of recipe.ingredients) if (ids.size < 24) ids.add(i.itemId);
     }
   }
@@ -168,24 +334,58 @@ function candidatesForProbes(input: PlannerInput, plan: ReturnType<typeof nextBa
 }
 
 // Exact bundle from the Wiki's core-city vendor table. Access is conservatively limited to a max-level actor.
-const THREAD: Vendor = { itemId: 19789, name: "Abram · Divinity’s Reach", source: "https://wiki.guildwars2.com/wiki/Spool_of_Wool_Thread",
-  bundle: 10, cost: 160, currency: 1, limit: 1, accessible: true }; // Evaluate one bundle; no larger vendor order is claimed.
+const THREAD: Vendor = {
+  itemId: 19789,
+  name: "Abram · Divinity’s Reach",
+  source: "https://wiki.guildwars2.com/wiki/Spool_of_Wool_Thread",
+  bundle: 10,
+  cost: 160,
+  currency: 1,
+  limit: 1,
+  accessible: true,
+}; // Evaluate one bundle; no larger vendor order is claimed.
 
-export async function planForProfile(db: DatabaseSync, profileId: string, request: CraftRequest, now = Date.now()) {
+export async function planForProfile(
+  db: DatabaseSync,
+  profileId: string,
+  request: CraftRequest,
+  now = Date.now(),
+) {
   const source = readCraftSource(db, profileId, request, now);
   const input = source.input;
   if (request.intent === "item" && request.recipeId !== null) {
     const selected = disciplineRecipe(db, request.discipline, request.recipeId);
-    if (selected && !input.recipes.some((r) => r.discipline === selected.discipline && r.id === selected.id)) {
+    if (
+      selected &&
+      !input.recipes.some((r) => r.discipline === selected.discipline && r.id === selected.id)
+    ) {
       input.recipes = [...input.recipes, selected];
     }
   }
   let plan = nextBatch(input);
-  const needsEvidence = () => !plan.primary || (request.intent === "item" && !plan.primary.crafts && !plan.primary.fulfilled);
-  if (input.rating !== null && (input.active === true || request.intent === "item") && needsEvidence() && !(request.intent === "level" && input.rating >= request.target)) {
+  const needsEvidence = () =>
+    !plan.primary || (request.intent === "item" && !plan.primary.crafts && !plan.primary.fulfilled);
+  if (
+    input.rating !== null &&
+    (input.active === true || request.intent === "item") &&
+    needsEvidence() &&
+    !(request.intent === "level" && input.rating >= request.target)
+  ) {
     const stock = new Set(input.stock.map((s) => s.itemId));
-    const outputIds = candidatesForProbes(input, plan).filter((id) => !input.recipes.some((r) => r.outputItemId === id && r.discipline === request.discipline));
-    const live = await publicRecipes(db, request.discipline, input.rating, input.known, stock, outputIds, now, request.recipeId);
+    const outputIds = candidatesForProbes(input, plan).filter(
+      (id) =>
+        !input.recipes.some((r) => r.outputItemId === id && r.discipline === request.discipline),
+    );
+    const live = await publicRecipes(
+      db,
+      request.discipline,
+      input.rating,
+      input.known,
+      stock,
+      outputIds,
+      now,
+      request.recipeId,
+    );
     const recipes = new Map(input.recipes.map((r) => [`${r.discipline}:${r.id}`, r]));
     for (const r of live.recipes) recipes.set(`${r.discipline}:${r.id}`, r);
     input.recipes = [...recipes.values()];
@@ -194,15 +394,26 @@ export async function planForProfile(db: DatabaseSync, profileId: string, reques
     if (needsEvidence()) {
       input.listings = await sellListings(db, candidatesForProbes(input, plan), now);
       const roster = snapshotMap(readSnapshots(db, profileId)).get("characters")?.payload;
-      if (Array.isArray(roster) && roster.some((r) => r?.name === request.actor && r?.level === 80)) input.vendor = [THREAD];
+      if (Array.isArray(roster) && roster.some((r) => r?.name === request.actor && r?.level === 80))
+        input.vendor = [THREAD];
       plan = nextBatch(input);
     }
   }
   const current = readCraftSource(db, profileId, request, now);
-  if (current.version !== source.version || current.accountGeneration !== source.accountGeneration) {
-    return { ...current, plan: nextBatch({ ...current.input, active: null }), revision: null, changed: true };
+  if (
+    current.version !== source.version ||
+    current.accountGeneration !== source.accountGeneration
+  ) {
+    return {
+      ...current,
+      plan: nextBatch({ ...current.input, active: null }),
+      revision: null,
+      changed: true,
+    };
   }
   const actions = plan.primary?.actions.map(({ checkedAt: _observedAt, ...action }) => action);
-  const revision = plan.primary ? digest([profileId, request, source.version, actions, plan.primary.rating, plan.primary.costs]) : null;
+  const revision = plan.primary
+    ? digest([profileId, request, source.version, actions, plan.primary.rating, plan.primary.costs])
+    : null;
   return { ...source, plan, revision, changed: false };
 }

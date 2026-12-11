@@ -5,9 +5,20 @@ import { openDatabase } from "../lib/db";
 import type { CatalogRecipe } from "../lib/insight/catalog";
 import { consumersFor, rawMaterialRows } from "../lib/raw-materials";
 import type { RefinementView } from "../lib/refinements";
-import { activeStations, listCraftables, pickStation, ratingBands } from "../lib/workshop-craftables";
+import {
+  activeStations,
+  listCraftables,
+  pickStation,
+  ratingBands,
+} from "../lib/workshop-craftables";
 
-function recipe(input: Partial<CatalogRecipe> & { id: number; name: string; discipline: CatalogRecipe["discipline"] }): CatalogRecipe {
+function recipe(
+  input: Partial<CatalogRecipe> & {
+    id: number;
+    name: string;
+    discipline: CatalogRecipe["discipline"];
+  },
+): CatalogRecipe {
   return {
     minRating: 0,
     type: "Component",
@@ -26,7 +37,8 @@ function index(db: DatabaseSync, rows: CatalogRecipe[], imported = true) {
   const add = db.prepare(
     "INSERT INTO discipline_goal_recipes (discipline, recipe_id, search_name, min_rating, payload) VALUES (?, ?, ?, ?, ?)",
   );
-  for (const row of rows) add.run(row.discipline, row.id, row.name.toLowerCase(), row.minRating, JSON.stringify(row));
+  for (const row of rows)
+    add.run(row.discipline, row.id, row.name.toLowerCase(), row.minRating, JSON.stringify(row));
   db.prepare(
     `INSERT INTO discipline_goal_catalog_state (id, attempted_at, imported_at, excluded, failed) VALUES (1, 1, ?, 0, 0)
      ON CONFLICT(id) DO UPDATE SET imported_at = excluded.imported_at`,
@@ -53,7 +65,13 @@ test("craftables honor rating, stock, and refinement exclusion, sorted rating de
       recipe({ id: 3, name: "Basic Dough", discipline: "Chef", minRating: 25, outputCount: 2 }),
       recipe({ id: 4, name: "Grandmaster Feast", discipline: "Chef", minRating: 450 }),
       recipe({ id: 5, name: "Cotton Bolt", discipline: "Chef", minRating: 25, type: "Refinement" }),
-      recipe({ id: 6, name: "Empty Plate", discipline: "Chef", minRating: 25, ingredients: [{ itemId: 9, name: "Clay", count: 5 }] }),
+      recipe({
+        id: 6,
+        name: "Empty Plate",
+        discipline: "Chef",
+        minRating: 25,
+        ingredients: [{ itemId: 9, name: "Clay", count: 5 }],
+      }),
     ]);
     const view = listCraftables(db, {
       stations: [{ discipline: "Chef", rating: 400 }],
@@ -61,12 +79,17 @@ test("craftables honor rating, stock, and refinement exclusion, sorted rating de
       known: new Set(),
       unlockCoverage: false,
     });
-    assert.deepEqual(view.rows.map((row) => row.name), ["Apple Tart", "Zesty Stew", "Basic Dough"]);
+    assert.deepEqual(
+      view.rows.map((row) => row.name),
+      ["Apple Tart", "Zesty Stew", "Basic Dough"],
+    );
     assert.equal(view.rows[0]?.crafts, 2);
     assert.equal(view.rows[2]?.outputCount, 2);
     assert.equal(view.coverage, "ready");
     assert.equal(view.truncated, false);
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });
 
 test("stored unlock coverage excludes unconfirmed recipes; missing coverage keeps them with a note", () => {
@@ -77,14 +100,20 @@ test("stored unlock coverage excludes unconfirmed recipes; missing coverage keep
       recipe({ id: 12, name: "Known Sheet", discipline: "Chef", unlock: "recipe-sheet" }),
       recipe({ id: 13, name: "Auto Recipe", discipline: "Chef", unlock: "automatic" }),
     ]);
-    const base = { stations: [{ discipline: "Chef" as const, rating: 100 }], counts: new Map([[1, 10]]), known: new Set([12]) };
+    const base = {
+      stations: [{ discipline: "Chef" as const, rating: 100 }],
+      counts: new Map([[1, 10]]),
+      known: new Set([12]),
+    };
     const strict = listCraftables(db, { ...base, unlockCoverage: true });
     assert.deepEqual(strict.rows.map((row) => row.name).sort(), ["Auto Recipe", "Known Sheet"]);
     const loose = listCraftables(db, { ...base, unlockCoverage: false });
     assert.equal(loose.rows.length, 3);
     assert.equal(loose.rows.find((row) => row.name === "Sheet Recipe")?.unlockConfirmed, false);
     assert.equal(loose.rows.find((row) => row.name === "Known Sheet")?.unlockConfirmed, true);
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });
 
 test("two stations deduplicate shared recipes, filter by query, and cap with a truncation flag", () => {
@@ -98,21 +127,44 @@ test("two stations deduplicate shared recipes, filter by query, and cap with a t
     ]);
     const counts = new Map([[1, 100]]);
     const both = listCraftables(db, {
-      stations: [{ discipline: "Armorsmith", rating: 500 }, { discipline: "Chef", rating: 500 }],
-      counts, known: new Set(), unlockCoverage: false,
+      stations: [
+        { discipline: "Armorsmith", rating: 500 },
+        { discipline: "Chef", rating: 500 },
+      ],
+      counts,
+      known: new Set(),
+      unlockCoverage: false,
     });
-    assert.deepEqual(both.rows.map((row) => `${row.discipline}:${row.recipeId}`), ["Armorsmith:22", "Armorsmith:21"]);
+    assert.deepEqual(
+      both.rows.map((row) => `${row.discipline}:${row.recipeId}`),
+      ["Armorsmith:22", "Armorsmith:21"],
+    );
     const searched = listCraftables(db, {
-      stations: [{ discipline: "Chef", rating: 500 }], counts, known: new Set(), unlockCoverage: false, query: "component",
+      stations: [{ discipline: "Chef", rating: 500 }],
+      counts,
+      known: new Set(),
+      unlockCoverage: false,
+      query: "component",
     });
-    assert.deepEqual(searched.rows.map((row) => row.recipeId), [21]);
+    assert.deepEqual(
+      searched.rows.map((row) => row.recipeId),
+      [21],
+    );
     const capped = listCraftables(db, {
-      stations: [{ discipline: "Armorsmith", rating: 500 }, { discipline: "Chef", rating: 500 }],
-      counts, known: new Set(), unlockCoverage: false, limit: 1,
+      stations: [
+        { discipline: "Armorsmith", rating: 500 },
+        { discipline: "Chef", rating: 500 },
+      ],
+      counts,
+      known: new Set(),
+      unlockCoverage: false,
+      limit: 1,
     });
     assert.equal(capped.rows.length, 1);
     assert.equal(capped.truncated, true);
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });
 
 test("pickStation matches the query and falls back to the first active station", () => {
@@ -120,7 +172,10 @@ test("pickStation matches the query and falls back to the first active station",
     { discipline: "Armorsmith" as const, rating: 400 },
     { discipline: "Weaponsmith" as const, rating: 225 },
   ];
-  assert.deepEqual(pickStation(stations, "Weaponsmith"), { discipline: "Weaponsmith", rating: 225 });
+  assert.deepEqual(pickStation(stations, "Weaponsmith"), {
+    discipline: "Weaponsmith",
+    rating: 225,
+  });
   assert.deepEqual(pickStation(stations, "Chef"), { discipline: "Armorsmith", rating: 400 });
   assert.deepEqual(pickStation(stations, undefined), { discipline: "Armorsmith", rating: 400 });
   assert.equal(pickStation([], "Armorsmith"), null);
@@ -149,10 +204,18 @@ test("a rating band keeps only recipes with minRating in [band, band+50)", () =>
       unlockCoverage: false,
     };
     const banded = listCraftables(db, { ...base, minRatingMin: 350, minRatingMaxExclusive: 400 });
-    assert.deepEqual(banded.rows.map((row) => row.name), ["Band Top Dish", "Band Floor Dish"]);
+    assert.deepEqual(
+      banded.rows.map((row) => row.name),
+      ["Band Top Dish", "Band Floor Dish"],
+    );
     const all = listCraftables(db, base);
-    assert.deepEqual(all.rows.map((row) => row.recipeId), [44, 43, 42, 41]);
-  } finally { db.close(); }
+    assert.deepEqual(
+      all.rows.map((row) => row.recipeId),
+      [44, 43, 42, 41],
+    );
+  } finally {
+    db.close();
+  }
 });
 
 test("a cold index still offers craftable curated recipes and reports loading", () => {
@@ -160,48 +223,94 @@ test("a cold index still offers craftable curated recipes and reports loading", 
   try {
     const view = listCraftables(db, {
       stations: [{ discipline: "Armorsmith", rating: 100 }],
-      counts: new Map([[19720, 1], [24278, 3]]),
+      counts: new Map([
+        [19720, 1],
+        [24278, 3],
+      ]),
       known: new Set(),
       unlockCoverage: false,
     });
     assert.equal(view.coverage, "loading");
     assert.ok(view.rows.some((row) => row.name === "Malign Jute Insignia"));
     assert.ok(!view.rows.some((row) => row.type === "Refinement"));
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });
 
 test("raw material rows pair conversions with verified consumers and sort by capability", () => {
   const db = openDatabase(":memory:");
   try {
     index(db, [
-      recipe({ id: 31, name: "Fixture Insignia", discipline: "Armorsmith", minRating: 25,
-        ingredients: [{ itemId: 55501, name: "Fixture Weave", count: 1 }] }),
-      recipe({ id: 32, name: "Fixture Boots", discipline: "Armorsmith", minRating: 0,
-        ingredients: [{ itemId: 55501, name: "Fixture Weave", count: 2 }] }),
-      { ...recipe({ id: 32, name: "Fixture Boots", discipline: "Tailor", minRating: 0,
-        ingredients: [{ itemId: 55501, name: "Fixture Weave", count: 2 }] }) },
+      recipe({
+        id: 31,
+        name: "Fixture Insignia",
+        discipline: "Armorsmith",
+        minRating: 25,
+        ingredients: [{ itemId: 55501, name: "Fixture Weave", count: 1 }],
+      }),
+      recipe({
+        id: 32,
+        name: "Fixture Boots",
+        discipline: "Armorsmith",
+        minRating: 0,
+        ingredients: [{ itemId: 55501, name: "Fixture Weave", count: 2 }],
+      }),
+      {
+        ...recipe({
+          id: 32,
+          name: "Fixture Boots",
+          discipline: "Tailor",
+          minRating: 0,
+          ingredients: [{ itemId: 55501, name: "Fixture Weave", count: 2 }],
+        }),
+      },
     ]);
     const views: RefinementView[] = [
       {
-        recipeId: 9, outputId: 55501, outputName: "Fixture Weave", outputIcon: null, outputCount: 1,
-        canMake: 32, usesShard: false, kind: "refinement",
-        ingredients: [{ id: 55500, name: "Fixture Scrap", icon: null, need: 2, owned: 64, short: 0 }],
+        recipeId: 9,
+        outputId: 55501,
+        outputName: "Fixture Weave",
+        outputIcon: null,
+        outputCount: 1,
+        canMake: 32,
+        usesShard: false,
+        kind: "refinement",
+        ingredients: [
+          { id: 55500, name: "Fixture Scrap", icon: null, need: 2, owned: 64, short: 0 },
+        ],
       },
       {
-        recipeId: 16, outputId: 55502, outputName: "Fixture Ingot", outputIcon: null, outputCount: 5,
-        canMake: 0, usesShard: false, kind: "refinement",
+        recipeId: 16,
+        outputId: 55502,
+        outputName: "Fixture Ingot",
+        outputIcon: null,
+        outputCount: 5,
+        canMake: 0,
+        usesShard: false,
+        kind: "refinement",
         ingredients: [
           { id: 55510, name: "Fixture Ore", icon: null, need: 10, owned: 4, short: 6 },
           { id: 55511, name: "Fixture Flux", icon: null, need: 1, owned: 0, short: 1 },
         ],
       },
       {
-        recipeId: 40, outputId: 1, outputName: "Combo", outputIcon: null, outputCount: 1,
-        canMake: 1, usesShard: true, kind: "combination", ingredients: [],
+        recipeId: 40,
+        outputId: 1,
+        outputName: "Combo",
+        outputIcon: null,
+        outputCount: 1,
+        canMake: 1,
+        usesShard: true,
+        kind: "combination",
+        ingredients: [],
       },
     ];
     const rows = rawMaterialRows(db, views, "");
-    assert.deepEqual(rows.map((row) => row.refinedName), ["Fixture Weave", "Fixture Ingot"]);
+    assert.deepEqual(
+      rows.map((row) => row.refinedName),
+      ["Fixture Weave", "Fixture Ingot"],
+    );
     assert.deepEqual(rows[0]?.usedIn, {
       items: [
         { name: "Fixture Boots", outputItemId: 10032 },
@@ -210,9 +319,14 @@ test("raw material rows pair conversions with verified consumers and sort by cap
       more: 0,
     });
     assert.deepEqual(rows[1]?.usedIn, { items: [], more: 0 });
-    assert.deepEqual(rawMaterialRows(db, views, "fixture ore").map((row) => row.refinedName), ["Fixture Ingot"]);
+    assert.deepEqual(
+      rawMaterialRows(db, views, "fixture ore").map((row) => row.refinedName),
+      ["Fixture Ingot"],
+    );
     assert.equal(consumersFor(db, 55501, 9)?.items.length, 2);
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });
 
 test("an unindexed catalog returns null consumers unless the curated catalog knows a use", () => {
@@ -221,5 +335,7 @@ test("an unindexed catalog returns null consumers unless the curated catalog kno
     assert.equal(consumersFor(db, 424242, 1), null);
     const curated = consumersFor(db, 19720, 9);
     assert.ok(curated && curated.items.some((use) => use.name === "Malign Jute Insignia"));
-  } finally { db.close(); }
+  } finally {
+    db.close();
+  }
 });

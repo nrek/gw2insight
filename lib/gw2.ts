@@ -4,8 +4,7 @@ const GW2_API = "https://api.guildwars2.com";
 const TOKENINFO_URL = `${GW2_API}/v2/tokeninfo`;
 
 export type Gw2Result =
-  | { ok: true; data: unknown }
-  | { ok: false; status: number; message: string };
+  { ok: true; data: unknown } | { ok: false; status: number; message: string };
 
 export async function gw2Get(apiKey: string, path: string): Promise<Gw2Result> {
   let response: Response;
@@ -29,7 +28,11 @@ export async function gw2Get(apiKey: string, path: string): Promise<Gw2Result> {
     return { ok: false, status: 403, message: "Missing permission." };
   }
   if (response.status === 429) {
-    return { ok: false, status: 429, message: "ArenaNet rate limit. Showing the last successful sync." };
+    return {
+      ok: false,
+      status: 429,
+      message: "ArenaNet rate limit. Showing the last successful sync.",
+    };
   }
   if (!response.ok) {
     return { ok: false, status: response.status, message: `ArenaNet returned ${response.status}.` };
@@ -38,7 +41,11 @@ export async function gw2Get(apiKey: string, path: string): Promise<Gw2Result> {
   try {
     return { ok: true, data: await response.json() };
   } catch {
-    return { ok: false, status: response.status, message: "ArenaNet returned an unreadable response." };
+    return {
+      ok: false,
+      status: response.status,
+      message: "ArenaNet returned an unreadable response.",
+    };
   }
 }
 

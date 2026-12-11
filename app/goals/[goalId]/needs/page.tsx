@@ -28,7 +28,12 @@ export default async function NeedsPage({ params }: { params: Promise<{ goalId: 
 
   return (
     <GoalSection profileName={active.name} title="Still need">
-      <ShortageBody goalTitle={goal.title} list={list} values={values} descriptions={descriptions} />
+      <ShortageBody
+        goalTitle={goal.title}
+        list={list}
+        values={values}
+        descriptions={descriptions}
+      />
     </GoalSection>
   );
 }

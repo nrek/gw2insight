@@ -15,7 +15,11 @@ export function filterByName<T extends { name: string }>(items: T[], query: stri
   return items.filter((item) => item.name.toLowerCase().includes(needle));
 }
 
-export function sortItems<T extends SortableItem>(items: T[], key: InventorySortKey, direction: "asc" | "desc") {
+export function sortItems<T extends SortableItem>(
+  items: T[],
+  key: InventorySortKey,
+  direction: "asc" | "desc",
+) {
   const sign = direction === "asc" ? 1 : -1;
   return [...items].sort((left, right) => {
     if (key === "name") return left.name.localeCompare(right.name) * sign;
@@ -28,6 +32,14 @@ export function sortItems<T extends SortableItem>(items: T[], key: InventorySort
   });
 }
 
-export function holdingTotal(item: { bags: number | null; bank: number | null; materials: number | null; shared: number | null }) {
-  return [item.bags, item.bank, item.materials, item.shared].reduce<number>((sum, value) => sum + (value ?? 0), 0);
+export function holdingTotal(item: {
+  bags: number | null;
+  bank: number | null;
+  materials: number | null;
+  shared: number | null;
+}) {
+  return [item.bags, item.bank, item.materials, item.shared].reduce<number>(
+    (sum, value) => sum + (value ?? 0),
+    0,
+  );
 }

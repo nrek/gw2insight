@@ -32,15 +32,24 @@ test("a guide with four regions is not a limited find", () => {
   assert.deepEqual(limitedRegions(regionsInGuide(COPPER_GUIDE)), []);
   assert.deepEqual(limitedRegions(regionsInGuide(LIMITED_GUIDE)), ["Crystal Desert"]);
   assert.deepEqual(
-    limitedRegions(regionsInGuide(`${LIMITED_GUIDE}\n;[[Copper Harvesting Sickle]]\n<dt><a title="Kryta" href="/wiki/Kryta">Kryta</a></dt>`)),
+    limitedRegions(
+      regionsInGuide(
+        `${LIMITED_GUIDE}\n;[[Copper Harvesting Sickle]]\n<dt><a title="Kryta" href="/wiki/Kryta">Kryta</a></dt>`,
+      ),
+    ),
     ["Crystal Desert", "Kryta"],
   );
 });
 
 test("gathered nodes are read from the wiki ask payload", () => {
-  const pages = gatheredPages({ query: { results: { "Rich Copper Vein#gather1": {}, "Copper Ore": {} } } });
+  const pages = gatheredPages({
+    query: { results: { "Rich Copper Vein#gather1": {}, "Copper Ore": {} } },
+  });
   assert.deepEqual(pages, ["Rich Copper Vein", "Copper Ore"]);
-  assert.equal(wikitextOf({ parse: { wikitext: { "*": COPPER_GUIDE } } }).includes("Ascalon"), true);
+  assert.equal(
+    wikitextOf({ parse: { wikitext: { "*": COPPER_GUIDE } } }).includes("Ascalon"),
+    true,
+  );
 });
 
 test("craft outputs and recipe sheets are labeled, gathered leaves are not", () => {

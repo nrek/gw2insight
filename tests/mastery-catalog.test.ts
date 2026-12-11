@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { openDatabase } from "../lib/db";
 import {
-  listMasteryAchievements, listMasteryRegions, masteryCatalogDue, masteryOpportunities, masteryRegionLabel,
+  listMasteryAchievements,
+  listMasteryRegions,
+  masteryCatalogDue,
+  masteryOpportunities,
+  masteryRegionLabel,
   refreshMasteryCatalog,
 } from "../lib/insight/mastery-catalog";
 import { scoreMastery } from "../lib/insight/mastery";
@@ -26,7 +30,10 @@ const WIRE = [
     id: 3001,
     name: "Ley Line Gliding",
     requirement: "Glide the ley line.",
-    tiers: [{ count: 1, points: 5 }, { count: 3, points: 10 }],
+    tiers: [
+      { count: 1, points: 5 },
+      { count: 3, points: 10 },
+    ],
     rewards: [{ type: "Mastery", region: "Maguuma", id: 500 }],
   },
   {
@@ -58,7 +65,10 @@ test("refresh keeps only mastery-reward achievements with region, points, and ti
   assert.equal(masteryCatalogDue(db), false);
 
   const tyria = listMasteryAchievements(db, "Tyria");
-  assert.deepEqual(tyria.map((row) => row.achievementId).sort((a, b) => a - b), [367, 3000]);
+  assert.deepEqual(
+    tyria.map((row) => row.achievementId).sort((a, b) => a - b),
+    [367, 3000],
+  );
   const gliding = listMasteryAchievements(db, "Maguuma")[0];
   assert.equal(gliding.points, 1);
   assert.equal(gliding.tierCount, 2);
@@ -86,7 +96,10 @@ test("curated depth merges onto API rows by achievement id; other regions are AP
   assert.equal(scavenger?.wiki, "https://wiki.guildwars2.com/wiki/Zephyrite_Scavenger");
 
   const maguuma = masteryOpportunities(db, "Maguuma");
-  assert.deepEqual(maguuma.map((row) => row.achievementId), [3001]);
+  assert.deepEqual(
+    maguuma.map((row) => row.achievementId),
+    [3001],
+  );
   db.close();
 });
 

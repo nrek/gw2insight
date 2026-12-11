@@ -25,7 +25,15 @@ type CardBody = TipSeed & {
   price?: number | null;
 };
 
-export function ItemTip({ seed, label, children }: { seed: TipSeed; label?: string; children: React.ReactNode }) {
+export function ItemTip({
+  seed,
+  label,
+  children,
+}: {
+  seed: TipSeed;
+  label?: string;
+  children: React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const [card, setCard] = useState<CardBody | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -128,7 +136,8 @@ export function ItemTip({ seed, label, children }: { seed: TipSeed; label?: stri
 
   const shown = card?.id === seed.id ? card : { ...seed, regions: [] as string[] };
   const stats = presentGearStats(shown.attributes ?? {});
-  const stack = seed.value !== null && seed.value !== undefined && seed.count ? seed.value * seed.count : null;
+  const stack =
+    seed.value !== null && seed.value !== undefined && seed.count ? seed.value * seed.count : null;
 
   return (
     <span className="relative inline-flex min-w-0">
@@ -160,62 +169,90 @@ export function ItemTip({ seed, label, children }: { seed: TipSeed; label?: stri
       >
         {children}
       </button>
-      {open && createPortal(
-        <span
-          ref={tipRef}
-          id={tipId}
-          role="tooltip"
-          onPointerEnter={() => window.clearTimeout(closeTimer.current)}
-          onPointerLeave={closeAfterHover}
-          className="fixed z-40 w-[17.5rem] max-w-[calc(100vw-16px)] overflow-auto rounded-lg border border-control bg-overlay p-3 shadow-lg"
-        >
-          {shown.description ? <span className="block text-sm text-paper">{plainDescription(shown.description)}</span> : null}
-          <span className={`${shown.description ? "mt-2" : ""} flex items-start gap-2`}>
-            {shown.icon ? <img src={shown.icon} alt="" width={36} height={36} style={rarityFrame(shown.rarity)} className="h-9 w-9 shrink-0" /> : null}
-            <span>
-              <span className="block text-[15px] text-paper" style={rarityText(shown.rarity)}>{shown.name}</span>
-              <span className="block text-xs text-mute">
-                {shown.rarity ? <span style={rarityText(shown.rarity)}>{shown.rarity}</span> : null}
-                {shown.rarity && shown.itemType ? " · " : null}
-                {shown.itemType}
+      {open &&
+        createPortal(
+          <span
+            ref={tipRef}
+            id={tipId}
+            role="tooltip"
+            onPointerEnter={() => window.clearTimeout(closeTimer.current)}
+            onPointerLeave={closeAfterHover}
+            className="fixed z-40 w-[17.5rem] max-w-[calc(100vw-16px)] overflow-auto rounded-lg border border-control bg-overlay p-3 shadow-lg"
+          >
+            {shown.description ? (
+              <span className="block text-sm text-paper">
+                {plainDescription(shown.description)}
+              </span>
+            ) : null}
+            <span className={`${shown.description ? "mt-2" : ""} flex items-start gap-2`}>
+              {shown.icon ? (
+                <img
+                  src={shown.icon}
+                  alt=""
+                  width={36}
+                  height={36}
+                  style={rarityFrame(shown.rarity)}
+                  className="h-9 w-9 shrink-0"
+                />
+              ) : null}
+              <span>
+                <span className="block text-[15px] text-paper" style={rarityText(shown.rarity)}>
+                  {shown.name}
+                </span>
+                <span className="block text-xs text-mute">
+                  {shown.rarity ? (
+                    <span style={rarityText(shown.rarity)}>{shown.rarity}</span>
+                  ) : null}
+                  {shown.rarity && shown.itemType ? " · " : null}
+                  {shown.itemType}
+                </span>
               </span>
             </span>
-          </span>
-          {stats.length > 0 ? (
-            <span className="mt-2 block text-sm text-paper">
-              {stats.map((row) => (
-                <span key={row.key} className="flex justify-between gap-4">
-                  <span>{row.label}</span>
-                  <span>{row.value}</span>
-                </span>
-              ))}
-            </span>
-          ) : null}
-          {seed.value !== null && seed.value !== undefined ? (
-            <span className="mt-2 block text-sm text-paper">
-              <Coins copper={seed.value} />
-              {stack !== null && seed.count !== 1 ? (
-                <span className="text-mute">
-                  {" "}
-                  (<Coins copper={stack} />)
-                </span>
-              ) : null}
-            </span>
-          ) : null}
-          {shown.regions.length > 0 ? <span className="mt-2 block text-sm text-fog">Found in {shown.regions.join(", ")}</span> : null}
-          {shown.method === "craft" ? <span className="mt-2 block text-sm text-brass">Craft</span> : null}
-          {shown.method === "purchase" && shown.price != null ? (
-            <span className="mt-2 block text-sm text-brass">
-              <Coins copper={shown.price} />
-            </span>
-          ) : null}
-        </span>,
-        document.body,
-      )}
+            {stats.length > 0 ? (
+              <span className="mt-2 block text-sm text-paper">
+                {stats.map((row) => (
+                  <span key={row.key} className="flex justify-between gap-4">
+                    <span>{row.label}</span>
+                    <span>{row.value}</span>
+                  </span>
+                ))}
+              </span>
+            ) : null}
+            {seed.value !== null && seed.value !== undefined ? (
+              <span className="mt-2 block text-sm text-paper">
+                <Coins copper={seed.value} />
+                {stack !== null && seed.count !== 1 ? (
+                  <span className="text-mute">
+                    {" "}
+                    (<Coins copper={stack} />)
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+            {shown.regions.length > 0 ? (
+              <span className="mt-2 block text-sm text-fog">
+                Found in {shown.regions.join(", ")}
+              </span>
+            ) : null}
+            {shown.method === "craft" ? (
+              <span className="mt-2 block text-sm text-brass">Craft</span>
+            ) : null}
+            {shown.method === "purchase" && shown.price != null ? (
+              <span className="mt-2 block text-sm text-brass">
+                <Coins copper={shown.price} />
+              </span>
+            ) : null}
+          </span>,
+          document.body,
+        )}
     </span>
   );
 }
 
 function plainDescription(description: string) {
-  return description.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  return description
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }

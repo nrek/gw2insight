@@ -10,7 +10,10 @@ export function HallBoard({ focus }: { focus: HallFocus }) {
             {focus.shortWins.map((row) => (
               <article key={row.id} className="rounded-xl border border-line px-4 py-4">
                 <h3 className="font-display text-2xl">{row.title}</h3>
-                <p className="mt-1 text-sm text-mute">{row.detail}{row.remaining != null ? ` ${row.remaining} left.` : ""}</p>
+                <p className="mt-1 text-sm text-mute">
+                  {row.detail}
+                  {row.remaining != null ? ` ${row.remaining} left.` : ""}
+                </p>
               </article>
             ))}
           </div>

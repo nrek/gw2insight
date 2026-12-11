@@ -19,7 +19,10 @@ export function SyncBar({
       aria-valuenow={running ? Math.round(width) : undefined}
       aria-label={running ? "Syncing account data" : undefined}
     >
-      <div className="h-full" style={{ width: `${width}%`, backgroundColor: "var(--color-brass)" }} />
+      <div
+        className="h-full"
+        style={{ width: `${width}%`, backgroundColor: "var(--color-brass)" }}
+      />
     </div>
   );
 }

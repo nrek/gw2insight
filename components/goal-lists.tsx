@@ -46,17 +46,26 @@ export function ShortageBody({
           {list.toRating !== null ? ` to ${list.toRating}` : ""}
         </p>
       ) : (
-        <p className="text-mute">This goal does not have a material list yet. Armorsmith is the route that has one.</p>
+        <p className="text-mute">
+          This goal does not have a material list yet. Armorsmith is the route that has one.
+        </p>
       )}
       {list.done ? <p className="text-brass">A character is already at this rating.</p> : null}
       {list.supported && !list.done && list.inventory === "missing" ? (
-        <p className="text-mute">Sync this profile to subtract materials you already have. Until then this is the whole remaining route.</p>
+        <p className="text-mute">
+          Sync this profile to subtract materials you already have. Until then this is the whole
+          remaining route.
+        </p>
       ) : null}
       {list.supported && !list.done && list.inventory === "partial" ? (
-        <p className="text-mute">Part of storage has not synced, so an item kept there can still appear.</p>
+        <p className="text-mute">
+          Part of storage has not synced, so an item kept there can still appear.
+        </p>
       ) : null}
       {list.supported && !list.done && list.rows.length === 0 ? (
-        <p className="text-paper">Nothing left to gather. You already have the materials this route still uses.</p>
+        <p className="text-paper">
+          Nothing left to gather. You already have the materials this route still uses.
+        </p>
       ) : null}
       {list.rows.length > 0 ? (
         <ul className="divide-y divide-line border-y border-line">
@@ -67,7 +76,13 @@ export function ShortageBody({
                 value={values.get(row.itemId) ?? null}
                 description={descriptions.get(row.itemId) ?? null}
                 count={row.short}
-                detail={row.have === null ? `need ${row.need}` : row.have > 0 ? `have ${row.have} · short ${row.short}` : `short ${row.short}`}
+                detail={
+                  row.have === null
+                    ? `need ${row.need}`
+                    : row.have > 0
+                      ? `have ${row.have} · short ${row.short}`
+                      : `short ${row.short}`
+                }
               />
             </li>
           ))}
@@ -107,7 +122,9 @@ export function RecipeBody({
           {list.toRating !== null ? ` to ${list.toRating}` : ""}
         </p>
       ) : (
-        <p className="text-mute">This goal does not have a recipe checklist yet. Armorsmith is the route that has one.</p>
+        <p className="text-mute">
+          This goal does not have a recipe checklist yet. Armorsmith is the route that has one.
+        </p>
       )}
       {list.done ? <p className="text-brass">A character is already at this rating.</p> : null}
       {list.supported && !list.done && list.rows.length === 0 ? (
@@ -160,12 +177,21 @@ function ItemLine({
     >
       <span className="flex items-center gap-3">
         {row.icon ? (
-          <img src={row.icon} alt="" width={36} height={36} style={rarityFrame(row.rarity)} className="h-9 w-9 shrink-0 rounded-sm" />
+          <img
+            src={row.icon}
+            alt=""
+            width={36}
+            height={36}
+            style={rarityFrame(row.rarity)}
+            className="h-9 w-9 shrink-0 rounded-sm"
+          />
         ) : (
           <span className="h-9 w-9 shrink-0 rounded-sm bg-canopy" />
         )}
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] text-paper" style={rarityText(row.rarity)}>{row.name}</span>
+          <span className="block text-[15px] text-paper" style={rarityText(row.rarity)}>
+            {row.name}
+          </span>
           <span className="block text-sm text-mute">
             {detail}
             {value !== null ? (

@@ -10,7 +10,13 @@ async function readError(response: Response) {
   return body?.error ?? "Could not save the API key.";
 }
 
-export function SettingsPanel({ profile, initialNow }: { profile: ProfilePublic; initialNow: number }) {
+export function SettingsPanel({
+  profile,
+  initialNow,
+}: {
+  profile: ProfilePublic;
+  initialNow: number;
+}) {
   const router = useRouter();
   const [apiKey, setApiKey] = useState("");
   const [showKey, setShowKey] = useState(false);
@@ -81,12 +87,20 @@ export function SettingsPanel({ profile, initialNow }: { profile: ProfilePublic;
           {profile.hasApiKey
             ? `Key ending ${profile.keyLast4}${profile.tokenName ? ` · ${profile.tokenName}` : ""}`
             : `${profile.name} has no API key yet.`}
-          {profile.keyCheckedAt ? <> · checked <TimeAgo timestamp={profile.keyCheckedAt} initialNow={initialNow} /></> : null}
+          {profile.keyCheckedAt ? (
+            <>
+              {" "}
+              · checked <TimeAgo timestamp={profile.keyCheckedAt} initialNow={initialNow} />
+            </>
+          ) : null}
         </p>
         {profile.permissions.length > 0 ? (
           <ul className="mt-3 flex flex-wrap gap-2">
             {profile.permissions.map((permission) => (
-              <li key={permission} className="rounded-full border border-line px-2 py-0.5 text-xs text-paper">
+              <li
+                key={permission}
+                className="rounded-full border border-line px-2 py-0.5 text-xs text-paper"
+              >
                 {permission}
               </li>
             ))}
@@ -104,7 +118,11 @@ export function SettingsPanel({ profile, initialNow }: { profile: ProfilePublic;
           />
         </label>
         <label className="mt-3 flex items-center gap-2 text-sm text-mute">
-          <input type="checkbox" checked={showKey} onChange={(event) => setShowKey(event.target.checked)} />
+          <input
+            type="checkbox"
+            checked={showKey}
+            onChange={(event) => setShowKey(event.target.checked)}
+          />
           Show key
         </label>
         <div className="mt-4 flex flex-wrap gap-2">

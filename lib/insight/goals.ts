@@ -53,17 +53,23 @@ export function saveInsightGoal(
        pinned = excluded.pinned,
        updated_at = excluded.updated_at
      WHERE insight_goals.profile_id = excluded.profile_id`,
-  ).run(id, profileId, input.kind, input.title, JSON.stringify(input.payload), input.pinned ? 1 : 0, now, now);
+  ).run(
+    id,
+    profileId,
+    input.kind,
+    input.title,
+    JSON.stringify(input.payload),
+    input.pinned ? 1 : 0,
+    now,
+    now,
+  );
   return id;
 }
 
 export function setInsightPinned(db: DatabaseSync, profileId: string, id: string, pinned: boolean) {
-  db.prepare("UPDATE insight_goals SET pinned = ?, updated_at = ? WHERE id = ? AND profile_id = ?").run(
-    pinned ? 1 : 0,
-    new Date().toISOString(),
-    id,
-    profileId,
-  );
+  db.prepare(
+    "UPDATE insight_goals SET pinned = ?, updated_at = ? WHERE id = ? AND profile_id = ?",
+  ).run(pinned ? 1 : 0, new Date().toISOString(), id, profileId);
 }
 
 function parsePayload(raw: string): unknown {

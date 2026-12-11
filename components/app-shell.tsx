@@ -108,7 +108,13 @@ function MobileIcon({ icon }: { icon: (typeof MOBILE)[number]["icon"] }) {
 }
 
 function NavIcon({ icon }: { icon: (typeof NAV)[number]["icon"] }) {
-  const common = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, className: "h-4 w-4 shrink-0" };
+  const common = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.7,
+    className: "h-4 w-4 shrink-0",
+  };
   if (icon === "explore") {
     return (
       <svg {...common}>
@@ -198,13 +204,13 @@ function ExploreChildren({ pathname }: { pathname: string }) {
       {EXPLORE_CHILDREN.map((item) => {
         const current = pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
-            <Link
-              key={item.href}
-              href={item.href}
-              prefetch={false}
-              className={`rounded-md px-3 py-1.5 text-sm ${current ? "bg-canopy text-selection" : "text-fog hover:bg-canopy hover:text-paper"}`}
-              aria-current={current ? "page" : undefined}
-            >
+          <Link
+            key={item.href}
+            href={item.href}
+            prefetch={false}
+            className={`rounded-md px-3 py-1.5 text-sm ${current ? "bg-canopy text-selection" : "text-fog hover:bg-canopy hover:text-paper"}`}
+            aria-current={current ? "page" : undefined}
+          >
             {item.label}
           </Link>
         );
@@ -255,7 +261,11 @@ export function AppShell({
       try {
         const response = await fetch("/api/sync");
         if (!response.ok || !syncing || cancelled) return;
-        const body = (await response.json()) as { done?: number; total?: number; shellReady?: boolean };
+        const body = (await response.json()) as {
+          done?: number;
+          total?: number;
+          shellReady?: boolean;
+        };
         if (!syncing || cancelled) return;
         setSync({
           running: true,
@@ -359,9 +369,13 @@ export function AppShell({
             if (item.href === "/explore") {
               return (
                 <div key={item.href}>
-                  <div className={`flex items-center rounded-md border-l-2 ${
-                    current ? "border-selection bg-canopy text-selection" : "border-transparent text-fog"
-                  }`}>
+                  <div
+                    className={`flex items-center rounded-md border-l-2 ${
+                      current
+                        ? "border-selection bg-canopy text-selection"
+                        : "border-transparent text-fog"
+                    }`}
+                  >
                     <Link
                       href="/explore"
                       prefetch={false}
@@ -411,44 +425,53 @@ export function AppShell({
           <div className="scene-scrim" />
         </div>
         <div className="relative flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between px-4 md:hidden">
-          <Link href="/" prefetch={false} className="flex w-[42%] min-w-0 shrink-0 items-center">
-            <BrandLogo className="h-auto max-h-14 w-full object-contain object-left" />
-          </Link>
-          <div className="flex min-w-0 items-center gap-2 [&>button]:shrink-0">
-            <CharacterPicker roster={roster} characterName={characterName} />
-            {profileButton}
+          <header className="flex h-16 items-center justify-between px-4 md:hidden">
+            <Link href="/" prefetch={false} className="flex w-[42%] min-w-0 shrink-0 items-center">
+              <BrandLogo className="h-auto max-h-14 w-full object-contain object-left" />
+            </Link>
+            <div className="flex min-w-0 items-center gap-2 [&>button]:shrink-0">
+              <CharacterPicker roster={roster} characterName={characterName} />
+              {profileButton}
+            </div>
+          </header>
+          <div className="relative z-0 md:hidden">
+            <div className="flex items-center justify-between px-4 py-2 text-sm">
+              <Link href="/explore" prefetch={false} className="text-paper">
+                Explore
+              </Link>
+              <button
+                type="button"
+                className="px-2 py-1"
+                aria-expanded={exploreOpen}
+                aria-label={exploreToggleLabel(exploreOpen)}
+                onClick={() => setExploreOpen((open) => !open)}
+              >
+                <Chevron open={exploreOpen} />
+              </button>
+            </div>
+            {exploreOpen ? (
+              <nav className="flex gap-2 overflow-x-auto px-4 pb-2 text-sm">
+                {EXPLORE_CHILDREN.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    prefetch={false}
+                    className="shrink-0 rounded-full border border-line px-3 py-1"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </nav>
+            ) : null}
           </div>
-        </header>
-        <div className="relative z-0 md:hidden">
-          <div className="flex items-center justify-between px-4 py-2 text-sm">
-            <Link href="/explore" prefetch={false} className="text-paper">Explore</Link>
-            <button
-              type="button"
-              className="px-2 py-1"
-              aria-expanded={exploreOpen}
-              aria-label={exploreToggleLabel(exploreOpen)}
-              onClick={() => setExploreOpen((open) => !open)}
-            >
-              <Chevron open={exploreOpen} />
-            </button>
-          </div>
-          {exploreOpen ? (
-            <nav className="flex gap-2 overflow-x-auto px-4 pb-2 text-sm">
-              {EXPLORE_CHILDREN.map((item) => (
-                <Link key={item.href} href={item.href} prefetch={false} className="shrink-0 rounded-full border border-line px-3 py-1">{item.label}</Link>
-              ))}
-            </nav>
-          ) : null}
-        </div>
-        <header className="hidden flex-wrap items-center justify-between gap-3 px-4 py-4 md:flex md:px-8 md:py-5">
-          <h1 className="font-display text-4xl leading-tight">{pageTitle(pathname)}</h1>
-          <div className="flex flex-wrap items-center gap-2">
-            <CharacterPicker roster={roster} characterName={characterName} />
-            {profileButton}
-          </div>
-        </header>
-        <main className="flex-1 px-4 pb-24 md:px-8 md:pb-10">{children}</main>
+          <header className="hidden flex-wrap items-center justify-between gap-3 px-4 py-4 md:flex md:px-8 md:py-5">
+            <h1 className="font-display text-4xl leading-tight">{pageTitle(pathname)}</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <CharacterPicker roster={roster} characterName={characterName} />
+              {profileButton}
+            </div>
+          </header>
+          <main className="flex-1 px-4 pb-24 md:px-8 md:pb-10">{children}</main>
         </div>
       </div>
 

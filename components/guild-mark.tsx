@@ -7,11 +7,19 @@ export function GuildBadge({ mark, reason }: { mark: GuildMark | null; reason: s
       <span className="relative inline-block h-9 w-9 shrink-0" aria-hidden>
         {mark.backgroundUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={mark.backgroundUrl} alt="" className="absolute inset-0 h-9 w-9 object-contain" />
+          <img
+            src={mark.backgroundUrl}
+            alt=""
+            className="absolute inset-0 h-9 w-9 object-contain"
+          />
         ) : null}
         {mark.foregroundUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={mark.foregroundUrl} alt="" className="absolute inset-0 h-9 w-9 object-contain" />
+          <img
+            src={mark.foregroundUrl}
+            alt=""
+            className="absolute inset-0 h-9 w-9 object-contain"
+          />
         ) : null}
       </span>
       <span>

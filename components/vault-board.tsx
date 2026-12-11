@@ -23,9 +23,23 @@ export function VaultBoard({
   return (
     <section className="rounded-xl border border-line bg-panel px-4 py-4">
       <h2 className="font-display text-3xl text-paper">Wizard&apos;s Vault</h2>
-      {!hasApiKey ? <p className="mt-3 text-sm text-mute">Add an ArenaNet key to load these.</p> : null}
-      <VaultGroup title="Daily" period="daily" lane={daily} hasApiKey={hasApiKey} initialNow={initialNow} />
-      <VaultGroup title="Weekly" period="weekly" lane={weekly} hasApiKey={hasApiKey} initialNow={initialNow} />
+      {!hasApiKey ? (
+        <p className="mt-3 text-sm text-mute">Add an ArenaNet key to load these.</p>
+      ) : null}
+      <VaultGroup
+        title="Daily"
+        period="daily"
+        lane={daily}
+        hasApiKey={hasApiKey}
+        initialNow={initialNow}
+      />
+      <VaultGroup
+        title="Weekly"
+        period="weekly"
+        lane={weekly}
+        hasApiKey={hasApiKey}
+        initialNow={initialNow}
+      />
     </section>
   );
 }
@@ -65,9 +79,14 @@ function VaultGroup({
               aria-valuetext={`${completed} of ${target} objectives, ${percent}%`}
               className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-line"
             >
-              <div className="h-full rounded-full bg-[var(--color-brass)]" style={{ width: `${percent}%` }} />
+              <div
+                className="h-full rounded-full bg-[var(--color-brass)]"
+                style={{ width: `${percent}%` }}
+              />
             </div>
-            <span aria-hidden className="text-xs text-fog tabular-nums">{completed}/{target} · {percent}%</span>
+            <span aria-hidden className="text-xs text-fog tabular-nums">
+              {completed}/{target} · {percent}%
+            </span>
           </div>
         ) : (
           <span className="text-xs text-mute">Progress unavailable</span>
@@ -75,14 +94,22 @@ function VaultGroup({
       </div>
       {done ? (
         <div className="mt-2 flex items-center gap-3">
-          <img src={ASTRAL_ACCLAIM_ICON} alt="" width={40} height={40} className="h-10 w-10 shrink-0" />
+          <img
+            src={ASTRAL_ACCLAIM_ICON}
+            alt=""
+            width={40}
+            height={40}
+            className="h-10 w-10 shrink-0"
+          />
           <div>
             <p className="text-[15px] text-paper">Completed!</p>
             <VaultCountdown period={period} initialNow={initialNow} />
           </div>
         </div>
       ) : lane.status === "ready" || lane.status === "expired" ? (
-        <div className="mt-1"><VaultCountdown period={period} initialNow={initialNow} /></div>
+        <div className="mt-1">
+          <VaultCountdown period={period} initialNow={initialNow} />
+        </div>
       ) : null}
       {lane.error ? <p className="mt-2 text-sm text-bad">{lane.error}</p> : null}
       {hasApiKey && lane.status === "missing" && !lane.error ? (
@@ -90,7 +117,8 @@ function VaultGroup({
       ) : null}
       {lane.status === "expired" ? (
         <p className="mt-2 text-sm text-paper">
-          {title === "Daily" ? "The previous dailies expired." : "The previous weeklies expired."} The new set loads on the next sync.
+          {title === "Daily" ? "The previous dailies expired." : "The previous weeklies expired."}{" "}
+          The new set loads on the next sync.
         </p>
       ) : null}
       {lane.status === "ready" && !done && lane.objectives.length === 0 ? (
@@ -116,7 +144,9 @@ function ObjectiveList({ objectives }: { objectives: VaultObjective[] }) {
         <li key={objective.id} className="py-2">
           <p className="text-[15px] text-paper">{objective.title}</p>
           <p className="text-sm text-mute">
-            {objective.ready ? "Ready to claim" : `${objective.progressCurrent} of ${objective.progressComplete}`}
+            {objective.ready
+              ? "Ready to claim"
+              : `${objective.progressCurrent} of ${objective.progressComplete}`}
             {objective.track ? ` · ${objective.track}` : ""}
             {objective.acclaim > 0 ? ` · ${objective.acclaim} acclaim` : ""}
           </p>

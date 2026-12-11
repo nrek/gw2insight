@@ -14,7 +14,10 @@ export default async function CharactersPage() {
   const snapshot = freshness ? snapshotMap(freshness.rows).get("characters") : undefined;
   const sheets = snapshot?.payload ? characterSheets(snapshot.payload) : [];
   const profile = active ? getProfile(db, active.id) : null;
-  const specs = await loadSpecializations(db, sheets.flatMap((sheet) => sheet.specializationIds));
+  const specs = await loadSpecializations(
+    db,
+    sheets.flatMap((sheet) => sheet.specializationIds),
+  );
   const now = new Date();
   const guilds = new Map<string, Awaited<ReturnType<typeof loadGuildMark>>>();
   for (const sheet of sheets) {
@@ -24,14 +27,18 @@ export default async function CharactersPage() {
 
   return (
     <section className="mx-auto max-w-6xl">
-      <p className="text-xs tracking-[0.18em] text-brass uppercase">{active?.name ?? "No profile"}</p>
+      <p className="text-xs tracking-[0.18em] text-brass uppercase">
+        {active?.name ?? "No profile"}
+      </p>
       <h1 className="mt-2 font-display text-4xl text-paper md:hidden">Characters</h1>
       {!active ? <p className="mt-4 text-lg text-mute">Create a profile in Settings.</p> : null}
       {active && !active.hasApiKey ? (
         <p className="mt-4 text-lg text-mute">Add an ArenaNet key in Settings before syncing.</p>
       ) : null}
       {active?.hasApiKey && !snapshot?.payload ? (
-        <p className="mt-4 text-lg text-mute">{snapshot?.error ?? "Characters are still syncing."}</p>
+        <p className="mt-4 text-lg text-mute">
+          {snapshot?.error ?? "Characters are still syncing."}
+        </p>
       ) : null}
       {snapshot?.payload && snapshot.error ? (
         <p className="mt-4 text-bad">Showing the last successful sync. {snapshot.error}</p>

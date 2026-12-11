@@ -20,18 +20,20 @@ export type ItemCard = {
 export async function loadItemCard(db: DatabaseSync, id: number): Promise<ItemCard | null> {
   const stored = loadCatalog(db, [id]).get(id);
   const named = namedItem(id);
-  const known = stored ?? (named
-    ? {
-        id,
-        name: named.name,
-        icon: named.icon,
-        rarity: named.rarity,
-        description: null,
-        itemType: null,
-        vendorValue: null,
-        flags: [] as string[],
-      }
-    : null);
+  const known =
+    stored ??
+    (named
+      ? {
+          id,
+          name: named.name,
+          icon: named.icon,
+          rarity: named.rarity,
+          description: null,
+          itemType: null,
+          vendorValue: null,
+          flags: [] as string[],
+        }
+      : null);
   if (!known) return null;
   const [places, detailed, prices] = await Promise.all([
     cachedPlaces(db, id, known.name),
@@ -48,7 +50,8 @@ export async function loadItemCard(db: DatabaseSync, id: number): Promise<ItemCa
     itemType: detailed.itemType ?? null,
     regions: places?.regions ?? [],
     method: cardMethod(id, known.name, places?.gathered ?? null),
-    price: quote.sell && quote.sell > 0 ? quote.sell : quote.buy && quote.buy > 0 ? quote.buy : null,
+    price:
+      quote.sell && quote.sell > 0 ? quote.sell : quote.buy && quote.buy > 0 ? quote.buy : null,
   };
 }
 
@@ -62,7 +65,10 @@ export async function inventoryValues(
   );
   const values = new Map<number, number | null>();
   for (const item of items) {
-    values.set(item.id, unitWorth(prices.get(item.id) ?? emptyPrice(), item.vendorValue, item.flags));
+    values.set(
+      item.id,
+      unitWorth(prices.get(item.id) ?? emptyPrice(), item.vendorValue, item.flags),
+    );
   }
   return values;
 }
@@ -81,7 +87,10 @@ export async function goalValues(db: DatabaseSync, ids: number[]) {
   const values = new Map<number, number | null>();
   for (const id of unique) {
     const item = catalog.get(id);
-    values.set(id, unitCost(prices.get(id) ?? emptyPrice(), item?.vendorValue ?? null, item?.flags ?? []));
+    values.set(
+      id,
+      unitCost(prices.get(id) ?? emptyPrice(), item?.vendorValue ?? null, item?.flags ?? []),
+    );
   }
   return values;
 }
@@ -97,10 +106,14 @@ function emptyPrice(): PriceRow {
   return { buy: null, sell: null };
 }
 
-async function cachedPlaces(db: DatabaseSync, id: number, name: string): Promise<PlaceRecord | null> {
-  const row = db.prepare("SELECT regions, gathered, checked_at FROM item_places WHERE id = ?").get(id) as
-    | { regions: string; gathered: number; checked_at: string }
-    | undefined;
+async function cachedPlaces(
+  db: DatabaseSync,
+  id: number,
+  name: string,
+): Promise<PlaceRecord | null> {
+  const row = db
+    .prepare("SELECT regions, gathered, checked_at FROM item_places WHERE id = ?")
+    .get(id) as { regions: string; gathered: number; checked_at: string } | undefined;
   const cached = readPlaceCache(row);
   if (cached) return cached;
   const fresh = await placesFromWiki(name, wikiGet);
@@ -138,8 +151,11 @@ async function itemDetail(db: DatabaseSync, known: CatalogItem): Promise<Catalog
       rarity: typeof row.rarity === "string" ? row.rarity : known.rarity,
       description: typeof row.description === "string" ? row.description : null,
       itemType: typeof row.type === "string" ? row.type : "",
-      vendorValue: typeof row.vendor_value === "number" ? row.vendor_value : known.vendorValue ?? 0,
-      flags: Array.isArray(row.flags) ? row.flags.filter((flag): flag is string => typeof flag === "string") : known.flags ?? [],
+      vendorValue:
+        typeof row.vendor_value === "number" ? row.vendor_value : (known.vendorValue ?? 0),
+      flags: Array.isArray(row.flags)
+        ? row.flags.filter((flag): flag is string => typeof flag === "string")
+        : (known.flags ?? []),
     };
     saveCatalogItems(db, [item]);
     return item;

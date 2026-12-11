@@ -118,7 +118,8 @@ export function armorsmithNeeds(input: {
 
 export function ownedForProfile(db: DatabaseSync, profileId: string) {
   const snapshots = snapshotMap(profileFreshness(db, profileId).rows);
-  const payload = (resource: "characters" | "bank" | "materials" | "shared") => snapshots.get(resource)?.payload ?? null;
+  const payload = (resource: "characters" | "bank" | "materials" | "shared") =>
+    snapshots.get(resource)?.payload ?? null;
   return ownedMaterials({
     characters: payload("characters"),
     bank: payload("bank"),
@@ -188,7 +189,10 @@ export function armorsmithStepInsights(input: {
   fromRating: number | null;
   toRating: number | null;
   owned: Map<number, number> | null;
-  places: Map<number, { bags: number | null; bank: number | null; materials: number | null; shared: number | null }> | null;
+  places: Map<
+    number,
+    { bags: number | null; bank: number | null; materials: number | null; shared: number | null }
+  > | null;
 }): { supported: boolean; owned: InsightLine[]; buy: InsightLine[]; craft: InsightLine[] } {
   const checklist = armorsmithChecklist(input);
   const needs = armorsmithNeeds({ ...input, inventory: input.owned ? "known" : "missing" });
@@ -202,7 +206,10 @@ export function armorsmithStepInsights(input: {
     const recipe = recipes.get(row.recipeId);
     if (!recipe) continue;
     for (const ingredient of recipe.ingredients) {
-      consumed.set(ingredient.itemId, (consumed.get(ingredient.itemId) ?? 0) + ingredient.count * row.crafts);
+      consumed.set(
+        ingredient.itemId,
+        (consumed.get(ingredient.itemId) ?? 0) + ingredient.count * row.crafts,
+      );
     }
   }
 
@@ -220,7 +227,9 @@ export function armorsmithStepInsights(input: {
       rarity: item?.rarity ?? null,
       method: itemMethod(itemId, name),
       count: Math.min(have, need),
-      note: [placeNote(place), `use ${Math.min(have, need)} of ${need}`].filter(Boolean).join(" · "),
+      note: [placeNote(place), `use ${Math.min(have, need)} of ${need}`]
+        .filter(Boolean)
+        .join(" · "),
       copper: null,
     });
   }
@@ -233,7 +242,12 @@ export function armorsmithStepInsights(input: {
     rarity: row.rarity,
     method: row.method,
     count: row.short,
-    note: row.have === null ? `need ${row.need}` : row.have > 0 ? `have ${row.have} · short ${row.short}` : `short ${row.short}`,
+    note:
+      row.have === null
+        ? `need ${row.need}`
+        : row.have > 0
+          ? `have ${row.have} · short ${row.short}`
+          : `short ${row.short}`,
     copper: null,
   }));
 
@@ -251,7 +265,14 @@ export function armorsmithStepInsights(input: {
   return { supported: true, owned, buy, craft };
 }
 
-function placeNote(place: { bags: number | null; bank: number | null; materials: number | null; shared: number | null } | null) {
+function placeNote(
+  place: {
+    bags: number | null;
+    bank: number | null;
+    materials: number | null;
+    shared: number | null;
+  } | null,
+) {
   if (!place) return "";
   const parts = [
     place.bags ? `Bags ${place.bags}` : "",
@@ -285,7 +306,8 @@ export function armorsmithChecklist(input: {
     rows: [] as CraftRow[],
   };
   if (!supported || input.toRating === null) return base;
-  if (input.fromRating !== null && input.fromRating >= input.toRating) return { ...base, done: true };
+  if (input.fromRating !== null && input.fromRating >= input.toRating)
+    return { ...base, done: true };
   const recipes = new Map(Object.values(catalog.recipes).map((recipe) => [recipe.id, recipe]));
   const rows = walk(fromRating, input.toRating).steps.map((step) => {
     const item = catalog.items[String(step.itemId)];
@@ -321,11 +343,18 @@ function leafDemand(fromRating: number, toRating: number, owned: Map<number, num
   for (const step of planned.steps) {
     const recipe = recipes.get(step.recipeId);
     if (!recipe) continue;
-    produce.set(recipe.outputItemId, (produce.get(recipe.outputItemId) ?? 0) + recipe.outputCount * step.crafts);
+    produce.set(
+      recipe.outputItemId,
+      (produce.get(recipe.outputItemId) ?? 0) + recipe.outputCount * step.crafts,
+    );
     for (const ingredient of recipe.ingredients) {
-      consume.set(ingredient.itemId, (consume.get(ingredient.itemId) ?? 0) + ingredient.count * step.crafts);
+      consume.set(
+        ingredient.itemId,
+        (consume.get(ingredient.itemId) ?? 0) + ingredient.count * step.crafts,
+      );
     }
-    if (step.itemId === INTRICATE_INSIGNIA) consume.set(catalog.recipeSheetId, (consume.get(catalog.recipeSheetId) ?? 0) + 1);
+    if (step.itemId === INTRICATE_INSIGNIA)
+      consume.set(catalog.recipeSheetId, (consume.get(catalog.recipeSheetId) ?? 0) + 1);
   }
 
   const need = new Map<number, number>();
@@ -399,7 +428,10 @@ function walk(fromRating: number, toRating: number) {
         const have = carried.get(ingredient.itemId) ?? 0;
         carried.set(ingredient.itemId, Math.max(0, have - ingredient.count * passed));
       }
-      carried.set(recipe.outputItemId, (carried.get(recipe.outputItemId) ?? 0) + recipe.outputCount * passed);
+      carried.set(
+        recipe.outputItemId,
+        (carried.get(recipe.outputItemId) ?? 0) + recipe.outputCount * passed,
+      );
     }
     if (kept > 0) steps.push({ ...step, crafts: kept });
     if (rating >= toRating) break;

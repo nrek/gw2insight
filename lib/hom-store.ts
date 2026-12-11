@@ -2,7 +2,14 @@ import type { DatabaseSync } from "node:sqlite";
 import { parseAchievementProgress } from "@/lib/collections";
 import { readCharacterContext } from "@/lib/character-context";
 import type { Gw2Result } from "@/lib/gw2";
-import { buildHallFocus, hallCategories, parseArmory, parseMiniCount, type HallCategory, type HallFocus } from "@/lib/hom";
+import {
+  buildHallFocus,
+  hallCategories,
+  parseArmory,
+  parseMiniCount,
+  type HallCategory,
+  type HallFocus,
+} from "@/lib/hom";
 import { readSnapshots } from "@/lib/snapshots";
 
 export async function refreshHallCatalog(
@@ -14,7 +21,8 @@ export async function refreshHallCatalog(
   const listed = await fetchGw2(apiKey, "/v2/achievements/categories");
   if (!listed.ok || !Array.isArray(listed.data)) return;
   const idList = JSON.stringify(listed.data);
-  const row = db.prepare("SELECT id_list FROM hom_catalog WHERE id = 1").get() as { id_list: string | null } | undefined;
+  const row = db.prepare("SELECT id_list FROM hom_catalog WHERE id = 1").get() as
+    { id_list: string | null } | undefined;
   if (row?.id_list === idList) return;
   const result = await fetchGw2(apiKey, "/v2/achievements/categories?ids=all");
   if (!result.ok) return;
@@ -26,7 +34,11 @@ export async function refreshHallCatalog(
   await cacheHallNames(db, categories, apiKey, fetchGw2);
 }
 
-export function saveHallFocus(db: DatabaseSync, profileId: string, now = new Date().toISOString()): HallFocus {
+export function saveHallFocus(
+  db: DatabaseSync,
+  profileId: string,
+  now = new Date().toISOString(),
+): HallFocus {
   const focus = computeHallFocus(db, profileId);
   const characterName = focus.characterName ?? "";
   db.prepare(
@@ -42,7 +54,8 @@ export function computeHallFocus(db: DatabaseSync, profileId: string): HallFocus
   const achievements = snapshots.get("achievements");
   const armory = snapshots.get("legendaryarmory");
   const minis = snapshots.get("minis");
-  const catalog = db.prepare("SELECT categories FROM hom_catalog WHERE id = 1").get() as { categories: string } | undefined;
+  const catalog = db.prepare("SELECT categories FROM hom_catalog WHERE id = 1").get() as
+    { categories: string } | undefined;
   const categories = catalog ? hallCategories(JSON.parse(catalog.categories) as unknown) : [];
   const ids = [...new Set(categories.flatMap((category) => category.achievements))];
   const names = achievementNames(db, ids);
@@ -52,7 +65,10 @@ export function computeHallFocus(db: DatabaseSync, profileId: string): HallFocus
     characterName: context.characterName,
     level: context.level,
     categories: categories as HallCategory[],
-    progress: achievements?.payload != null && !achievements.error ? parseAchievementProgress(achievements.payload) : null,
+    progress:
+      achievements?.payload != null && !achievements.error
+        ? parseAchievementProgress(achievements.payload)
+        : null,
     armory: armoryRows,
     itemTypes: itemTypes(db, ownedIds),
     miniCount: minis?.payload != null && !minis.error ? parseMiniCount(minis.payload) : null,
@@ -69,7 +85,11 @@ async function cacheHallNames(
   const ids = [...new Set(categories.flatMap((category) => category.achievements))];
   if (ids.length === 0) return;
   const known = new Set(
-    (db.prepare(`SELECT id FROM achievement_defs WHERE id IN (${ids.map(() => "?").join(",")})`).all(...ids) as { id: number }[]).map((row) => row.id),
+    (
+      db
+        .prepare(`SELECT id FROM achievement_defs WHERE id IN (${ids.map(() => "?").join(",")})`)
+        .all(...ids) as { id: number }[]
+    ).map((row) => row.id),
   );
   const missing = ids.filter((id) => !known.has(id));
   if (missing.length === 0) return;
@@ -90,7 +110,9 @@ async function cacheHallNames(
 function achievementNames(db: DatabaseSync, ids: number[]) {
   const names = new Map<number, string>();
   if (ids.length === 0) return names;
-  const rows = db.prepare(`SELECT id, name FROM achievement_defs WHERE id IN (${ids.map(() => "?").join(",")})`).all(...ids) as { id: number; name: string }[];
+  const rows = db
+    .prepare(`SELECT id, name FROM achievement_defs WHERE id IN (${ids.map(() => "?").join(",")})`)
+    .all(...ids) as { id: number; name: string }[];
   for (const row of rows) names.set(row.id, row.name);
   return names;
 }
@@ -98,7 +120,11 @@ function achievementNames(db: DatabaseSync, ids: number[]) {
 function itemTypes(db: DatabaseSync, ids: number[]) {
   const types = new Map<number, string>();
   if (ids.length === 0) return types;
-  const rows = db.prepare(`SELECT id, item_type FROM catalog_items WHERE id IN (${ids.map(() => "?").join(",")})`).all(...ids) as { id: number; item_type: string | null }[];
+  const rows = db
+    .prepare(
+      `SELECT id, item_type FROM catalog_items WHERE id IN (${ids.map(() => "?").join(",")})`,
+    )
+    .all(...ids) as { id: number; item_type: string | null }[];
   for (const row of rows) {
     if (row.item_type) types.set(row.id, row.item_type);
   }

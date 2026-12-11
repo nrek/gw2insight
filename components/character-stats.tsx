@@ -35,7 +35,11 @@ export function CharacterStats({
         level,
         profession,
         weaponSet,
-        pieces: replaceAccessory(pieces, "Accessory1", { name: spare.name, attributes: spare.attributes, defense: 0 }),
+        pieces: replaceAccessory(pieces, "Accessory1", {
+          name: spare.name,
+          attributes: spare.attributes,
+          defense: 0,
+        }),
       })
     : null;
   const deltas = swapped ? compareStats(sheet, swapped) : [];
@@ -59,13 +63,18 @@ export function CharacterStats({
         </div>
       </div>
       <div className="mt-3 space-y-1">
-        {sheet.rows.flat().flatMap((stat) => (stat ? [stat] : [])).map((stat) => (
-          <StatCell key={stat.id} stat={stat} />
-        ))}
+        {sheet.rows
+          .flat()
+          .flatMap((stat) => (stat ? [stat] : []))
+          .map((stat) => (
+            <StatCell key={stat.id} stat={stat} />
+          ))}
       </div>
       {spare && deltas.length > 0 ? (
         <>
-          <h2 className="mt-6 text-xs tracking-[0.16em] text-brass uppercase">If this replaced the first earring</h2>
+          <h2 className="mt-6 text-xs tracking-[0.16em] text-brass uppercase">
+            If this replaced the first earring
+          </h2>
           <p className="mt-2 text-sm text-paper">{spare.name}</p>
           <ul className="mt-2 space-y-1 text-sm text-paper">
             {deltas.map((row) => (
@@ -75,14 +84,26 @@ export function CharacterStats({
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-mute">Same character sheet. This does not estimate damage.</p>
+          <p className="mt-2 text-xs text-mute">
+            Same character sheet. This does not estimate damage.
+          </p>
         </>
       ) : null}
     </div>
   );
 }
 
-function StatCell({ stat }: { stat: { label: string; icon: string; kind: "points" | "percent"; value: number | null; parts: { missing: string | null }[] } }) {
+function StatCell({
+  stat,
+}: {
+  stat: {
+    label: string;
+    icon: string;
+    kind: "points" | "percent";
+    value: number | null;
+    parts: { missing: string | null }[];
+  };
+}) {
   const missing = stat.parts.flatMap((part) => (part.missing ? [part.missing] : [])).join(", ");
   return (
     <div className="flex w-full items-center gap-2">

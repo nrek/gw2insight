@@ -131,10 +131,16 @@ export function characterStats(input: {
   const concentration = add(0, gear.value.Concentration ?? 0, gear.missing);
   const expertise = add(0, gear.value.Expertise ?? 0, gear.missing);
   const agony = add(0, gear.value.AgonyResistance ?? 0, gear.missing);
-  const healthBase = level === null || !input.profession ? null : baseHealth(input.profession, level);
-  const health = vitality.value === null || healthBase === null ? null : healthBase + vitality.value * 10;
-  const armor = toughness.value === null || defense.value === null ? null : toughness.value + defense.value;
-  const critChance = precision.value === null || level === null ? null : capPercent(5 + (precision.value - primaryBase(level)) / precisionPerPercent(level));
+  const healthBase =
+    level === null || !input.profession ? null : baseHealth(input.profession, level);
+  const health =
+    vitality.value === null || healthBase === null ? null : healthBase + vitality.value * 10;
+  const armor =
+    toughness.value === null || defense.value === null ? null : toughness.value + defense.value;
+  const critChance =
+    precision.value === null || level === null
+      ? null
+      : capPercent(5 + (precision.value - primaryBase(level)) / precisionPerPercent(level));
   const critDamage = ferocity.value === null ? null : 150 + ferocity.value / 15;
   const boon = concentration.value === null ? null : capPercent(concentration.value / 15);
   const conditionDuration = expertise.value === null ? null : capPercent(expertise.value / 15);
@@ -145,34 +151,88 @@ export function characterStats(input: {
   const put = (id: StatId, kind: "points" | "percent", value: number | null, parts: StatPart[]) => {
     stats.set(id, { id, label: LABELS[id], icon: STAT_ICONS[id], kind, value, parts });
   };
-  put("Power", "points", power.value, [part("Base", base, levelMissing), part("Gear", gear.missing ? null : gear.value.Power ?? 0, gearMissing)]);
-  put("Toughness", "points", toughness.value, [part("Base", base, levelMissing), part("Gear", gear.missing ? null : gear.value.Toughness ?? 0, gearMissing)]);
+  put("Power", "points", power.value, [
+    part("Base", base, levelMissing),
+    part("Gear", gear.missing ? null : (gear.value.Power ?? 0), gearMissing),
+  ]);
+  put("Toughness", "points", toughness.value, [
+    part("Base", base, levelMissing),
+    part("Gear", gear.missing ? null : (gear.value.Toughness ?? 0), gearMissing),
+  ]);
   put("Armor", "points", armor, [
     part("Toughness", toughness.value, toughness.value === null ? "Toughness" : null),
     part("Defense", defense.value, defense.names.length > 0 ? defense.names.join(", ") : null),
   ]);
-  put("Vitality", "points", vitality.value, [part("Base", base, levelMissing), part("Gear", gear.missing ? null : gear.value.Vitality ?? 0, gearMissing)]);
-  put("Health", "points", health, [
-    part("Base", healthBase, healthBase === null ? input.profession ? "Character level" : "Profession" : null),
-    part("Vitality", vitality.value === null ? null : vitality.value * 10, vitality.value === null ? "Vitality" : null),
+  put("Vitality", "points", vitality.value, [
+    part("Base", base, levelMissing),
+    part("Gear", gear.missing ? null : (gear.value.Vitality ?? 0), gearMissing),
   ]);
-  put("Precision", "points", precision.value, [part("Base", base, levelMissing), part("Gear", gear.missing ? null : gear.value.Precision ?? 0, gearMissing)]);
+  put("Health", "points", health, [
+    part(
+      "Base",
+      healthBase,
+      healthBase === null ? (input.profession ? "Character level" : "Profession") : null,
+    ),
+    part(
+      "Vitality",
+      vitality.value === null ? null : vitality.value * 10,
+      vitality.value === null ? "Vitality" : null,
+    ),
+  ]);
+  put("Precision", "points", precision.value, [
+    part("Base", base, levelMissing),
+    part("Gear", gear.missing ? null : (gear.value.Precision ?? 0), gearMissing),
+  ]);
   put("CriticalChance", "percent", critChance, [
     part("Base", level === null ? null : 5, levelMissing),
-    part("Precision", critChance === null || level === null ? null : (precision.value! - primaryBase(level)) / precisionPerPercent(level), precision.value === null ? "Precision" : null),
+    part(
+      "Precision",
+      critChance === null || level === null
+        ? null
+        : (precision.value! - primaryBase(level)) / precisionPerPercent(level),
+      precision.value === null ? "Precision" : null,
+    ),
   ]);
-  put("Ferocity", "points", ferocity.value, [part("Gear", gear.missing ? null : gear.value.Ferocity ?? 0, gearMissing)]);
+  put("Ferocity", "points", ferocity.value, [
+    part("Gear", gear.missing ? null : (gear.value.Ferocity ?? 0), gearMissing),
+  ]);
   put("CriticalDamage", "percent", critDamage, [
     part("Base", 150, null),
-    part("Ferocity", ferocity.value === null ? null : ferocity.value / 15, ferocity.value === null ? "Ferocity" : null),
+    part(
+      "Ferocity",
+      ferocity.value === null ? null : ferocity.value / 15,
+      ferocity.value === null ? "Ferocity" : null,
+    ),
   ]);
-  put("ConditionDamage", "points", condition.value, [part("Gear", gear.missing ? null : gear.value.ConditionDamage ?? 0, gearMissing)]);
-  put("Healing", "points", healing.value, [part("Gear", gear.missing ? null : gear.value.Healing ?? 0, gearMissing)]);
-  put("Concentration", "points", concentration.value, [part("Gear", gear.missing ? null : gear.value.Concentration ?? 0, gearMissing)]);
-  put("BoonDuration", "percent", boon, [part("Concentration", concentration.value === null ? null : concentration.value / 15, concentration.value === null ? "Concentration" : null)]);
-  put("Expertise", "points", expertise.value, [part("Gear", gear.missing ? null : gear.value.Expertise ?? 0, gearMissing)]);
-  put("ConditionDuration", "percent", conditionDuration, [part("Expertise", expertise.value === null ? null : expertise.value / 15, expertise.value === null ? "Expertise" : null)]);
-  put("AgonyResistance", "points", agony.value, [part("Gear", gear.missing ? null : gear.value.AgonyResistance ?? 0, gearMissing)]);
+  put("ConditionDamage", "points", condition.value, [
+    part("Gear", gear.missing ? null : (gear.value.ConditionDamage ?? 0), gearMissing),
+  ]);
+  put("Healing", "points", healing.value, [
+    part("Gear", gear.missing ? null : (gear.value.Healing ?? 0), gearMissing),
+  ]);
+  put("Concentration", "points", concentration.value, [
+    part("Gear", gear.missing ? null : (gear.value.Concentration ?? 0), gearMissing),
+  ]);
+  put("BoonDuration", "percent", boon, [
+    part(
+      "Concentration",
+      concentration.value === null ? null : concentration.value / 15,
+      concentration.value === null ? "Concentration" : null,
+    ),
+  ]);
+  put("Expertise", "points", expertise.value, [
+    part("Gear", gear.missing ? null : (gear.value.Expertise ?? 0), gearMissing),
+  ]);
+  put("ConditionDuration", "percent", conditionDuration, [
+    part(
+      "Expertise",
+      expertise.value === null ? null : expertise.value / 15,
+      expertise.value === null ? "Expertise" : null,
+    ),
+  ]);
+  put("AgonyResistance", "points", agony.value, [
+    part("Gear", gear.missing ? null : (gear.value.AgonyResistance ?? 0), gearMissing),
+  ]);
 
   return {
     weaponSet: input.weaponSet,
@@ -180,7 +240,11 @@ export function characterStats(input: {
   };
 }
 
-export function replaceAccessory(pieces: StatPiece[], slot: string, next: { name: string; attributes: Record<string, number>; defense: number | null }) {
+export function replaceAccessory(
+  pieces: StatPiece[],
+  slot: string,
+  next: { name: string; attributes: Record<string, number>; defense: number | null },
+) {
   const found = pieces.some((piece) => piece.slot === slot);
   const replacement: StatPiece = {
     slot,
@@ -195,18 +259,22 @@ export function replaceAccessory(pieces: StatPiece[], slot: string, next: { name
 }
 
 export function compareStats(before: CharacterStatSheet, after: CharacterStatSheet) {
-  const next = new Map(after.rows.flat().flatMap((stat) => (stat ? [[stat.id, stat] as const] : [])));
+  const next = new Map(
+    after.rows.flat().flatMap((stat) => (stat ? [[stat.id, stat] as const] : [])),
+  );
   return before.rows.flat().flatMap((stat) => {
     if (!stat || stat.value === null) return [];
     const proposed = next.get(stat.id);
     if (!proposed || proposed.value === null || proposed.value === stat.value) return [];
-    return [{
-      id: stat.id,
-      label: stat.label,
-      before: formatStat(stat.kind, stat.value),
-      after: formatStat(stat.kind, proposed.value),
-      delta: formatDelta(stat.kind, proposed.value - stat.value),
-    }];
+    return [
+      {
+        id: stat.id,
+        label: stat.label,
+        before: formatStat(stat.kind, stat.value),
+        after: formatStat(stat.kind, proposed.value),
+        delta: formatDelta(stat.kind, proposed.value - stat.value),
+      },
+    ];
   });
 }
 
@@ -233,7 +301,13 @@ export function primaryBase(level: number) {
 }
 
 export function baseHealth(profession: string, level: number) {
-  const gains = HEAVY.has(profession) ? [28, 70, 140, 210, 280] : MEDIUM.has(profession) ? [18, 45, 90, 135, 180] : LIGHT.has(profession) ? [5, 12.5, 25, 37.5, 50] : null;
+  const gains = HEAVY.has(profession)
+    ? [28, 70, 140, 210, 280]
+    : MEDIUM.has(profession)
+      ? [18, 45, 90, 135, 180]
+      : LIGHT.has(profession)
+        ? [5, 12.5, 25, 37.5, 50]
+        : null;
   if (!gains) return null;
   let total = 0;
   for (let current = 1; current <= level; current += 1) total += gains[healthBand(current)];
@@ -242,7 +316,12 @@ export function baseHealth(profession: string, level: number) {
 
 function slotsFor(set: WeaponSet) {
   const armor = set === "aquatic" ? ["HelmAquatic", ...LAND_ARMOR.slice(1)] : LAND_ARMOR;
-  const weapons = set === "land-b" ? ["WeaponB1", "WeaponB2"] : set === "aquatic" ? ["WeaponAquaticA", "WeaponAquaticB"] : ["WeaponA1", "WeaponA2"];
+  const weapons =
+    set === "land-b"
+      ? ["WeaponB1", "WeaponB2"]
+      : set === "aquatic"
+        ? ["WeaponAquaticA", "WeaponAquaticB"]
+        : ["WeaponA1", "WeaponA2"];
   return new Set([...armor, ...weapons, ...ACCESSORIES]);
 }
 
@@ -275,8 +354,10 @@ function sumDefense(pieces: StatPiece[], set: WeaponSet) {
     else value += piece.defense;
   }
   const offhandPiece = pieces.find((piece) => piece.slot === offhand);
-  if (offhandPiece && (offhandPiece.defense === null || offhandPiece.detailType === null)) names.push(offhandPiece.name);
-  else if (offhandPiece?.detailType === "Shield" && offhandPiece.defense !== null) value += offhandPiece.defense;
+  if (offhandPiece && (offhandPiece.defense === null || offhandPiece.detailType === null))
+    names.push(offhandPiece.name);
+  else if (offhandPiece?.detailType === "Shield" && offhandPiece.defense !== null)
+    value += offhandPiece.defense;
   return { value: names.length > 0 ? null : value, names };
 }
 
@@ -346,6 +427,13 @@ function healthBand(level: number) {
 }
 
 function precisionPerPercent(level: number) {
-  const steps = level <= 20 ? 1.1 + (level - 1) * 0.1 : level <= 40 ? 3.2 + (level - 21) * 0.2 : level <= 60 ? 7.3 + (level - 41) * 0.3 : 13.4 + (level - 61) * 0.4;
+  const steps =
+    level <= 20
+      ? 1.1 + (level - 1) * 0.1
+      : level <= 40
+        ? 3.2 + (level - 21) * 0.2
+        : level <= 60
+          ? 7.3 + (level - 41) * 0.3
+          : 13.4 + (level - 61) * 0.4;
   return Math.round(steps * 10) / 10;
 }

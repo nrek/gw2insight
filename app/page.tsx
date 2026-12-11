@@ -35,92 +35,152 @@ export default async function HomePage() {
       doneCount: goal.steps.filter((step) => step.done).length,
       stepCount: goal.steps.length,
     }));
-  const showFocusBatch = focus && craftFocus && Boolean(focus.characterName) && !craft.some((goal) => {
-    const request = readCraftPin(goal)?.request;
-    return request?.intent === "level" && request.actor === focus.characterName && request.discipline === focus.discipline && request.target === focus.targetRating;
-  });
+  const showFocusBatch =
+    focus &&
+    craftFocus &&
+    Boolean(focus.characterName) &&
+    !craft.some((goal) => {
+      const request = readCraftPin(goal)?.request;
+      return (
+        request?.intent === "level" &&
+        request.actor === focus.characterName &&
+        request.discipline === focus.discipline &&
+        request.target === focus.targetRating
+      );
+    });
   const hasCrafting = craft.length > 0 || showFocusBatch;
   const crafting = (
     <div className="grid gap-3">
-      {craft.slice(0, 4).map((goal) => <PinnedCraftCard key={goal.id} db={db} goal={goal} />)}
+      {craft.slice(0, 4).map((goal) => (
+        <PinnedCraftCard key={goal.id} db={db} goal={goal} />
+      ))}
       {showFocusBatch ? <SavedCraftCard db={db} goal={focus} /> : null}
-      {craft.length > 4 ? <Link href="/lists" className="text-sm text-brass underline">All pinned craft goals</Link> : null}
+      {craft.length > 4 ? (
+        <Link href="/lists" className="text-sm text-brass underline">
+          All pinned craft goals
+        </Link>
+      ) : null}
     </div>
   );
 
   return (
     <>
-    <div className="md:hidden">
-      {vault ? <div className="mx-auto mb-4 max-w-lg"><VaultBoard daily={vault.daily} weekly={vault.weekly} hasApiKey={Boolean(active?.hasApiKey)} initialNow={initialNow} /></div> : null}
-      {crafting}
-      <TodayScreen goal={checklist} tracked={tracked} craftFocus={craftFocus} />
-    </div>
-    <div className="hidden grid-cols-2 items-start gap-4 pt-[100px] md:grid">
-      <div className="flex flex-col gap-4">
-        <section className="rounded-xl border border-line bg-panel p-5">
-          <h2 className="text-lg font-semibold text-paper">Item search</h2>
-          <form action="/workshop" className="mt-4 grid gap-2 text-sm text-mute">
-            <input type="hidden" name="view" value="bags" />
-            <label>
-              <span className="sr-only">Item search</span>
-              <input
-                name="q"
-                placeholder="Search items..."
-                className="w-full rounded-md border border-line bg-ink px-3 py-2 text-base text-paper outline-none focus:border-brass"
-              />
-            </label>
-            Search this profile&apos;s bags, bank, materials, and shared inventory.
-          </form>
-        </section>
-        {hasCrafting ? crafting : null}
-        {otherPins.length > 0 ? (
-          <ul aria-label="Pinned goals" className="grid gap-2 rounded-xl border border-line bg-panel p-5 text-sm">
-            {otherPins.slice(0, 4).map((goal) => {
-              const payload = goal.payload as { href?: string; summary?: string } | null;
-              return (
-                <li key={goal.id}>
-                  <Link href={payload?.href || "/"} className="text-brass underline">{goal.title}</Link>
-                  {payload?.summary ? <p className="text-mute">{payload.summary}</p> : null}
-                </li>
-              );
-            })}
-          </ul>
-        ) : !hasCrafting ? (
-          <p className="text-sm text-mute">
-            Pin a step from <Link href="/disciplines" className="text-brass underline">Disciplines</Link>,{" "}
-            <Link href="/mastery" className="text-brass underline">Mastery</Link>,{" "}
-            <Link href="/forge" className="text-brass underline">Forge</Link>, or{" "}
-            <Link href="/events" className="text-brass underline">Events</Link>.
-          </p>
-        ) : null}
-        {checklist ? (
-          craftFocus ? <details className="rounded-xl border border-line bg-panel p-4">
-            <summary className="cursor-pointer text-sm text-brass">Saved checklist and history</summary>
-            <div className="mt-2"><HitListCard goal={checklist} showGroups /></div>
-          </details> : <HitListCard goal={checklist} showGroups />
-        ) : (
-          <section className="rounded-xl border border-line bg-panel p-5">
-            <h2 className="text-lg font-semibold text-paper">To-do</h2>
-            <p className="mt-3 text-mute">No current focus. Pick one from Explore.</p>
-            <Link href="/explore" className="mt-3 inline-block text-brass underline underline-offset-4">
-              Open Explore
-            </Link>
-          </section>
-        )}
-        <TrackedGoals goals={tracked} />
-      </div>
-      <div className="flex flex-col gap-4">
-        <HitListBuilder />
+      <div className="md:hidden">
         {vault ? (
-          <VaultBoard daily={vault.daily} weekly={vault.weekly} hasApiKey={Boolean(active?.hasApiKey)} initialNow={initialNow} />
-        ) : (
-          <section className="rounded-xl border border-line bg-panel px-4 py-4">
-            <h2 className="font-display text-3xl text-paper">Wizard&apos;s Vault</h2>
-            <p className="mt-3 text-sm text-mute">Choose a profile to load dailies and weeklies.</p>
-          </section>
-        )}
+          <div className="mx-auto mb-4 max-w-lg">
+            <VaultBoard
+              daily={vault.daily}
+              weekly={vault.weekly}
+              hasApiKey={Boolean(active?.hasApiKey)}
+              initialNow={initialNow}
+            />
+          </div>
+        ) : null}
+        {crafting}
+        <TodayScreen goal={checklist} tracked={tracked} craftFocus={craftFocus} />
       </div>
-    </div>
+      <div className="hidden grid-cols-2 items-start gap-4 pt-[100px] md:grid">
+        <div className="flex flex-col gap-4">
+          <section className="rounded-xl border border-line bg-panel p-5">
+            <h2 className="text-lg font-semibold text-paper">Item search</h2>
+            <form action="/workshop" className="mt-4 grid gap-2 text-sm text-mute">
+              <input type="hidden" name="view" value="bags" />
+              <label>
+                <span className="sr-only">Item search</span>
+                <input
+                  name="q"
+                  placeholder="Search items..."
+                  className="w-full rounded-md border border-line bg-ink px-3 py-2 text-base text-paper outline-none focus:border-brass"
+                />
+              </label>
+              Search this profile&apos;s bags, bank, materials, and shared inventory.
+            </form>
+          </section>
+          {hasCrafting ? crafting : null}
+          {otherPins.length > 0 ? (
+            <ul
+              aria-label="Pinned goals"
+              className="grid gap-2 rounded-xl border border-line bg-panel p-5 text-sm"
+            >
+              {otherPins.slice(0, 4).map((goal) => {
+                const payload = goal.payload as { href?: string; summary?: string } | null;
+                return (
+                  <li key={goal.id}>
+                    <Link href={payload?.href || "/"} className="text-brass underline">
+                      {goal.title}
+                    </Link>
+                    {payload?.summary ? <p className="text-mute">{payload.summary}</p> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : !hasCrafting ? (
+            <p className="text-sm text-mute">
+              Pin a step from{" "}
+              <Link href="/disciplines" className="text-brass underline">
+                Disciplines
+              </Link>
+              ,{" "}
+              <Link href="/mastery" className="text-brass underline">
+                Mastery
+              </Link>
+              ,{" "}
+              <Link href="/forge" className="text-brass underline">
+                Forge
+              </Link>
+              , or{" "}
+              <Link href="/events" className="text-brass underline">
+                Events
+              </Link>
+              .
+            </p>
+          ) : null}
+          {checklist ? (
+            craftFocus ? (
+              <details className="rounded-xl border border-line bg-panel p-4">
+                <summary className="cursor-pointer text-sm text-brass">
+                  Saved checklist and history
+                </summary>
+                <div className="mt-2">
+                  <HitListCard goal={checklist} showGroups />
+                </div>
+              </details>
+            ) : (
+              <HitListCard goal={checklist} showGroups />
+            )
+          ) : (
+            <section className="rounded-xl border border-line bg-panel p-5">
+              <h2 className="text-lg font-semibold text-paper">To-do</h2>
+              <p className="mt-3 text-mute">No current focus. Pick one from Explore.</p>
+              <Link
+                href="/explore"
+                className="mt-3 inline-block text-brass underline underline-offset-4"
+              >
+                Open Explore
+              </Link>
+            </section>
+          )}
+          <TrackedGoals goals={tracked} />
+        </div>
+        <div className="flex flex-col gap-4">
+          <HitListBuilder />
+          {vault ? (
+            <VaultBoard
+              daily={vault.daily}
+              weekly={vault.weekly}
+              hasApiKey={Boolean(active?.hasApiKey)}
+              initialNow={initialNow}
+            />
+          ) : (
+            <section className="rounded-xl border border-line bg-panel px-4 py-4">
+              <h2 className="font-display text-3xl text-paper">Wizard&apos;s Vault</h2>
+              <p className="mt-3 text-sm text-mute">
+                Choose a profile to load dailies and weeklies.
+              </p>
+            </section>
+          )}
+        </div>
+      </div>
     </>
   );
 }

@@ -7,31 +7,46 @@ import { buildWorkshopCards, eligibleCounts, reservePinned, sortWorkshop } from 
 
 test("Workshop points Forge gifts and crafted outputs to their item wiki pages", () => {
   const cards = buildWorkshopCards({
-    refinements: [refinement({
-      recipeId: 1,
-      outputName: "Darksteel Ingot",
-      canMake: 1,
-      ingredients: [{ id: 2, name: "Lump of Primordium", need: 1, owned: 1, short: 0 }],
-    })],
+    refinements: [
+      refinement({
+        recipeId: 1,
+        outputName: "Darksteel Ingot",
+        canMake: 1,
+        ingredients: [{ id: 2, name: "Lump of Primordium", need: 1, owned: 1, short: 0 }],
+      }),
+    ],
     forge: matchForge(FORGE_CATALOG, new Map()),
     places: new Map(),
     coverageComplete: false,
   });
-  const destinations = new Map(cards.map((card) => [card.title, card.wikiTitle && wikiPageUrl(card.wikiTitle)]));
-  assert.equal(destinations.get("Gift of Fortune"), "https://wiki.guildwars2.com/wiki/Gift_of_Fortune");
+  const destinations = new Map(
+    cards.map((card) => [card.title, card.wikiTitle && wikiPageUrl(card.wikiTitle)]),
+  );
+  assert.equal(
+    destinations.get("Gift of Fortune"),
+    "https://wiki.guildwars2.com/wiki/Gift_of_Fortune",
+  );
   assert.equal(destinations.get("Gift of Magic"), "https://wiki.guildwars2.com/wiki/Gift_of_Magic");
-  assert.equal(destinations.get("Darksteel Ingot"), "https://wiki.guildwars2.com/wiki/Darksteel_Ingot");
-  assert.equal(cards.find((card) => card.title === "Darksteel Ingot")?.note, "A storage source is missing from this snapshot.");
+  assert.equal(
+    destinations.get("Darksteel Ingot"),
+    "https://wiki.guildwars2.com/wiki/Darksteel_Ingot",
+  );
+  assert.equal(
+    cards.find((card) => card.title === "Darksteel Ingot")?.note,
+    "A storage source is missing from this snapshot.",
+  );
 });
 
 test("Workshop does not link an unnamed crafting output to a made-up wiki page", () => {
   const cards = buildWorkshopCards({
-    refinements: [refinement({
-      recipeId: 1,
-      outputName: "Item 101",
-      canMake: 0,
-      ingredients: [{ id: 2, name: "Ore", need: 2, owned: 1, short: 1 }],
-    })],
+    refinements: [
+      refinement({
+        recipeId: 1,
+        outputName: "Item 101",
+        canMake: 0,
+        ingredients: [{ id: 2, name: "Ore", need: 2, owned: 1, short: 1 }],
+      }),
+    ],
     forge: [],
     places: new Map(),
     coverageComplete: true,
@@ -91,7 +106,16 @@ test("the same display name on two item ids does not share stock", () => {
 test("a random forge result never becomes a guaranteed plan", () => {
   const cards = buildWorkshopCards({
     refinements: [],
-    forge: [forgeMatch({ id: "roll", name: "Mystery", random: true, outputName: null, outputItemId: null, state: "ready" })],
+    forge: [
+      forgeMatch({
+        id: "roll",
+        name: "Mystery",
+        random: true,
+        outputName: null,
+        outputItemId: null,
+        state: "ready",
+      }),
+    ],
     places: new Map(),
     coverageComplete: true,
   });

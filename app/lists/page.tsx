@@ -41,28 +41,52 @@ export default async function HitListPage({
     }
   }
   const goals = active ? listGoals(db, active.id) : [];
-  const pinned = active ? listInsightGoals(db, active.id).filter((goal) => goal.pinned && readCraftPin(goal)) : [];
-  const focusCraft = goals.find((goal) => goal.isActive && goal.discipline && goal.targetRating) ?? goals.find((goal) => goal.discipline && goal.targetRating);
-  const showFocus = focusCraft && !pinned.some((goal) => {
-    const request = readCraftPin(goal)?.request;
-    return request?.intent === "level" && request.actor === focusCraft.characterName && request.discipline === focusCraft.discipline && request.target === focusCraft.targetRating;
-  });
+  const pinned = active
+    ? listInsightGoals(db, active.id).filter((goal) => goal.pinned && readCraftPin(goal))
+    : [];
+  const focusCraft =
+    goals.find((goal) => goal.isActive && goal.discipline && goal.targetRating) ??
+    goals.find((goal) => goal.discipline && goal.targetRating);
+  const showFocus =
+    focusCraft &&
+    !pinned.some((goal) => {
+      const request = readCraftPin(goal)?.request;
+      return (
+        request?.intent === "level" &&
+        request.actor === focusCraft.characterName &&
+        request.discipline === focusCraft.discipline &&
+        request.target === focusCraft.targetRating
+      );
+    });
   const suggestions = active ? hitListSuggestions(db, active.id, goals) : [];
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 pt-2">
-      <p className="text-xs tracking-[0.18em] text-brass uppercase">{active?.name ?? "No profile"}</p>
+      <p className="text-xs tracking-[0.18em] text-brass uppercase">
+        {active?.name ?? "No profile"}
+      </p>
       <h1 className="font-display text-4xl md:hidden">Hit List</h1>
       {active ? (
         <>
           <HitListBuilder heading="Add a goal" />
-          <HitListSuggestions suggestions={suggestions} savedGoalIds={goals.map((goal) => goal.id)} />
+          <HitListSuggestions
+            suggestions={suggestions}
+            savedGoalIds={goals.map((goal) => goal.id)}
+          />
         </>
       ) : null}
-      {pinned.map((goal) => <PinnedCraftCard key={goal.id} db={db} goal={goal} />)}
+      {pinned.map((goal) => (
+        <PinnedCraftCard key={goal.id} db={db} goal={goal} />
+      ))}
       {showFocus ? <SavedCraftCard db={db} goal={focusCraft} /> : null}
       {goals.length === 0 ? (
-        pinned.length === 0 ? <p className="text-mute">{active ? "No saved goals yet. Add one above." : "Choose a profile to start a Hit List."}</p> : null
+        pinned.length === 0 ? (
+          <p className="text-mute">
+            {active
+              ? "No saved goals yet. Add one above."
+              : "Choose a profile to start a Hit List."}
+          </p>
+        ) : null
       ) : (
         <GoalList
           goals={goals.map((goal) => ({

@@ -80,10 +80,22 @@ test("collection facts stay the same when the character changes, and Today keeps
     permissions: ["characters", "progression", "inventories"],
     collections,
   };
-  const smith = exploreRecommendations({ ...shared, characterName: "Smith", armorsmith: { value: 40, reason: null } });
-  const adept = exploreRecommendations({ ...shared, characterName: "Adept", armorsmith: { value: 390, reason: null } });
-  const left = [...smith.inProgress, ...smith.worthStarting].find((item) => item.facetId === "collection-7");
-  const right = [...adept.inProgress, ...adept.worthStarting].find((item) => item.facetId === "collection-7");
+  const smith = exploreRecommendations({
+    ...shared,
+    characterName: "Smith",
+    armorsmith: { value: 40, reason: null },
+  });
+  const adept = exploreRecommendations({
+    ...shared,
+    characterName: "Adept",
+    armorsmith: { value: 390, reason: null },
+  });
+  const left = [...smith.inProgress, ...smith.worthStarting].find(
+    (item) => item.facetId === "collection-7",
+  );
+  const right = [...adept.inProgress, ...adept.worthStarting].find(
+    (item) => item.facetId === "collection-7",
+  );
   assert.equal(left?.why, right?.why);
   assert.equal(left?.next, right?.next);
   assert.notEqual(
@@ -97,13 +109,24 @@ test("collection facts stay the same when the character changes, and Today keeps
     `INSERT INTO account_snapshots (profile_id, resource, payload, checked_at, succeeded_at, error)
      VALUES (?, 'achievements', ?, '2026-12-06T00:00:00.000Z', '2026-12-06T00:00:00.000Z', NULL)`,
   ).run(profile.id, JSON.stringify([{ id: 7, done: false, bits: [0, 2] }]));
-  db.prepare("INSERT INTO achievement_defs (id, name, bits) VALUES (?, ?, ?)").run(7, definition.name, JSON.stringify(definition.bits));
-  db.prepare("INSERT INTO catalog_items (id, name, icon, rarity, fetched_at) VALUES (?, ?, NULL, NULL, '2026-12-06T00:00:00.000Z')").run(51, "Mystic Coin");
+  db.prepare("INSERT INTO achievement_defs (id, name, bits) VALUES (?, ?, ?)").run(
+    7,
+    definition.name,
+    JSON.stringify(definition.bits),
+  );
+  db.prepare(
+    "INSERT INTO catalog_items (id, name, icon, rarity, fetched_at) VALUES (?, ?, NULL, NULL, '2026-12-06T00:00:00.000Z')",
+  ).run(51, "Mystic Coin");
   const board = evaluateExploreForProfile(db, profile.id);
-  const card = [...board.inProgress, ...board.worthStarting, ...board.browse].find((item) => item.facetId === "collection-7");
+  const card = [...board.inProgress, ...board.worthStarting, ...board.browse].find(
+    (item) => item.facetId === "collection-7",
+  );
   assert.equal(card?.next, "Mystic Coin");
   const saved = createGoalFromFacet(db, profile.id, "collection-7", { focus: false });
-  assert.deepEqual(saved.steps.map((step) => step.title), card?.steps.map((step) => step.title));
+  assert.deepEqual(
+    saved.steps.map((step) => step.title),
+    card?.steps.map((step) => step.title),
+  );
   const again = createGoalFromFacet(db, profile.id, "collection-7", { focus: false });
   assert.equal(again.id, saved.id);
   db.close();

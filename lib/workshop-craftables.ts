@@ -52,16 +52,18 @@ export type DiscoveriesView = {
 };
 
 const LIMIT = 48;
-const normalize = (text: string) => text.normalize("NFKD").replace(/\p{M}/gu, "").trim().toLowerCase();
+const normalize = (text: string) =>
+  text.normalize("NFKD").replace(/\p{M}/gu, "").trim().toLowerCase();
 
 export function activeStations(crafting: unknown): Station[] {
   if (!Array.isArray(crafting)) return [];
   const stations: Station[] = [];
   for (const raw of crafting) {
-    const row = raw && typeof raw === "object" ? raw as Record<string, unknown> : null;
+    const row = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
     const discipline = CRAFTING_DISCIPLINES.find((name) => name === row?.discipline);
     if (!discipline || row?.active !== true) continue;
-    if (typeof row.rating !== "number" || !Number.isSafeInteger(row.rating) || row.rating < 0) continue;
+    if (typeof row.rating !== "number" || !Number.isSafeInteger(row.rating) || row.rating < 0)
+      continue;
     stations.push({ discipline, rating: row.rating });
   }
   return stations.sort((a, b) => a.discipline.localeCompare(b.discipline));
@@ -82,19 +84,28 @@ export function ratingBands(stationRating: number): number[] {
 }
 
 export function catalogCoverage(db: DatabaseSync): CraftablesView["coverage"] {
-  const state = db.prepare("SELECT imported_at, failed FROM discipline_goal_catalog_state WHERE id = 1")
+  const state = db
+    .prepare("SELECT imported_at, failed FROM discipline_goal_catalog_state WHERE id = 1")
     .get() as { imported_at: number | null; failed: number } | undefined;
   return state?.imported_at != null ? "ready" : state?.failed ? "unavailable" : "loading";
 }
 
 /** Indexed plus curated recipes reachable at this station's rating, deduplicated by recipe id. */
 function stationRecipes(db: DatabaseSync, station: Station): CatalogRecipe[] {
-  const indexed = (db.prepare("SELECT payload FROM discipline_goal_recipes WHERE discipline = ? AND min_rating <= ?")
-    .all(station.discipline, station.rating) as { payload: string }[])
-    .map(({ payload }) => JSON.parse(payload) as CatalogRecipe);
-  const curated = INSIGHT_RECIPES.filter((recipe) => recipe.discipline === station.discipline && recipe.minRating <= station.rating);
+  const indexed = (
+    db
+      .prepare(
+        "SELECT payload FROM discipline_goal_recipes WHERE discipline = ? AND min_rating <= ?",
+      )
+      .all(station.discipline, station.rating) as { payload: string }[]
+  ).map(({ payload }) => JSON.parse(payload) as CatalogRecipe);
+  const curated = INSIGHT_RECIPES.filter(
+    (recipe) => recipe.discipline === station.discipline && recipe.minRating <= station.rating,
+  );
   const seen = new Set<number>();
-  return [...indexed, ...curated].filter((recipe) => !seen.has(recipe.id) && (seen.add(recipe.id), true));
+  return [...indexed, ...curated].filter(
+    (recipe) => !seen.has(recipe.id) && (seen.add(recipe.id), true),
+  );
 }
 
 /**
@@ -102,32 +113,43 @@ function stationRecipes(db: DatabaseSync, station: Station): CatalogRecipe[] {
  * above the required rating, unlock evidence that does not contradict it, and
  * every ingredient covered by eligible stock. Refinements stay on Raw Materials.
  */
-export function listCraftables(db: DatabaseSync, input: {
-  stations: Station[];
-  counts: Map<number, number>;
-  known: Set<number>;
-  unlockCoverage: boolean;
-  query?: string;
-  limit?: number;
-  /** Rating band: keep recipes with minRatingMin <= minRating < minRatingMaxExclusive. */
-  minRatingMin?: number;
-  minRatingMaxExclusive?: number;
-}): CraftablesView {
+export function listCraftables(
+  db: DatabaseSync,
+  input: {
+    stations: Station[];
+    counts: Map<number, number>;
+    known: Set<number>;
+    unlockCoverage: boolean;
+    query?: string;
+    limit?: number;
+    /** Rating band: keep recipes with minRatingMin <= minRating < minRatingMaxExclusive. */
+    minRatingMin?: number;
+    minRatingMaxExclusive?: number;
+  },
+): CraftablesView {
   const limit = input.limit ?? LIMIT;
   const bandMin = input.minRatingMin ?? 0;
   const bandMax = input.minRatingMaxExclusive ?? Number.POSITIVE_INFINITY;
-  const terms = normalize(input.query ?? "").split(/\s+/).filter(Boolean).slice(0, 8);
+  const terms = normalize(input.query ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 8);
   const coverage = catalogCoverage(db);
   const seen = new Map<number, CraftableRow>();
   for (const station of input.stations) {
     for (const recipe of stationRecipes(db, station)) {
-      if (seen.has(recipe.id) || recipe.type === "Refinement" || recipe.ingredients.length === 0) continue;
+      if (seen.has(recipe.id) || recipe.type === "Refinement" || recipe.ingredients.length === 0)
+        continue;
       if (recipe.minRating < bandMin || recipe.minRating >= bandMax) continue;
       if (terms.length && !terms.every((term) => normalize(recipe.name).includes(term))) continue;
       const unlockConfirmed = recipe.unlock === "automatic" || input.known.has(recipe.id);
       if (!unlockConfirmed && input.unlockCoverage) continue;
       const crafts = recipe.ingredients.reduce(
-        (least, ingredient) => Math.min(least, Math.floor((input.counts.get(ingredient.itemId) ?? 0) / ingredient.count)),
+        (least, ingredient) =>
+          Math.min(
+            least,
+            Math.floor((input.counts.get(ingredient.itemId) ?? 0) / ingredient.count),
+          ),
         Number.POSITIVE_INFINITY,
       );
       if (!Number.isFinite(crafts) || crafts < 1) continue;
@@ -150,9 +172,18 @@ export function listCraftables(db: DatabaseSync, input: {
       });
     }
   }
-  const rows = [...seen.values()].sort((a, b) =>
-    b.minRating - a.minRating || normalize(a.name).localeCompare(normalize(b.name)) || a.recipeId - b.recipeId);
-  return { rows: rows.slice(0, limit), truncated: rows.length > limit, coverage, stations: input.stations };
+  const rows = [...seen.values()].sort(
+    (a, b) =>
+      b.minRating - a.minRating ||
+      normalize(a.name).localeCompare(normalize(b.name)) ||
+      a.recipeId - b.recipeId,
+  );
+  return {
+    rows: rows.slice(0, limit),
+    truncated: rows.length > limit,
+    coverage,
+    stations: input.stations,
+  };
 }
 
 /**
@@ -161,23 +192,29 @@ export function listCraftables(db: DatabaseSync, input: {
  * already covers at least one full piece and at most two pieces are missing.
  * Search also matches ingredient names, so a material leads to its discoveries.
  */
-export function listDiscoveries(db: DatabaseSync, input: {
-  /** Station whose discovery panel is being browsed. */
-  station: Station | null;
-  /** Every active station; missing pieces may be craftable at a sibling station. */
-  stations: Station[];
-  counts: Map<number, number>;
-  known: Set<number>;
-  query?: string;
-  limit?: number;
-  /** Rating band: keep recipes with minRatingMin <= minRating < minRatingMaxExclusive. */
-  minRatingMin?: number;
-  minRatingMaxExclusive?: number;
-}): DiscoveriesView {
+export function listDiscoveries(
+  db: DatabaseSync,
+  input: {
+    /** Station whose discovery panel is being browsed. */
+    station: Station | null;
+    /** Every active station; missing pieces may be craftable at a sibling station. */
+    stations: Station[];
+    counts: Map<number, number>;
+    known: Set<number>;
+    query?: string;
+    limit?: number;
+    /** Rating band: keep recipes with minRatingMin <= minRating < minRatingMaxExclusive. */
+    minRatingMin?: number;
+    minRatingMaxExclusive?: number;
+  },
+): DiscoveriesView {
   const limit = input.limit ?? LIMIT;
   const bandMin = input.minRatingMin ?? 0;
   const bandMax = input.minRatingMaxExclusive ?? Number.POSITIVE_INFINITY;
-  const terms = normalize(input.query ?? "").split(/\s+/).filter(Boolean).slice(0, 8);
+  const terms = normalize(input.query ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 8);
   const coverage = catalogCoverage(db);
   const producers = new Map<number, { discipline: string; minRating: number }>();
   for (const station of input.stations) {
@@ -185,7 +222,10 @@ export function listDiscoveries(db: DatabaseSync, input: {
       if (recipe.unlock !== "automatic" && !input.known.has(recipe.id)) continue;
       const held = producers.get(recipe.outputItemId);
       if (!held || recipe.minRating < held.minRating) {
-        producers.set(recipe.outputItemId, { discipline: station.discipline, minRating: recipe.minRating });
+        producers.set(recipe.outputItemId, {
+          discipline: station.discipline,
+          minRating: recipe.minRating,
+        });
       }
     }
   }
@@ -195,15 +235,32 @@ export function listDiscoveries(db: DatabaseSync, input: {
     if (recipe.unlock !== "discoverable" && recipe.unlock !== "unknown") continue;
     if (input.known.has(recipe.id)) continue;
     if (recipe.minRating < bandMin || recipe.minRating >= bandMax) continue;
-    if (terms.length && !terms.every((term) => normalize(recipe.name).includes(term)
-      || recipe.ingredients.some((ingredient) => normalize(ingredient.name).includes(term)))) continue;
+    if (
+      terms.length &&
+      !terms.every(
+        (term) =>
+          normalize(recipe.name).includes(term) ||
+          recipe.ingredients.some((ingredient) => normalize(ingredient.name).includes(term)),
+      )
+    )
+      continue;
     const owned: DiscoveryPiece[] = [];
     const missing: DiscoveryMissing[] = [];
     for (const ingredient of recipe.ingredients) {
       const have = input.counts.get(ingredient.itemId) ?? 0;
-      const piece = { itemId: ingredient.itemId, name: ingredient.name, need: ingredient.count, have };
+      const piece = {
+        itemId: ingredient.itemId,
+        name: ingredient.name,
+        need: ingredient.count,
+        have,
+      };
       if (have >= ingredient.count) owned.push(piece);
-      else missing.push({ ...piece, short: ingredient.count - have, producer: producers.get(ingredient.itemId) ?? null });
+      else
+        missing.push({
+          ...piece,
+          short: ingredient.count - have,
+          producer: producers.get(ingredient.itemId) ?? null,
+        });
     }
     if (owned.length < 1 || missing.length > 2) continue;
     rows.push({
@@ -219,7 +276,17 @@ export function listDiscoveries(db: DatabaseSync, input: {
       missing,
     });
   }
-  rows.sort((a, b) => a.missing.length - b.missing.length || b.minRating - a.minRating
-    || normalize(a.name).localeCompare(normalize(b.name)) || a.recipeId - b.recipeId);
-  return { rows: rows.slice(0, limit), truncated: rows.length > limit, coverage, stations: input.stations };
+  rows.sort(
+    (a, b) =>
+      a.missing.length - b.missing.length ||
+      b.minRating - a.minRating ||
+      normalize(a.name).localeCompare(normalize(b.name)) ||
+      a.recipeId - b.recipeId,
+  );
+  return {
+    rows: rows.slice(0, limit),
+    truncated: rows.length > limit,
+    coverage,
+    stations: input.stations,
+  };
 }

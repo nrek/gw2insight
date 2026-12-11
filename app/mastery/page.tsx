@@ -7,7 +7,11 @@ import { getDb } from "@/lib/db";
 import { EVENT_CATALOG } from "@/lib/insight/events";
 import { scoreMastery, type AccountAchievement } from "@/lib/insight/mastery";
 import {
-  listMasteryRegions, masteryCatalogDue, masteryOpportunities, masteryRegionLabel, refreshMasteryCatalog,
+  listMasteryRegions,
+  masteryCatalogDue,
+  masteryOpportunities,
+  masteryRegionLabel,
+  refreshMasteryCatalog,
 } from "@/lib/insight/mastery-catalog";
 import { getActiveProfile } from "@/lib/session";
 import { WikiLink } from "@/components/wiki-link";
@@ -21,15 +25,25 @@ export default async function MasteryPage({
   const query = await searchParams;
   const active = await getActiveProfile();
   const db = getDb();
-  if (masteryCatalogDue(db)) after(async () => {
-    try { await refreshMasteryCatalog(db); }
-    catch (error) { console.warn("Mastery achievement refresh failed:", error instanceof Error ? error.message : "Unavailable."); }
-  });
+  if (masteryCatalogDue(db))
+    after(async () => {
+      try {
+        await refreshMasteryCatalog(db);
+      } catch (error) {
+        console.warn(
+          "Mastery achievement refresh failed:",
+          error instanceof Error ? error.message : "Unavailable.",
+        );
+      }
+    });
   const regions = listMasteryRegions(db);
-  const region = typeof query.region === "string" && regions.includes(query.region) ? query.region : "Tyria";
+  const region =
+    typeof query.region === "string" && regions.includes(query.region) ? query.region : "Tyria";
   const freshness = active ? profileFreshness(db, active.id) : null;
   const achievementRow = freshness?.rows.find((row) => row.resource === "achievements");
-  const progressKnown = Boolean(achievementRow && !achievementRow.error && Array.isArray(achievementRow.payload));
+  const progressKnown = Boolean(
+    achievementRow && !achievementRow.error && Array.isArray(achievementRow.payload),
+  );
   const progress = progressKnown ? (achievementRow?.payload as AccountAchievement[]) : null;
   const rows = scoreMastery({
     catalog: masteryOpportunities(db, region),
@@ -57,7 +71,9 @@ export default async function MasteryPage({
         />
       </div>
       {!progressKnown ? (
-        <p className="mt-3 text-mute">Account progress is unavailable, so nothing is marked complete.</p>
+        <p className="mt-3 text-mute">
+          Account progress is unavailable, so nothing is marked complete.
+        </p>
       ) : null}
       <nav className="mt-4 flex flex-wrap gap-2 text-sm">
         <Filter href={filterHref(region)} label="All" />
@@ -70,21 +86,30 @@ export default async function MasteryPage({
       </nav>
       <ul className="mt-4 grid gap-3">
         {rows.map((row) => {
-          const boss = row.linkedBossId ? EVENT_CATALOG.find((entry) => entry.id === row.linkedBossId) : null;
+          const boss = row.linkedBossId
+            ? EVENT_CATALOG.find((entry) => entry.id === row.linkedBossId)
+            : null;
           return (
             <li key={row.achievementId} className="rounded-xl border border-line bg-panel p-4">
               <p className="text-xs tracking-wide text-brass uppercase">{row.status}</p>
               <h2 className="text-lg text-paper">{row.name}</h2>
               <p className="text-sm text-mute">
-                {row.points} {masteryRegionLabel(row.region)} mastery point{row.points === 1 ? "" : "s"}
+                {row.points} {masteryRegionLabel(row.region)} mastery point
+                {row.points === 1 ? "" : "s"}
                 {row.masteryPointId != null ? <> · id {row.masteryPointId}</> : null}
               </p>
-              {row.requirement ? <p className="mt-2 text-sm text-paper">{row.requirement}</p> : null}
-              {row.tierCount != null ? <p className="text-sm text-mute">Tier count from the API: {row.tierCount}.</p> : null}
+              {row.requirement ? (
+                <p className="mt-2 text-sm text-paper">{row.requirement}</p>
+              ) : null}
+              {row.tierCount != null ? (
+                <p className="text-sm text-mute">Tier count from the API: {row.tierCount}.</p>
+              ) : null}
               {row.map ? <p className="mt-2 text-sm text-mute">{row.map}</p> : null}
               {row.entrance ? <p className="mt-2 text-sm text-paper">{row.entrance}</p> : null}
               {row.access ? <p className="mt-2 text-sm text-mute">{row.access}</p> : null}
-              {row.waypointName ? <p className="mt-2 text-sm">Waypoint: {row.waypointName}</p> : null}
+              {row.waypointName ? (
+                <p className="mt-2 text-sm">Waypoint: {row.waypointName}</p>
+              ) : null}
               {row.chatLink ? (
                 <div className="mt-2">
                   <CopyButton value={row.chatLink} label="Copy waypoint" />
@@ -93,7 +118,9 @@ export default async function MasteryPage({
               {row.linkedBossId ? (
                 <p className="mt-2 text-sm text-paper">
                   <BossCountdown utcMinutes={boss?.utcMinutes ?? null} initialNow={initialNow} />{" "}
-                  <Link className="text-brass underline" href="/events">Open World Events</Link>
+                  <Link className="text-brass underline" href="/events">
+                    Open World Events
+                  </Link>
                 </p>
               ) : null}
               {row.solution ? <Reveal text={row.solution} /> : null}
@@ -102,14 +129,20 @@ export default async function MasteryPage({
               </p>
               {active ? (
                 <div className="mt-3">
-                  <PinButton kind="mastery" title={row.name} payload={{ summary: row.entrance || row.requirement, href: "/mastery" }} />
+                  <PinButton
+                    kind="mastery"
+                    title={row.name}
+                    payload={{ summary: row.entrance || row.requirement, href: "/mastery" }}
+                  />
                 </div>
               ) : null}
             </li>
           );
         })}
       </ul>
-      {rows.length === 0 ? <p className="mt-4 text-mute">No opportunities match these filters.</p> : null}
+      {rows.length === 0 ? (
+        <p className="mt-4 text-mute">No opportunities match these filters.</p>
+      ) : null}
     </section>
   );
 }
@@ -129,6 +162,16 @@ function Filter({ href, label }: { href: string; label: string }) {
   );
 }
 
-function isActivity(value: string | undefined): value is "puzzle" | "story" | "fractal" | "dive" | "dungeon" | "boss" | "other" {
-  return value === "puzzle" || value === "story" || value === "fractal" || value === "dive" || value === "dungeon" || value === "boss" || value === "other";
+function isActivity(
+  value: string | undefined,
+): value is "puzzle" | "story" | "fractal" | "dive" | "dungeon" | "boss" | "other" {
+  return (
+    value === "puzzle" ||
+    value === "story" ||
+    value === "fractal" ||
+    value === "dive" ||
+    value === "dungeon" ||
+    value === "boss" ||
+    value === "other"
+  );
 }

@@ -20,10 +20,20 @@ export function useClock(initialNow: number, intervalMs = 1000) {
   return now;
 }
 
-export function TimeAgo({ timestamp, initialNow }: { timestamp: string | null; initialNow: number }) {
+export function TimeAgo({
+  timestamp,
+  initialNow,
+}: {
+  timestamp: string | null;
+  initialNow: number;
+}) {
   const now = useClock(initialNow, 15_000);
   const label = timestamp === null ? null : formatTimeAgo(timestamp, now);
-  return label === null || timestamp === null ? "unavailable" : (
-    <time dateTime={timestamp} className="tabular-nums">{label}</time>
+  return label === null || timestamp === null ? (
+    "unavailable"
+  ) : (
+    <time dateTime={timestamp} className="tabular-nums">
+      {label}
+    </time>
   );
 }

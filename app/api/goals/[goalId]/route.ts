@@ -8,7 +8,10 @@ import { jsonError } from "@/lib/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function DELETE(_request: Request, { params }: { params: Promise<{ goalId: string }> }) {
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ goalId: string }> },
+) {
   try {
     const jar = await cookies();
     const profileId = jar.get(PROFILE_COOKIE)?.value;

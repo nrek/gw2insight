@@ -1,0 +1,9 @@
+.next/
+.assets/
+data/
+node_modules/
+coverage/
+
+# Generated or source-backed data is reviewed as data, not hand-formatted code.
+lib/*-catalog.json
+public/

@@ -56,15 +56,18 @@ export function gearTabs(character: Record<string, unknown> | null): GearTab[] {
       if (!entry || typeof entry !== "object") return [];
       const row = entry as Record<string, unknown>;
       const equipment = Array.isArray(row.equipment) ? row.equipment.flatMap(readPiece) : [];
-      return [{
-        tab: typeof row.tab === "number" ? row.tab : index,
-        name: typeof row.name === "string" && row.name.trim() ? row.name : `Tab ${index + 1}`,
-        active: row.is_active === true,
-        equipment,
-      }];
+      return [
+        {
+          tab: typeof row.tab === "number" ? row.tab : index,
+          name: typeof row.name === "string" && row.name.trim() ? row.name : `Tab ${index + 1}`,
+          active: row.is_active === true,
+          equipment,
+        },
+      ];
     });
   }
-  const equipped = character && Array.isArray(character.equipment) ? character.equipment.flatMap(readPiece) : [];
+  const equipped =
+    character && Array.isArray(character.equipment) ? character.equipment.flatMap(readPiece) : [];
   if (equipped.length === 0) return [];
   return [{ tab: 0, name: "Equipped", active: true, equipment: equipped }];
 }
@@ -72,9 +75,14 @@ export function gearTabs(character: Record<string, unknown> | null): GearTab[] {
 export function activeBuild(character: Record<string, unknown> | null): ActiveBuild {
   const tabs = character ? character.build_tabs : null;
   if (Array.isArray(tabs) && tabs.length > 0) {
-    const rows = tabs.filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === "object");
+    const rows = tabs.filter(
+      (entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === "object",
+    );
     const chosen = rows.find((row) => row.is_active === true) ?? rows[0];
-    const build = chosen?.build && typeof chosen.build === "object" ? (chosen.build as Record<string, unknown>) : {};
+    const build =
+      chosen?.build && typeof chosen.build === "object"
+        ? (chosen.build as Record<string, unknown>)
+        : {};
     const name = typeof build.name === "string" && build.name.trim() ? build.name : "Active build";
     return { name, ...skillBar(build.skills ?? chosen?.skills) };
   }
@@ -90,27 +98,34 @@ export function sumAttributes(parts: Record<string, number>[]) {
 export async function loadGearItems(db: DatabaseSync, ids: number[]) {
   const unique = [...new Set(ids)];
   const facts = await itemFacts(db, unique);
-  const lookup = db.prepare("SELECT name, icon, rarity, item_type, description, vendor_value FROM catalog_items WHERE id = ?");
-  const items = new Map<number, {
-    name: string;
-    icon: string | null;
-    rarity: string | null;
-    itemType: string | null;
-    description: string | null;
-    vendorValue: number | null;
-    attributes: Record<string, number>;
-    defense: number | null;
-    detailType: string | null;
-  }>();
-  for (const id of unique) {
-    const row = lookup.get(id) as {
+  const lookup = db.prepare(
+    "SELECT name, icon, rarity, item_type, description, vendor_value FROM catalog_items WHERE id = ?",
+  );
+  const items = new Map<
+    number,
+    {
       name: string;
       icon: string | null;
       rarity: string | null;
-      item_type: string | null;
+      itemType: string | null;
       description: string | null;
-      vendor_value: number | null;
-    } | undefined;
+      vendorValue: number | null;
+      attributes: Record<string, number>;
+      defense: number | null;
+      detailType: string | null;
+    }
+  >();
+  for (const id of unique) {
+    const row = lookup.get(id) as
+      | {
+          name: string;
+          icon: string | null;
+          rarity: string | null;
+          item_type: string | null;
+          description: string | null;
+          vendor_value: number | null;
+        }
+      | undefined;
     const fact = facts.get(id);
     items.set(id, {
       name: row?.name ?? `Item ${id}`,
@@ -139,9 +154,16 @@ export async function loadoutView(
 ): Promise<LoadoutView> {
   const tabs = gearTabs(input.character);
   const build = activeBuild(input.character);
-  const ids = [...new Set(tabs.flatMap((tab) => tab.equipment.flatMap((piece) => [piece.id, ...piece.upgrades])))];
+  const ids = [
+    ...new Set(
+      tabs.flatMap((tab) => tab.equipment.flatMap((piece) => [piece.id, ...piece.upgrades])),
+    ),
+  ];
   const details = await itemAttributes(db, ids);
-  const skills = await skillLabels(db, build.skills.map((skill) => skill.id));
+  const skills = await skillLabels(
+    db,
+    build.skills.map((skill) => skill.id),
+  );
   const names = itemNames(db, ids);
   const activeCount = tabs.filter((tab) => tab.active).length;
   return {
@@ -150,24 +172,33 @@ export async function loadoutView(
     level: input.level,
     build: {
       ...build,
-      skills: build.skills.map((skill) => ({ ...skill, name: skills.get(skill.id) ?? `Skill ${skill.id}` })),
+      skills: build.skills.map((skill) => ({
+        ...skill,
+        name: skills.get(skill.id) ?? `Skill ${skill.id}`,
+      })),
     },
     tabs: tabs.map((tab) => ({
       tab: tab.tab,
       name: tab.name,
       active: tab.active || (activeCount === 0 && tab === tabs[0]),
-      pieces: tab.equipment.map((piece) => ({ slot: piece.slot, name: names.get(piece.id) ?? `Item ${piece.id}` })),
+      pieces: tab.equipment.map((piece) => ({
+        slot: piece.slot,
+        name: names.get(piece.id) ?? `Item ${piece.id}`,
+      })),
       attributes: equipmentAttributes(tab.equipment, details),
     })),
     note: input.character
       ? tabs.length > 1
         ? null
         : "This snapshot includes the equipped set. Equipment tabs were not included."
-      : input.unavailableReason ?? "No character snapshot yet.",
+      : (input.unavailableReason ?? "No character snapshot yet."),
   };
 }
 
-export function equipmentAttributes(equipment: GearPiece[], details: Map<number, Record<string, number>>) {
+export function equipmentAttributes(
+  equipment: GearPiece[],
+  details: Map<number, Record<string, number>>,
+) {
   return sumAttributes(equipment.map((piece) => pieceAttributes(piece, details)));
 }
 
@@ -182,17 +213,27 @@ function readPiece(entry: unknown): GearPiece[] {
   if (!entry || typeof entry !== "object") return [];
   const row = entry as Record<string, unknown>;
   if (typeof row.id !== "number") return [];
-  const stats = row.stats && typeof row.stats === "object" ? (row.stats as { attributes?: unknown }).attributes : null;
-  return [{
-    id: row.id,
-    slot: typeof row.slot === "string" ? row.slot : "Slot",
-    upgrades: Array.isArray(row.upgrades) ? row.upgrades.filter((id): id is number => typeof id === "number") : [],
-    stats: numericRecord(stats),
-  }];
+  const stats =
+    row.stats && typeof row.stats === "object"
+      ? (row.stats as { attributes?: unknown }).attributes
+      : null;
+  return [
+    {
+      id: row.id,
+      slot: typeof row.slot === "string" ? row.slot : "Slot",
+      upgrades: Array.isArray(row.upgrades)
+        ? row.upgrades.filter((id): id is number => typeof id === "number")
+        : [],
+      stats: numericRecord(stats),
+    },
+  ];
 }
 
 function skillBar(skills: unknown): { skills: SkillSlot[]; legends: string[] } {
-  const game = skills && typeof skills === "object" ? (skills as Record<string, unknown>).pve ?? skills : null;
+  const game =
+    skills && typeof skills === "object"
+      ? ((skills as Record<string, unknown>).pve ?? skills)
+      : null;
   if (!game || typeof game !== "object") return { skills: [], legends: [] };
   const bar = game as Record<string, unknown>;
   const slots: SkillSlot[] = [];
@@ -203,7 +244,9 @@ function skillBar(skills: unknown): { skills: SkillSlot[]; legends: string[] } {
     });
   }
   if (typeof bar.elite === "number") slots.push({ slot: "Elite", id: bar.elite });
-  const legends = Array.isArray(bar.legends) ? bar.legends.filter((id): id is string => typeof id === "string") : [];
+  const legends = Array.isArray(bar.legends)
+    ? bar.legends.filter((id): id is string => typeof id === "string")
+    : [];
   return { skills: slots, legends };
 }
 
@@ -241,17 +284,30 @@ async function itemAttributes(db: DatabaseSync, ids: number[]) {
 }
 
 async function itemFacts(db: DatabaseSync, ids: number[]) {
-  const found = new Map<number, { attributes: Record<string, number>; defense: number | null; detailType: string | null }>();
+  const found = new Map<
+    number,
+    { attributes: Record<string, number>; defense: number | null; detailType: string | null }
+  >();
   const lookup = db.prepare("SELECT attributes, defense, detail_type FROM item_stats WHERE id = ?");
   const missing: number[] = [];
   for (const id of ids) {
-    const row = lookup.get(id) as { attributes: string; defense: number | null; detail_type: string | null } | undefined;
+    const row = lookup.get(id) as
+      { attributes: string; defense: number | null; detail_type: string | null } | undefined;
     if (!row || row.defense === null) {
       missing.push(id);
-      if (row) found.set(id, { attributes: parseRecord(row.attributes), defense: null, detailType: row.detail_type });
+      if (row)
+        found.set(id, {
+          attributes: parseRecord(row.attributes),
+          defense: null,
+          detailType: row.detail_type,
+        });
       continue;
     }
-    found.set(id, { attributes: parseRecord(row.attributes), defense: row.defense, detailType: row.detail_type });
+    found.set(id, {
+      attributes: parseRecord(row.attributes),
+      defense: row.defense,
+      detailType: row.detail_type,
+    });
   }
   if (missing.length === 0) return found;
   const fresh = await fetchItems(missing);
@@ -270,16 +326,19 @@ async function itemFacts(db: DatabaseSync, ids: number[]) {
     insert.run(item.id, JSON.stringify(attributes), gear.defense, gear.detailType);
   }
   if (fresh.length > 0) {
-    saveCatalogItems(db, fresh.map((item) => ({
-      id: item.id,
-      name: item.name,
-      icon: item.icon,
-      rarity: item.rarity,
-      description: item.description,
-      itemType: item.itemType,
-      vendorValue: item.vendorValue,
-      flags: item.flags,
-    })));
+    saveCatalogItems(
+      db,
+      fresh.map((item) => ({
+        id: item.id,
+        name: item.name,
+        icon: item.icon,
+        rarity: item.rarity,
+        description: item.description,
+        itemType: item.itemType,
+        vendorValue: item.vendorValue,
+        flags: item.flags,
+      })),
+    );
   }
   return found;
 }
@@ -312,7 +371,9 @@ async function skillLabels(db: DatabaseSync, ids: number[]) {
     if (!response.ok) return names;
     const data = (await response.json()) as unknown;
     if (!Array.isArray(data)) return names;
-    const insert = db.prepare("INSERT INTO skill_names (id, name) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name");
+    const insert = db.prepare(
+      "INSERT INTO skill_names (id, name) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name",
+    );
     for (const entry of data) {
       if (!entry || typeof entry !== "object") continue;
       const row = entry as { id?: unknown; name?: unknown };
@@ -327,7 +388,8 @@ async function skillLabels(db: DatabaseSync, ids: number[]) {
 }
 
 function readGearDetails(details: unknown) {
-  if (!details || typeof details !== "object") return { defense: 0, detailType: null as string | null };
+  if (!details || typeof details !== "object")
+    return { defense: 0, detailType: null as string | null };
   const row = details as { defense?: unknown; type?: unknown };
   return {
     defense: typeof row.defense === "number" ? row.defense : 0,
@@ -386,7 +448,9 @@ async function fetchItems(ids: number[]) {
           description: typeof row.description === "string" ? row.description : null,
           itemType: typeof row.type === "string" ? row.type : null,
           vendorValue: typeof row.vendor_value === "number" ? row.vendor_value : 0,
-          flags: Array.isArray(row.flags) ? row.flags.filter((flag): flag is string => typeof flag === "string") : [],
+          flags: Array.isArray(row.flags)
+            ? row.flags.filter((flag): flag is string => typeof flag === "string")
+            : [],
           details: row.details ?? null,
         });
       }

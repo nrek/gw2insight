@@ -10,7 +10,13 @@ export type RosterChoice = {
   level: number | null;
 };
 
-export function CharacterPicker({ roster, characterName }: { roster: RosterChoice[]; characterName: string | null }) {
+export function CharacterPicker({
+  roster,
+  characterName,
+}: {
+  roster: RosterChoice[];
+  characterName: string | null;
+}) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -29,12 +35,13 @@ export function CharacterPicker({ roster, characterName }: { roster: RosterChoic
     }
   }
 
-  const options = roster.length === 0
-    ? [{ value: "", label: "No characters" }]
-    : roster.map((character) => ({
-        value: character.name,
-        label: `${character.name}${character.level === null ? "" : ` · ${character.level}`}${character.profession ? ` ${character.profession}` : ""}`,
-      }));
+  const options =
+    roster.length === 0
+      ? [{ value: "", label: "No characters" }]
+      : roster.map((character) => ({
+          value: character.name,
+          label: `${character.name}${character.level === null ? "" : ` · ${character.level}`}${character.profession ? ` ${character.profession}` : ""}`,
+        }));
 
   return (
     <MenuSelect

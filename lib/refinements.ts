@@ -54,7 +54,8 @@ export function refinementViews(
     if (named.every((ingredient) => ingredient.owned === 0)) continue;
     const output = catalog.get(recipe.outputId);
     const outputName = output?.name ?? `Item ${recipe.outputId}`;
-    const usesShard = SHARD.test(outputName) || named.some((ingredient) => SHARD.test(ingredient.name));
+    const usesShard =
+      SHARD.test(outputName) || named.some((ingredient) => SHARD.test(ingredient.name));
     const refinement = recipe.type === "Refinement";
     if (!refinement && !usesShard) continue;
     const canMake = named.reduce((count, ingredient) => {

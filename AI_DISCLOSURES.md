@@ -140,4 +140,3 @@ AI assistance is part of the development process, not a runtime feature of the o
 GW2 Insight's planning and recommendations are produced by deterministic application code and
 source-backed catalogs. The app does not send a user's ArenaNet API key, local SQLite data, or live
 account snapshots to an AI service in order to operate.
-

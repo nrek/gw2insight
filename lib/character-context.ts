@@ -29,16 +29,18 @@ export type CharacterContext = {
 };
 
 export function readCharacterContext(db: DatabaseSync, profileId: string): CharacterContext {
-  const profile = db.prepare("SELECT api_key, permissions FROM profiles WHERE id = ?").get(profileId) as
-    | { api_key: string | null; permissions: string }
-    | undefined;
+  const profile = db
+    .prepare("SELECT api_key, permissions FROM profiles WHERE id = ?")
+    .get(profileId) as { api_key: string | null; permissions: string } | undefined;
   const permissions = parsePermissions(profile?.permissions);
   const snapshot = db
-    .prepare("SELECT payload, error FROM account_snapshots WHERE profile_id = ? AND resource = 'characters'")
+    .prepare(
+      "SELECT payload, error FROM account_snapshots WHERE profile_id = ? AND resource = 'characters'",
+    )
     .get(profileId) as { payload: string | null; error: string | null } | undefined;
-  const saved = db.prepare("SELECT character_name, equipment_tab FROM character_selection WHERE profile_id = ?").get(profileId) as
-    | { character_name: string; equipment_tab: number | null }
-    | undefined;
+  const saved = db
+    .prepare("SELECT character_name, equipment_tab FROM character_selection WHERE profile_id = ?")
+    .get(profileId) as { character_name: string; equipment_tab: number | null } | undefined;
   const characters = parseCharacters(snapshot?.payload ?? null);
   const reason = rosterReason({
     profile: Boolean(profile),
@@ -54,11 +56,13 @@ export function readCharacterContext(db: DatabaseSync, profileId: string): Chara
     null;
 
   return {
-    roster: characters.map((character) => ({
-      name: character.name,
-      profession: character.profession,
-      level: character.level,
-    })).sort(byLevel),
+    roster: characters
+      .map((character) => ({
+        name: character.name,
+        profession: character.profession,
+        level: character.level,
+      }))
+      .sort(byLevel),
     characterName: chosen?.name ?? null,
     profession: chosen?.profession ?? null,
     level: chosen?.level ?? null,
@@ -88,10 +92,18 @@ export function goalProgress(
   targetRating: number | null,
 ) {
   if (!discipline) {
-    return { currentRating: null as number | null, ratingReason: null as string | null, remaining: null as number | null, nextStep: null as string | null };
+    return {
+      currentRating: null as number | null,
+      ratingReason: null as string | null,
+      remaining: null as number | null,
+      nextStep: null as string | null,
+    };
   }
   const rating = context.discipline(discipline);
-  const remaining = rating.value !== null && targetRating !== null ? Math.max(0, targetRating - rating.value) : null;
+  const remaining =
+    rating.value !== null && targetRating !== null
+      ? Math.max(0, targetRating - rating.value)
+      : null;
   const nextStep =
     discipline === "Armorsmith" && rating.value !== null && targetRating !== null
       ? nextCraftStep(rating.value, targetRating, context.recipeIds)
@@ -105,9 +117,12 @@ function disciplineRating(
   rosterReasonText: string | null,
 ): Rating {
   if (!character) return { value: null, reason: rosterReasonText, active: null };
-  if (!Array.isArray(character.crafting)) return { value: null, reason: "Crafting was not in this character snapshot.", active: null };
+  if (!Array.isArray(character.crafting))
+    return { value: null, reason: "Crafting was not in this character snapshot.", active: null };
   const entry = character.crafting.find(
-    (row) => typeof row.discipline === "string" && row.discipline.toLowerCase() === discipline.toLowerCase(),
+    (row) =>
+      typeof row.discipline === "string" &&
+      row.discipline.toLowerCase() === discipline.toLowerCase(),
   );
   if (!entry || typeof entry.rating !== "number") return { value: 0, reason: null, active: null };
   const active = typeof entry.active === "boolean" ? entry.active : null;
@@ -130,8 +145,13 @@ function rosterReason(input: {
   count: number;
 }) {
   if (!input.profile) return "Choose a profile first.";
-  if (!input.hasPayload && !input.hasApiKey) return "Add an ArenaNet key in Settings before syncing.";
-  if (!input.hasPayload && input.permissions.length > 0 && !input.permissions.includes("characters")) {
+  if (!input.hasPayload && !input.hasApiKey)
+    return "Add an ArenaNet key in Settings before syncing.";
+  if (
+    !input.hasPayload &&
+    input.permissions.length > 0 &&
+    !input.permissions.includes("characters")
+  ) {
     return "Missing permission: characters.";
   }
   if (!input.hasPayload && input.error) return input.error;
@@ -168,14 +188,19 @@ function parseCharacters(payload: string | null): ParsedCharacter[] {
       profession: typeof row.profession === "string" ? row.profession : "Unknown",
       level: typeof row.level === "number" ? row.level : null,
       crafting: Array.isArray(row.crafting) ? (row.crafting as CraftEntry[]) : null,
-      recipes: Array.isArray(row.recipes) ? row.recipes.filter((id): id is number => typeof id === "number") : [],
+      recipes: Array.isArray(row.recipes)
+        ? row.recipes.filter((id): id is number => typeof id === "number")
+        : [],
       raw: row,
     });
   }
   return characters;
 }
 
-function byLevel(a: { level: number | null; name: string }, b: { level: number | null; name: string }) {
+function byLevel(
+  a: { level: number | null; name: string },
+  b: { level: number | null; name: string },
+) {
   return (b.level ?? -1) - (a.level ?? -1) || a.name.localeCompare(b.name);
 }
 
@@ -183,7 +208,9 @@ function parsePermissions(value: string | undefined) {
   if (!value) return [];
   try {
     const parsed = JSON.parse(value) as unknown;
-    return Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === "string") : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((entry): entry is string => typeof entry === "string")
+      : [];
   } catch {
     return [];
   }

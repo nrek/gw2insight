@@ -28,7 +28,12 @@ export default async function ShoppingPage({ params }: { params: Promise<{ goalI
 
   return (
     <GoalSection profileName={active.name} title="Shopping list">
-      <ShortageBody goalTitle={goal.title} list={list} values={values} descriptions={descriptions} />
+      <ShortageBody
+        goalTitle={goal.title}
+        list={list}
+        values={values}
+        descriptions={descriptions}
+      />
     </GoalSection>
   );
 }

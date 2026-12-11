@@ -157,10 +157,17 @@ export type ForgeMatch = {
 };
 
 export function matchForge(recipes: ForgeRecipe[], usable: Map<number, number>): ForgeMatch[] {
-  const byOutput = new Map(recipes.filter((recipe) => recipe.outputItemId != null).map((recipe) => [recipe.outputItemId as number, recipe]));
+  const byOutput = new Map(
+    recipes
+      .filter((recipe) => recipe.outputItemId != null)
+      .map((recipe) => [recipe.outputItemId as number, recipe]),
+  );
   return recipes
     .map((recipe) => scoreRecipe(recipe, usable, byOutput, new Set()))
-    .sort((a, b) => rank(a) - rank(b) || a.missingSlots - b.missingSlots || a.missingUnits - b.missingUnits);
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) || a.missingSlots - b.missingSlots || a.missingUnits - b.missingUnits,
+    );
 }
 
 function scoreRecipe(
@@ -193,7 +200,8 @@ function scoreRecipe(
   let state: ForgeMatch["state"] = "short";
   if (missingUnits === 0) state = "ready";
   else if (chain) state = "refine";
-  else if (missingSlots === 1 || (missingSlots > 0 && slots.some((slot) => slot.have > 0))) state = "almost";
+  else if (missingSlots === 1 || (missingSlots > 0 && slots.some((slot) => slot.have > 0)))
+    state = "almost";
   return { recipe, state, missingSlots, missingUnits, slots, chain };
 }
 
@@ -205,6 +213,7 @@ function rank(match: ForgeMatch) {
 }
 
 export function forgeOutputLabel(recipe: ForgeRecipe) {
-  if (recipe.random || recipe.outputName == null) return "Random result. A specific output is not promised.";
+  if (recipe.random || recipe.outputName == null)
+    return "Random result. A specific output is not promised.";
   return recipe.outputName;
 }

@@ -22,7 +22,9 @@ export function CopyButton({ value, label = "Copy" }: { value: string | null; la
         {label}
       </button>
       {note ? <span className="text-xs text-mute">{note}</span> : null}
-      {!value ? <span className="text-xs text-mute">No verified chat link in this catalog row.</span> : null}
+      {!value ? (
+        <span className="text-xs text-mute">No verified chat link in this catalog row.</span>
+      ) : null}
     </span>
   );
 }
@@ -31,7 +33,11 @@ export function Reveal({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-2">
-      <button type="button" onClick={() => setOpen((value) => !value)} className="text-sm text-brass underline">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className="text-sm text-brass underline"
+      >
         {open ? "Hide puzzle solution" : "Reveal puzzle solution"}
       </button>
       {open ? <p className="mt-2 text-sm text-paper">{text}</p> : null}
@@ -65,11 +71,14 @@ export function PinButton({
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ kind, title, payload, pinned: true, profileId }),
-        }).then(async (response) => {
-          const body = await response.json().catch(() => null);
-          setNote(response.ok ? "Tracking on Home" : body?.error ?? "Could not track");
-          if (response.ok && profileId) router.refresh();
-        }).catch(() => setNote("Could not pin")).finally(() => setBusy(false));
+        })
+          .then(async (response) => {
+            const body = await response.json().catch(() => null);
+            setNote(response.ok ? "Tracking on Home" : (body?.error ?? "Could not track"));
+            if (response.ok && profileId) router.refresh();
+          })
+          .catch(() => setNote("Could not pin"))
+          .finally(() => setBusy(false));
       }}
       className="rounded-md border border-brass px-3 py-1 text-sm text-brass disabled:opacity-60"
     >

@@ -1,8 +1,18 @@
 import type { DatabaseSync } from "node:sqlite";
-import { readAccountName, readCharacters, summarizeHoldings, type HoldingRow } from "@/lib/holdings";
+import {
+  readAccountName,
+  readCharacters,
+  summarizeHoldings,
+  type HoldingRow,
+} from "@/lib/holdings";
 import { loadCatalog, snapshotMap, type SnapshotRow } from "@/lib/snapshots";
 import { freshnessFor } from "@/lib/sync";
-import { completedCount, incompleteObjectives, vaultSnapshotCurrent, type VaultObjective } from "@/lib/vault";
+import {
+  completedCount,
+  incompleteObjectives,
+  vaultSnapshotCurrent,
+  type VaultObjective,
+} from "@/lib/vault";
 
 export function profileFreshness(db: DatabaseSync, profileId: string) {
   const freshness = freshnessFor(db, profileId);
@@ -65,10 +75,12 @@ export function inventoryView(db: DatabaseSync, rows: SnapshotRow[], query: stri
     .filter((row) => (needle ? row.name.toLowerCase().includes(needle) : true))
     .sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id);
 
-  const unavailable = (["characters", "bank", "materials", "shared"] as const).filter((resource) => {
-    const row = snapshots.get(resource);
-    return !row?.payload;
-  });
+  const unavailable = (["characters", "bank", "materials", "shared"] as const).filter(
+    (resource) => {
+      const row = snapshots.get(resource);
+      return !row?.payload;
+    },
+  );
 
   return {
     items,
@@ -88,20 +100,34 @@ export function vaultView(rows: SnapshotRow[], now = new Date()) {
   };
 }
 
-function vaultLane(row: SnapshotRow | undefined, period: "daily" | "weekly", now: Date): {
+function vaultLane(
+  row: SnapshotRow | undefined,
+  period: "daily" | "weekly",
+  now: Date,
+): {
   status: "ready" | "missing" | "expired" | "error";
   error: string | null;
   objectives: VaultObjective[];
   completed: number | null;
 } {
-  if (row && !vaultSnapshotCurrent(period, row.succeededAt, now) && (row.payload || row.succeededAt)) {
+  if (
+    row &&
+    !vaultSnapshotCurrent(period, row.succeededAt, now) &&
+    (row.payload || row.succeededAt)
+  ) {
     return { status: "expired", error: null, objectives: [], completed: null };
   }
-  if (!row || (!row.payload && !row.error)) return { status: "missing", error: null, objectives: [], completed: null };
+  if (!row || (!row.payload && !row.error))
+    return { status: "missing", error: null, objectives: [], completed: null };
   if (!row.payload) return { status: "error", error: row.error, objectives: [], completed: null };
   const objectives = incompleteObjectives(row.payload);
   if (!objectives) {
-    return { status: "error", error: row.error ?? "Wizard's Vault response was unreadable.", objectives: [], completed: null };
+    return {
+      status: "error",
+      error: row.error ?? "Wizard's Vault response was unreadable.",
+      objectives: [],
+      completed: null,
+    };
   }
   return { status: "ready", error: row.error, objectives, completed: completedCount(row.payload) };
 }

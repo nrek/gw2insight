@@ -55,7 +55,15 @@ const STEP_LINKS: Record<string, string> = {
   "Open recipe checklist": "recipes",
 };
 
-export function HitListCard({ goal, showGroups = false, detailPage = false }: { goal: HitGoal; showGroups?: boolean; detailPage?: boolean }) {
+export function HitListCard({
+  goal,
+  showGroups = false,
+  detailPage = false,
+}: {
+  goal: HitGoal;
+  showGroups?: boolean;
+  detailPage?: boolean;
+}) {
   const router = useRouter();
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -110,18 +118,32 @@ export function HitListCard({ goal, showGroups = false, detailPage = false }: { 
     <article className="rounded-xl border border-line px-4 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="font-display text-[1.85rem] leading-tight text-paper">
-          {detailPage ? "Next steps" : savedId ? (
-            <a href={`/goals/${savedId}`} className="text-brass underline underline-offset-4">{goal.title}</a>
-          ) : goal.title}
+          {detailPage ? (
+            "Next steps"
+          ) : savedId ? (
+            <a href={`/goals/${savedId}`} className="text-brass underline underline-offset-4">
+              {goal.title}
+            </a>
+          ) : (
+            goal.title
+          )}
         </h2>
-        {savedId ? <DeleteGoalButton id={savedId} title={goal.title} backToToday={detailPage} /> : null}
+        {savedId ? (
+          <DeleteGoalButton id={savedId} title={goal.title} backToToday={detailPage} />
+        ) : null}
       </div>
       <p className="mt-1 text-sm text-fog">{subtitle}</p>
       {goal.nextStep ? <p className="mt-1 text-sm text-paper">Next: {goal.nextStep}</p> : null}
-      {goal.example ? <p className="mt-1 font-display text-base italic text-mute">Example plan</p> : null}
-      {goal.currentRating !== null && goal.targetRating !== null && goal.currentRating >= goal.targetRating ? (
+      {goal.example ? (
+        <p className="mt-1 font-display text-base italic text-mute">Example plan</p>
+      ) : null}
+      {goal.currentRating !== null &&
+      goal.targetRating !== null &&
+      goal.currentRating >= goal.targetRating ? (
         <p className="mt-1 text-sm text-brass">
-          {goal.characterName ? `${goal.characterName} is already at this rating.` : "A character is already at this rating."}
+          {goal.characterName
+            ? `${goal.characterName} is already at this rating.`
+            : "A character is already at this rating."}
         </p>
       ) : null}
       <div className="mt-3 border-t border-line">
@@ -132,12 +154,17 @@ export function HitListCard({ goal, showGroups = false, detailPage = false }: { 
             ) : null}
             <div className="flex items-start gap-3">
               {goal.example || !step.id ? (
-                <span className="mt-0.5 h-5 w-5 shrink-0 rounded-[3px] border border-brass" aria-hidden />
+                <span
+                  className="mt-0.5 h-5 w-5 shrink-0 rounded-[3px] border border-brass"
+                  aria-hidden
+                />
               ) : (
                 <button
                   type="button"
                   aria-pressed={step.done}
-                  aria-label={step.done ? `Mark not done: ${step.title}` : `Mark done: ${step.title}`}
+                  aria-label={
+                    step.done ? `Mark not done: ${step.title}` : `Mark done: ${step.title}`
+                  }
                   disabled={pending !== null}
                   onClick={() => void toggle(step)}
                   className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-[3px] border border-brass ${
@@ -146,7 +173,12 @@ export function HitListCard({ goal, showGroups = false, detailPage = false }: { 
                 >
                   {step.done ? (
                     <svg viewBox="0 0 12 12" className="h-3 w-3" aria-hidden>
-                      <path d="M2 6.2 4.6 8.8 10 3.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                      <path
+                        d="M2 6.2 4.6 8.8 10 3.2"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                      />
                     </svg>
                   ) : null}
                 </button>
@@ -197,8 +229,13 @@ function InsightList({ insight }: { insight: StepInsight }) {
   return (
     <div className="mt-2">
       {insight.lines.length === 0 ? null : <InsightLines lines={insight.lines} />}
-      {insight.more > 0 ? <p className="mt-2 text-xs text-mute">{insight.more} more on the full list.</p> : null}
-      <Link href={insight.href} className="mt-2 inline-block text-sm text-brass underline underline-offset-4">
+      {insight.more > 0 ? (
+        <p className="mt-2 text-xs text-mute">{insight.more} more on the full list.</p>
+      ) : null}
+      <Link
+        href={insight.href}
+        className="mt-2 inline-block text-sm text-brass underline underline-offset-4"
+      >
         Open the full list
       </Link>
     </div>
@@ -224,12 +261,21 @@ export function InsightLines({ lines }: { lines: InsightLine[] }) {
           >
             <span className="flex w-full items-center gap-3">
               {line.icon ? (
-                <img src={line.icon} alt="" width={32} height={32} style={rarityFrame(line.rarity)} className="h-8 w-8 shrink-0 rounded-sm" />
+                <img
+                  src={line.icon}
+                  alt=""
+                  width={32}
+                  height={32}
+                  style={rarityFrame(line.rarity)}
+                  className="h-8 w-8 shrink-0 rounded-sm"
+                />
               ) : (
                 <span className="h-8 w-8 shrink-0 rounded-sm bg-canopy" />
               )}
               <span className="min-w-0 flex-1">
-                <span className="block text-sm text-paper" style={rarityText(line.rarity)}>{line.name}</span>
+                <span className="block text-sm text-paper" style={rarityText(line.rarity)}>
+                  {line.name}
+                </span>
                 <span className="block text-xs text-mute">
                   {line.note}
                   {line.copper !== null && line.copper > 0 ? (

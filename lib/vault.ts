@@ -37,12 +37,26 @@ export function currentPeriodStart(period: "daily" | "weekly", now: Date) {
     return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   }
   const daysSinceMonday = (now.getUTCDay() + 6) % 7;
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysSinceMonday, 7, 30, 0, 0));
+  const start = new Date(
+    Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate() - daysSinceMonday,
+      7,
+      30,
+      0,
+      0,
+    ),
+  );
   if (start.getTime() > now.getTime()) start.setUTCDate(start.getUTCDate() - 7);
   return start;
 }
 
-export function vaultSnapshotCurrent(period: "daily" | "weekly", succeededAt: string | null, now: Date) {
+export function vaultSnapshotCurrent(
+  period: "daily" | "weekly",
+  succeededAt: string | null,
+  now: Date,
+) {
   if (!succeededAt) return false;
   const fetched = Date.parse(succeededAt);
   if (!Number.isFinite(fetched)) return false;
@@ -55,7 +69,15 @@ export function nextVaultReset(period: "daily" | "weekly", now: Date) {
   }
   const daysUntilMonday = (1 - now.getUTCDay() + 7) % 7;
   const reset = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntilMonday, 7, 30, 0, 0),
+    Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate() + daysUntilMonday,
+      7,
+      30,
+      0,
+      0,
+    ),
   );
   if (reset.getTime() <= now.getTime()) reset.setUTCDate(reset.getUTCDate() + 7);
   return reset;
@@ -87,7 +109,8 @@ export function incompleteObjectives(payload: unknown): VaultObjective[] | null 
   for (const entry of objectives) {
     if (!entry || typeof entry !== "object") continue;
     const row = entry as Record<string, unknown>;
-    if (typeof row.id !== "number" || typeof row.title !== "string" || row.claimed === true) continue;
+    if (typeof row.id !== "number" || typeof row.title !== "string" || row.claimed === true)
+      continue;
     const progressCurrent = typeof row.progress_current === "number" ? row.progress_current : 0;
     const progressComplete = typeof row.progress_complete === "number" ? row.progress_complete : 0;
     rows.push({

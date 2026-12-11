@@ -41,7 +41,11 @@ export async function pricesFor(
     const fresh = await fetchPrices(due);
     if (fresh) {
       savePrices(db, due, fresh, now.toISOString());
-      for (const id of due) stored.set(id, { ...(fresh.get(id) ?? { buy: null, sell: null }), fetchedAt: now.toISOString() });
+      for (const id of due)
+        stored.set(id, {
+          ...(fresh.get(id) ?? { buy: null, sell: null }),
+          fetchedAt: now.toISOString(),
+        });
     }
   }
   const quotes = new Map<number, PriceRow>();
@@ -66,7 +70,11 @@ export async function fetchCommercePrices(ids: number[]) {
       if (!Array.isArray(data)) return null;
       for (const entry of data) {
         if (!entry || typeof entry !== "object") continue;
-        const row = entry as { id?: unknown; buys?: { unit_price?: unknown }; sells?: { unit_price?: unknown } };
+        const row = entry as {
+          id?: unknown;
+          buys?: { unit_price?: unknown };
+          sells?: { unit_price?: unknown };
+        };
         if (typeof row.id !== "number") continue;
         found.set(row.id, {
           buy: typeof row.buys?.unit_price === "number" ? row.buys.unit_price : null,
@@ -84,14 +92,20 @@ function readPrices(db: DatabaseSync, ids: number[]) {
   const found = new Map<number, StoredPrice>();
   const lookup = db.prepare("SELECT buy, sell, fetched_at FROM item_prices WHERE id = ?");
   for (const id of ids) {
-    const row = lookup.get(id) as { buy: number | null; sell: number | null; fetched_at: string } | undefined;
+    const row = lookup.get(id) as
+      { buy: number | null; sell: number | null; fetched_at: string } | undefined;
     if (!row) continue;
     found.set(id, { buy: row.buy, sell: row.sell, fetchedAt: row.fetched_at });
   }
   return found;
 }
 
-function savePrices(db: DatabaseSync, requested: number[], fresh: Map<number, PriceRow>, fetchedAt: string) {
+function savePrices(
+  db: DatabaseSync,
+  requested: number[],
+  fresh: Map<number, PriceRow>,
+  fetchedAt: string,
+) {
   const insert = db.prepare(
     `INSERT INTO item_prices (id, buy, sell, fetched_at)
      VALUES (?, ?, ?, ?)

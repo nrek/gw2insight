@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import catalog from "../lib/armorsmith-catalog.json";
 import { craftExperience, xpRequired } from "../lib/craft-xp";
-import { armorsmithChecklist, armorsmithNeeds, armorsmithStepInsights, guideReaches } from "../lib/needs";
+import {
+  armorsmithChecklist,
+  armorsmithNeeds,
+  armorsmithStepInsights,
+  guideReaches,
+} from "../lib/needs";
 
 const items = catalog.items as Record<string, { name: string }>;
 
@@ -76,7 +81,10 @@ test("owned materials drop off the list and a covered stack is omitted", () => {
     owned: new Map([[mithril, need.need]]),
     inventory: "known",
   });
-  assert.equal(covered.rows.some((row) => row.itemId === mithril), false);
+  assert.equal(
+    covered.rows.some((row) => row.itemId === mithril),
+    false,
+  );
   const partial = armorsmithNeeds({
     discipline: "Armorsmith",
     fromRating: 40,
@@ -104,9 +112,12 @@ test("a missing inventory is not stored as owning zero", () => {
 
 test("step insights split owned ingredients, shorts, and the craft order", () => {
   const list = armorsmithChecklist({ discipline: "Armorsmith", fromRating: 40, toRating: 400 });
-  const recipe = Object.values(catalog.recipes as Record<string, { id: number; ingredients: { itemId: number; count: number }[] }>).find(
-    (row) => row.id === list.rows[0]?.recipeId,
-  );
+  const recipe = Object.values(
+    catalog.recipes as Record<
+      string,
+      { id: number; ingredients: { itemId: number; count: number }[] }
+    >,
+  ).find((row) => row.id === list.rows[0]?.recipeId);
   const ingredient = recipe?.ingredients[0]?.itemId;
   assert.equal(typeof ingredient, "number");
   const insights = armorsmithStepInsights({

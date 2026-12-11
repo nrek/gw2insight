@@ -5,9 +5,11 @@ async function main() {
   const db = getDb();
   try {
     const result = await refreshGoalCatalog(db, { force: true });
-    console.log(result
-      ? `Indexed ${result.recipes} discipline/recipe pairs; ${result.excluded} public recipes are not supported or have no public output name.`
-      : "Recipe refresh is already running or was attempted recently.");
+    console.log(
+      result
+        ? `Indexed ${result.recipes} discipline/recipe pairs; ${result.excluded} public recipes are not supported or have no public output name.`
+        : "Recipe refresh is already running or was attempted recently.",
+    );
   } finally {
     db.close();
   }

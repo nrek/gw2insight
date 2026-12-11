@@ -8,7 +8,11 @@ import { exploreGoalFrom } from "@/lib/hit-goal";
 import { facetForRecommendation, recommendationFor } from "@/lib/recommendations";
 import { getActiveProfile } from "@/lib/session";
 
-export default async function ExploreFacetPage({ params }: { params: Promise<{ facetId: string }> }) {
+export default async function ExploreFacetPage({
+  params,
+}: {
+  params: Promise<{ facetId: string }>;
+}) {
   const { facetId } = await params;
   const active = await getActiveProfile();
   const db = getDb();
@@ -16,8 +20,9 @@ export default async function ExploreFacetPage({ params }: { params: Promise<{ f
   const facet = facetById(facetId) ?? (details ? facetForRecommendation(details) : null);
   if (!facet) notFound();
   const saved = active ? listGoals(db, active.id) : [];
-  const match = saved.find((goal) => goal.facetId === facet.id)
-    ?? (facet.id === "craft-armorsmith-400"
+  const match =
+    saved.find((goal) => goal.facetId === facet.id) ??
+    (facet.id === "craft-armorsmith-400"
       ? saved.find((goal) => goal.discipline === "Armorsmith" && goal.targetRating === 400)
       : undefined);
   const goal: ExploreGoal | null = match ? await exploreGoalFrom(db, match) : null;

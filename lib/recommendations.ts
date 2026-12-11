@@ -3,7 +3,13 @@ import type { DatabaseSync } from "node:sqlite";
 import type { CharacterContext, Rating } from "@/lib/character-context";
 import { readCharacterContext } from "@/lib/character-context";
 import { discoverCollections, type AchievementDef } from "@/lib/collections";
-import { facetById, listFacets, permissionBlock, type ExploreFacet, type ExploreStep } from "@/lib/explore";
+import {
+  facetById,
+  listFacets,
+  permissionBlock,
+  type ExploreFacet,
+  type ExploreStep,
+} from "@/lib/explore";
 import type { GoalView } from "@/lib/goals";
 import { armorsmithChecklist, armorsmithNeeds, nextCraftStep, ownedForProfile } from "@/lib/needs";
 import { snapshotMap } from "@/lib/snapshots";
@@ -79,7 +85,8 @@ export function orderPartial(items: Recommendation[]) {
     .sort(
       (a, b) =>
         Number(a.blocked) - Number(b.blocked) ||
-        (a.remainingWork ?? Number.MAX_SAFE_INTEGER) - (b.remainingWork ?? Number.MAX_SAFE_INTEGER) ||
+        (a.remainingWork ?? Number.MAX_SAFE_INTEGER) -
+          (b.remainingWork ?? Number.MAX_SAFE_INTEGER) ||
         a.name.localeCompare(b.name),
     )
     .map((item, index) => ({ ...item, rank: index + 1 }));
@@ -88,8 +95,7 @@ export function orderPartial(items: Recommendation[]) {
 export function evaluateExploreForProfile(db: DatabaseSync, profileId: string): ExploreBoard {
   const context = readCharacterContext(db, profileId);
   const profile = db.prepare("SELECT permissions FROM profiles WHERE id = ?").get(profileId) as
-    | { permissions: string }
-    | undefined;
+    { permissions: string } | undefined;
   const snapshots = snapshotMap(profileFreshness(db, profileId).rows);
   const definitions = readAchievementDefs(db);
   return exploreRecommendations({
@@ -123,7 +129,11 @@ export function facetForRecommendation(item: Recommendation): ExploreFacet {
 }
 
 function readAchievementDefs(db: DatabaseSync): AchievementDef[] {
-  const rows = db.prepare("SELECT id, name, bits FROM achievement_defs").all() as { id: number; name: string; bits: string }[];
+  const rows = db.prepare("SELECT id, name, bits FROM achievement_defs").all() as {
+    id: number;
+    name: string;
+    bits: string;
+  }[];
   return rows.flatMap((row) => {
     try {
       const bits = JSON.parse(row.bits) as AchievementDef["bits"];
@@ -160,8 +170,9 @@ export function hitListSuggestions(
   if (saved.some((goal) => goal.discipline === "Armorsmith" && goal.targetRating === 400)) {
     savedFacets.add("craft-armorsmith-400");
   }
-  return [...(leveling ? [leveling] : []), ...board.inProgress, ...board.worthStarting]
-    .filter((item) => item.checked && !savedFacets.has(item.facetId));
+  return [...(leveling ? [leveling] : []), ...board.inProgress, ...board.worthStarting].filter(
+    (item) => item.checked && !savedFacets.has(item.facetId),
+  );
 }
 
 export function recommendationFor(db: DatabaseSync, profileId: string, facetId: string) {
@@ -170,11 +181,19 @@ export function recommendationFor(db: DatabaseSync, profileId: string, facetId: 
     return leveling?.facetId === facetId ? leveling : null;
   }
   const board = evaluateExploreForProfile(db, profileId);
-  return [...board.inProgress, ...board.worthStarting, ...board.browse].find((item) => item.facetId === facetId) ?? null;
+  return (
+    [...board.inProgress, ...board.worthStarting, ...board.browse].find(
+      (item) => item.facetId === facetId,
+    ) ?? null
+  );
 }
 
-function levelingRecommendation({ characterName, level }: Pick<CharacterContext, "characterName" | "level">): Recommendation | null {
-  if (!characterName || level === null || !Number.isInteger(level) || level < 1 || level >= 80) return null;
+function levelingRecommendation({
+  characterName,
+  level,
+}: Pick<CharacterContext, "characterName" | "level">): Recommendation | null {
+  if (!characterName || level === null || !Number.isInteger(level) || level < 1 || level >= 80)
+    return null;
 
   const remaining = 80 - level;
   const next = "Complete an event near your current level";
@@ -192,14 +211,29 @@ function levelingRecommendation({ characterName, level }: Pick<CharacterContext,
     next,
     benefits: `${characterName}. Character levels are earned separately on each character.`,
     steps: [
-      { group: "Do now", title: next, detail: "Use the map’s level range to find nearby content that suits this character." },
-      { group: "Get next", title: "Continue the Personal Story", detail: "Check the Story Journal for the next available chapter." },
-      { group: "Goal", title: "Reach level 80", detail: "Check this off when this character reaches level 80." },
+      {
+        group: "Do now",
+        title: next,
+        detail: "Use the map’s level range to find nearby content that suits this character.",
+      },
+      {
+        group: "Get next",
+        title: "Continue the Personal Story",
+        detail: "Check the Story Journal for the next available chapter.",
+      },
+      {
+        group: "Goal",
+        title: "Reach level 80",
+        detail: "Check this off when this character reaches level 80.",
+      },
     ],
   };
 }
 
-function checkFacet(facetId: string, input: Parameters<typeof exploreRecommendations>[0]): Recommendation {
+function checkFacet(
+  facetId: string,
+  input: Parameters<typeof exploreRecommendations>[0],
+): Recommendation {
   if (facetId === "craft-armorsmith-400") return checkArmorsmith(input);
   if (facetId === "vault-note") return checkVault(input);
   return unchecked(facetId, input.characterName);
@@ -242,7 +276,13 @@ function checkArmorsmith(input: Parameters<typeof exploreRecommendations>[0]): R
       why: `${who} is already Armorsmith ${rating}.`,
       remains: "Nothing remains on this route.",
       next: "Nothing further is on the supported route.",
-      steps: [{ group: "Do now", title: "Armorsmith is already 400", detail: "The supported route has no further craft." }],
+      steps: [
+        {
+          group: "Do now",
+          title: "Armorsmith is already 400",
+          detail: "The supported route has no further craft.",
+        },
+      ],
     };
   }
   const list = armorsmithChecklist({ discipline: "Armorsmith", fromRating: rating, toRating: 400 });
@@ -253,7 +293,9 @@ function checkArmorsmith(input: Parameters<typeof exploreRecommendations>[0]): R
   const steps = rows.slice(0, CHECKLIST_LIMIT).map((row, index) => ({
     group: index === 0 ? "Do now" : "Get next",
     title: row.discover ? `Discover ${row.name}` : row.name,
-    detail: row.discover ? "This discovery is not in the known recipes." : "Craft this on the supported route.",
+    detail: row.discover
+      ? "This discovery is not in the known recipes."
+      : "Craft this on the supported route.",
   }));
   return {
     ...base,
@@ -262,11 +304,21 @@ function checkArmorsmith(input: Parameters<typeof exploreRecommendations>[0]): R
     remainingWork: remaining,
     rank: null,
     why: `${who} is Armorsmith ${rating}.`,
-    remains: rows.length === 0
-      ? `${remaining} points remain. The supported route has no further craft. ${materials.line}`
-      : `${remaining} points remain across ${rows.length} crafts. ${materials.line}`,
+    remains:
+      rows.length === 0
+        ? `${remaining} points remain. The supported route has no further craft. ${materials.line}`
+        : `${remaining} points remain across ${rows.length} crafts. ${materials.line}`,
     next: next ?? "Unknown",
-    steps: steps.length > 0 ? steps : [{ group: "Blocked", title: "No supported craft", detail: "The route does not list a craft for this rating." }],
+    steps:
+      steps.length > 0
+        ? steps
+        : [
+            {
+              group: "Blocked",
+              title: "No supported craft",
+              detail: "The route does not list a craft for this rating.",
+            },
+          ],
   };
 }
 
@@ -279,7 +331,8 @@ function materialShortage(owned: Owned, rating: number) {
     owned: owned.counts,
     inventory: owned.inventory,
   });
-  if (list.rows.length === 0) return { line: "Owned materials cover the supported route.", blocked: false };
+  if (list.rows.length === 0)
+    return { line: "Owned materials cover the supported route.", blocked: false };
   return { line: `${list.rows.length} materials are still short.`, blocked: true };
 }
 
@@ -292,7 +345,9 @@ function checkVault(input: Parameters<typeof exploreRecommendations>[0]): Recomm
     checked: true,
     benefits: "The whole account. The chests are shared by every character.",
   };
-  const missing = permissionBlock(input.permissions, "account") ?? permissionBlock(input.permissions, "progression");
+  const missing =
+    permissionBlock(input.permissions, "account") ??
+    permissionBlock(input.permissions, "progression");
   const daily = incompleteObjectives(input.vaultDaily);
   const weekly = incompleteObjectives(input.vaultWeekly);
   if (missing || (daily === null && weekly === null)) {
@@ -323,7 +378,13 @@ function checkVault(input: Parameters<typeof exploreRecommendations>[0]): Recomm
       why: "The account's Wizard's Vault objectives are complete.",
       remains: "Nothing remains before the next reset.",
       next: "Nothing further is open.",
-      steps: [{ group: "Do now", title: "Vault chests are complete", detail: "Open objectives return after the reset." }],
+      steps: [
+        {
+          group: "Do now",
+          title: "Vault chests are complete",
+          detail: "Open objectives return after the reset.",
+        },
+      ],
     };
   }
   const unknownTrack = daily === null || weekly === null ? " The other track is Unknown." : "";
@@ -361,18 +422,20 @@ function checkVault(input: Parameters<typeof exploreRecommendations>[0]): Recomm
 function unchecked(facetId: string, characterName: string | null): Recommendation {
   const facet = facetById(facetId)!;
   const who = characterName ?? "This character";
-  const scope = facet.group === "Guild progression"
-    ? "guild"
-    : facet.id === "wardrobe-note"
-      ? "cosmetic"
-      : "manual";
-  const benefits = scope === "guild"
-    ? "The guild. Members share the upgrade once it is finished."
-    : scope === "cosmetic"
-      ? `${who}. A skin is collected on the account wardrobe, and this one is not checked yet.`
-      : facet.id === "builds-note"
-        ? `${who}. This is a note, not a gear comparison.`
-        : `${who}. This goal is not checked against a snapshot.`;
+  const scope =
+    facet.group === "Guild progression"
+      ? "guild"
+      : facet.id === "wardrobe-note"
+        ? "cosmetic"
+        : "manual";
+  const benefits =
+    scope === "guild"
+      ? "The guild. Members share the upgrade once it is finished."
+      : scope === "cosmetic"
+        ? `${who}. A skin is collected on the account wardrobe, and this one is not checked yet.`
+        : facet.id === "builds-note"
+          ? `${who}. This is a note, not a gear comparison.`
+          : `${who}. This goal is not checked against a snapshot.`;
   return {
     facetId,
     name: facet.name,
@@ -382,9 +445,10 @@ function unchecked(facetId: string, characterName: string | null): Recommendatio
     blocked: false,
     remainingWork: null,
     rank: null,
-    why: scope === "guild"
-      ? "Guild progress is not in the account snapshot."
-      : "This goal is not checked against a snapshot.",
+    why:
+      scope === "guild"
+        ? "Guild progress is not in the account snapshot."
+        : "This goal is not checked against a snapshot.",
     remains: "Unknown",
     next: "Unknown",
     benefits,
@@ -396,7 +460,9 @@ function parsePermissions(value: string | undefined) {
   if (!value) return [];
   try {
     const parsed = JSON.parse(value) as unknown;
-    return Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === "string") : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((entry): entry is string => typeof entry === "string")
+      : [];
   } catch {
     return [];
   }
