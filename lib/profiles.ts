@@ -242,6 +242,27 @@ export function migrate(db: DatabaseSync) {
       issued_at TEXT NOT NULL,
       PRIMARY KEY (goal_id, revision)
     );
+
+    CREATE TABLE IF NOT EXISTS activity_preferences (
+      profile_id TEXT PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE,
+      selected TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS wishlist_goals (
+      id TEXT PRIMARY KEY,
+      profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+      reward_id TEXT NOT NULL,
+      offer_id TEXT NOT NULL,
+      desired_quantity INTEGER NOT NULL,
+      tracked INTEGER NOT NULL DEFAULT 0,
+      acquired INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS wishlist_goals_profile
+      ON wishlist_goals (profile_id, acquired, updated_at DESC);
   `);
   addColumn(db, "catalog_items", "description", "TEXT");
   addColumn(db, "catalog_items", "item_type", "TEXT");

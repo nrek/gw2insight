@@ -6,16 +6,31 @@ import { TodayScreen } from "@/components/today-screen";
 import { TrackedGoals } from "@/components/tracked-goals";
 import { VaultBoard } from "@/components/vault-board";
 import { getDb } from "@/lib/db";
+import { readActivityPreferences } from "@/lib/activities";
 import { listGoals } from "@/lib/goals";
 import { hitFromGoal } from "@/lib/hit-goal";
 import { listInsightGoals } from "@/lib/insight/goals";
 import { readCraftPin } from "@/lib/insight/craft-goals";
 import { getActiveProfile } from "@/lib/session";
 import { profileFreshness, vaultView } from "@/lib/view";
+import {
+  listWishlistGoals,
+  readWalletState,
+  wishlistHitTask,
+  wishlistProgress,
+} from "@/lib/wishlist";
 
 export default async function HomePage() {
   const active = await getActiveProfile();
   const db = getDb();
+  const activities = active ? readActivityPreferences(db, active.id) : [];
+  const wallet = active ? readWalletState(db, active.id) : null;
+  const wishlistTasks =
+    active && wallet
+      ? listWishlistGoals(db, active.id)
+          .map((goal) => wishlistHitTask(wishlistProgress(goal, wallet, activities), activities))
+          .filter((task) => task !== null)
+      : [];
   const freshness = active ? profileFreshness(db, active.id) : null;
   const initialNow = Date.now();
   const vault = freshness ? vaultView(freshness.rows, new Date(initialNow)) : null;
@@ -62,6 +77,27 @@ export default async function HomePage() {
       ) : null}
     </div>
   );
+  const wishlistHitList =
+    wishlistTasks.length > 0 ? (
+      <section className="rounded-xl border border-line bg-panel p-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-paper">Wishlist next steps</h2>
+          <Link href="/wishlist" className="text-sm text-brass underline">
+            Open Wishlist
+          </Link>
+        </div>
+        <ul className="mt-3 grid gap-3">
+          {wishlistTasks.map((task) => (
+            <li key={task.goalId} className="rounded-lg border border-line p-3">
+              <Link href={task.href} className="font-medium text-brass underline">
+                {task.title}
+              </Link>
+              <p className="mt-1 text-sm text-mute">{task.detail}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
 
   return (
     <>
@@ -77,6 +113,7 @@ export default async function HomePage() {
           </div>
         ) : null}
         {crafting}
+        {wishlistHitList}
         <TodayScreen goal={checklist} tracked={tracked} craftFocus={craftFocus} />
       </div>
       <div className="hidden grid-cols-2 items-start gap-4 pt-[100px] md:grid">
@@ -97,6 +134,7 @@ export default async function HomePage() {
             </form>
           </section>
           {hasCrafting ? crafting : null}
+          {wishlistHitList}
           {otherPins.length > 0 ? (
             <ul
               aria-label="Pinned goals"

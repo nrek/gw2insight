@@ -1,0 +1,129 @@
+import Link from "next/link";
+import { ActivityBadge, CurrencyIcon } from "@/components/catalog-ui";
+import {
+  evaluateActivityRequirement,
+  readActivityPreferences,
+  type ActivityView,
+} from "@/lib/activities";
+import { getDb } from "@/lib/db";
+import { EARNING_SOURCES, VENDOR_OFFERS, currencyById } from "@/lib/marketplace-catalog";
+import { getActiveProfile } from "@/lib/session";
+import { readWalletState } from "@/lib/wishlist";
+
+export default async function CurrencyPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ currencyId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { currencyId } = await params;
+  const query = await searchParams;
+  const currency = currencyById(Number(currencyId));
+  if (!currency)
+    return (
+      <section className="rounded-xl border border-line bg-panel p-6">
+        <h1 className="text-xl text-paper">Currency not indexed</h1>
+        <p className="mt-2 text-mute">This currency is not covered by the verified catalog yet.</p>
+        <Link href="/wallets" className="mt-3 inline-block text-brass underline">
+          Back to Wallets
+        </Link>
+      </section>
+    );
+  const profile = await getActiveProfile();
+  const db = getDb();
+  const selected = profile ? readActivityPreferences(db, profile.id) : [];
+  const wallet = profile ? readWalletState(db, profile.id) : null;
+  const view: ActivityView = query.activities === "all" ? "all" : "mine";
+  const knownSources = EARNING_SOURCES.filter((source) => source.currencyId === currency.id);
+  const sources = knownSources.filter(
+    (source) => evaluateActivityRequirement(source.requirement, selected, view).included,
+  );
+  const offers = VENDOR_OFFERS.filter((offer) =>
+    offer.costs.some((cost) => cost.kind === "currency" && cost.currencyId === currency.id),
+  );
+  return (
+    <div className="mx-auto max-w-5xl py-4 md:py-0">
+      <Link href="/wallets" className="text-sm text-brass underline">
+        ← Wallets
+      </Link>
+      <div className="mt-4 flex items-center gap-4">
+        <CurrencyIcon currency={currency} className="h-14 w-14" />
+        <div>
+          <h1 className="font-display text-4xl text-paper">{currency.name}</h1>
+          <p className="text-sm text-mute">
+            Balance:{" "}
+            {wallet?.balances.has(currency.id)
+              ? wallet.balances.get(currency.id)!.toLocaleString()
+              : "Unknown"}
+          </p>
+        </div>
+      </div>
+      {view === "mine" && sources.length === 0 && knownSources.length > 0 ? (
+        <p className="mt-4 rounded-xl border border-brass/40 p-4 text-sm text-brass">
+          Every known earning route is outside My Activities.{" "}
+          <Link href={`?activities=all`} className="underline">
+            Show full results
+          </Link>
+          .
+        </p>
+      ) : null}
+      <section className="mt-6">
+        <h2 className="font-display text-2xl text-paper">Where do I earn it?</h2>
+        <div className="mt-3 grid gap-3">
+          {sources.map((source) => {
+            const match = evaluateActivityRequirement(source.requirement, selected, view);
+            return (
+              <article key={source.id} className="rounded-xl border border-line bg-panel p-4">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <h3 className="font-semibold text-paper">{source.name}</h3>
+                  <ActivityBadge match={match} />
+                </div>
+                <p className="mt-2 text-sm text-mute">
+                  {source.location
+                    ? `${source.location.map} · ${source.location.area}`
+                    : "Game-mode or account-wide source"}
+                  {source.location?.waypoint ? ` · ${source.location.waypoint}` : ""}
+                </p>
+                <p className="mt-1 text-sm text-mute">
+                  {source.payout
+                    ? `${source.payout.min}–${source.payout.max} per completion`
+                    : "Reward amount varies or is not safely verified."}{" "}
+                  {source.repeatability}
+                </p>
+                {source.prerequisite ? (
+                  <p className="mt-1 text-sm text-brass">{source.prerequisite}</p>
+                ) : null}
+                <a
+                  href={source.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-block text-xs text-brass underline"
+                >
+                  Verified source
+                </a>
+              </article>
+            );
+          })}
+          {sources.length === 0 ? (
+            <p className="text-sm text-mute">No matching verified earning routes are indexed.</p>
+          ) : null}
+        </div>
+      </section>
+      <section className="mt-6">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display text-2xl text-paper">What can I buy?</h2>
+          <Link
+            href={`/marketplace?currency=${currency.id}${view === "all" ? "&activities=all" : ""}`}
+            className="text-sm text-brass underline"
+          >
+            Open Marketplace
+          </Link>
+        </div>
+        <p className="mt-2 text-sm text-mute">
+          {offers.length} indexed offer{offers.length === 1 ? "" : "s"} use this currency.
+        </p>
+      </section>
+    </div>
+  );
+}

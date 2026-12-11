@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import background from "../.assets/background.png";
 import { BrandLogo } from "@/components/brand-logo";
+import { ActivityControls } from "@/components/activity-controls";
 import { CharacterPicker, type RosterChoice } from "@/components/character-picker";
 import { ProfileMark, ProfileSelect } from "@/components/profile-select";
 import { SyncBar } from "@/components/sync-bar";
@@ -16,6 +17,7 @@ const NAV = [
   { href: "/characters", label: "Characters", short: "Chars", icon: "people" },
   { href: "/workshop", label: "Workshop", short: "Work", icon: "bag" },
   { href: "/lists", label: "Hit List", short: "Hit List", icon: "list" },
+  { href: "/wallets", label: "Wallets & Wishlist", short: "Wallets", icon: "bag" },
   { href: "/settings", label: "Settings", short: "Setup", icon: "gear" },
 ] as const;
 
@@ -27,12 +29,18 @@ const EXPLORE_CHILDREN = [
   { href: "/hall", label: "Hall of Monuments" },
 ] as const;
 
+const WALLET_CHILDREN = [
+  { href: "/wallets", label: "Wallets" },
+  { href: "/marketplace", label: "Marketplace" },
+  { href: "/wishlist", label: "Wishlist" },
+] as const;
+
 const MOBILE = [
   { href: "/", label: "Today", icon: "today" },
   { href: "/explore", label: "Explore", icon: "explore" },
   { href: "/lists", label: "Hit List", icon: "lists" },
   { href: "/workshop", label: "Workshop", icon: "search" },
-  { href: "/settings", label: "Profile", icon: "profile" },
+  { href: "/wallets", label: "Wallets", icon: "profile" },
 ] as const;
 
 function pageTitle(pathname: string) {
@@ -45,6 +53,9 @@ function pageTitle(pathname: string) {
   if (pathname.startsWith("/characters")) return "Characters";
   if (pathname.startsWith("/workshop") || pathname.startsWith("/inventory")) return "Workshop";
   if (pathname.startsWith("/lists") || pathname.startsWith("/goals")) return "Hit List";
+  if (pathname.startsWith("/wallets")) return "Wallets";
+  if (pathname.startsWith("/marketplace")) return "Marketplace";
+  if (pathname.startsWith("/wishlist")) return "Wishlist";
   if (pathname.startsWith("/disciplines") || pathname.startsWith("/crafting")) return "Disciplines";
   if (pathname.startsWith("/mastery")) return "Mastery";
   if (pathname.startsWith("/forge")) return "Mystic Forge";
@@ -245,6 +256,7 @@ export function AppShell({
   rosterRef.current = roster;
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [exploreOpen, setExploreOpen] = useState(false);
+  const [walletOpen, setWalletOpen] = useState(false);
   const [sync, setSync] = useState({ running: false, done: 0, total: 1 });
   const active = profiles.find((profile) => profile.id === activeId) ?? null;
 
@@ -399,6 +411,51 @@ export function AppShell({
                 </div>
               );
             }
+            if (item.href === "/wallets") {
+              const walletCurrent = WALLET_CHILDREN.some(
+                (child) => pathname === child.href || pathname.startsWith(`${child.href}/`),
+              );
+              return (
+                <div key={item.href}>
+                  <div
+                    className={`flex items-center rounded-md border-l-2 ${walletCurrent ? "border-selection bg-canopy text-selection" : "border-transparent text-fog"}`}
+                  >
+                    <Link
+                      href="/wallets"
+                      prefetch={false}
+                      className="flex flex-1 items-center gap-3 px-3 py-2 text-sm hover:text-paper"
+                      aria-current={walletCurrent ? "page" : undefined}
+                    >
+                      <NavIcon icon="bag" />
+                      Wallets & Wishlist
+                    </Link>
+                    <button
+                      type="button"
+                      className="px-3 py-2"
+                      aria-expanded={walletOpen}
+                      aria-label={`${walletOpen ? "Hide" : "Show"} Wallets, Marketplace, and Wishlist`}
+                      onClick={() => setWalletOpen((value) => !value)}
+                    >
+                      <Chevron open={walletOpen} />
+                    </button>
+                  </div>
+                  {walletOpen || walletCurrent ? (
+                    <div className="mt-1 grid gap-1 pl-7">
+                      {WALLET_CHILDREN.map((child) => (
+                        <Link
+                          key={child.href}
+                          href={child.href}
+                          prefetch={false}
+                          className={`rounded-md px-3 py-1.5 text-sm ${pathname === child.href || pathname.startsWith(`${child.href}/`) ? "bg-canopy text-selection" : "text-fog hover:bg-canopy hover:text-paper"}`}
+                        >
+                          {child.label}
+                        </Link>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            }
             return (
               <Link
                 key={item.href}
@@ -434,6 +491,9 @@ export function AppShell({
               {profileButton}
             </div>
           </header>
+          <div className="relative z-20 px-4 pb-2 md:hidden">
+            <ActivityControls activeId={activeId} entered={entered} />
+          </div>
           <div className="relative z-0 md:hidden">
             <div className="flex items-center justify-between px-4 py-2 text-sm">
               <Link href="/explore" prefetch={false} className="text-paper">
@@ -467,6 +527,7 @@ export function AppShell({
           <header className="hidden flex-wrap items-center justify-between gap-3 px-4 py-4 md:flex md:px-8 md:py-5">
             <h1 className="font-display text-4xl leading-tight">{pageTitle(pathname)}</h1>
             <div className="flex flex-wrap items-center gap-2">
+              <ActivityControls activeId={activeId} entered={entered} />
               <CharacterPicker roster={roster} characterName={characterName} />
               {profileButton}
             </div>
