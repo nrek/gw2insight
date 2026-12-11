@@ -32,12 +32,12 @@ export function AddToWishlist({ offerId, rewardName }: { offerId: string; reward
     }
   }
   return (
-    <div>
+    <div className="w-full">
       <button
         type="button"
         disabled={pending}
         onClick={() => void add()}
-        className="rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
+        className="w-full rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
       >
         {pending ? "Saving…" : "Add to Wishlist"}
       </button>

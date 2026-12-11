@@ -198,6 +198,10 @@ export function createWishlistGoal(
   input: { offerId: string; desiredQuantity?: number; tracked?: boolean },
 ): WishlistGoal {
   const offer = requireOffer(input.offerId);
+  const existing = listWishlistGoals(db, profileId).find(
+    (goal) => goal.rewardId === offer.reward.id && !goal.acquired,
+  );
+  if (existing) return existing;
   const desiredQuantity = normalizeQuantity(input.desiredQuantity ?? offer.quantity);
   const id = randomUUID();
   const now = new Date().toISOString();

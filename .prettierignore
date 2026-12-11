@@ -6,4 +6,5 @@ coverage/
 
 # Generated or source-backed data is reviewed as data, not hand-formatted code.
 lib/*-catalog.json
+lib/generated/*.json
 public/

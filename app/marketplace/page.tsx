@@ -1,29 +1,29 @@
-import Link from "next/link";
-import { ActivityBadge, CostList, OfferLocation } from "@/components/catalog-ui";
-import { AddToWishlist } from "@/components/wishlist-actions";
-import {
-  evaluateActivityRequirement,
-  readActivityPreferences,
-  type ActivityView,
-} from "@/lib/activities";
+import { MarketplaceBrowser } from "@/components/marketplace-browser";
+import { readActivityPreferences, type ActivityView } from "@/lib/activities";
 import { getDb } from "@/lib/db";
-import { CURRENCIES, VENDOR_OFFERS } from "@/lib/marketplace-catalog";
+import { CATALOG_META, CURRENCIES, VENDOR_OFFERS } from "@/lib/marketplace-catalog";
+import {
+  buildMarketplaceResults,
+  MARKETPLACE_CATEGORIES,
+  type MarketplaceCategory,
+  type MarketplaceFilters,
+  type MarketplaceSort,
+} from "@/lib/marketplace-view";
 import { getActiveProfile } from "@/lib/session";
-import { readWalletState } from "@/lib/wishlist";
+import { listWishlistGoals, readWalletState } from "@/lib/wishlist";
 
-function knownAffordable(
-  offer: (typeof VENDOR_OFFERS)[number],
-  wallet: ReturnType<typeof readWalletState>,
+function stringParam(value: string | string[] | undefined) {
+  return typeof value === "string" ? value : "";
+}
+
+function numberParam(
+  value: string | string[] | undefined,
+  fallback: number,
+  min: number,
+  max: number,
 ) {
-  if (offer.availability !== "verified" || offer.unlockRequirement) return false;
-  return offer.costs.every((cost) => {
-    if (cost.kind === "item") {
-      return wallet.itemsComplete && (wallet.items.get(cost.itemId) ?? 0) >= cost.amount;
-    }
-    const id = cost.kind === "coin" ? 1 : cost.currencyId;
-    const held = wallet.balances.get(id);
-    return held !== undefined && held >= cost.amount;
-  });
+  const parsed = Number(stringParam(value));
+  return Number.isSafeInteger(parsed) ? Math.min(max, Math.max(min, parsed)) : fallback;
 }
 
 export default async function MarketplacePage({
@@ -34,7 +34,7 @@ export default async function MarketplacePage({
   const params = await searchParams;
   const profile = await getActiveProfile();
   const db = getDb();
-  const selected = profile ? readActivityPreferences(db, profile.id) : [];
+  const selectedActivities = profile ? readActivityPreferences(db, profile.id) : [];
   const wallet = profile
     ? readWalletState(db, profile.id)
     : {
@@ -45,158 +45,102 @@ export default async function MarketplacePage({
         state: "missing" as const,
         error: null,
       };
-  const view: ActivityView = params.activities === "all" ? "all" : "mine";
-  const q = typeof params.q === "string" ? params.q.toLowerCase().trim() : "";
-  const currency = typeof params.currency === "string" ? Number(params.currency) : null;
-  const map = typeof params.map === "string" ? params.map : "";
-  const canBuy = params.canBuy === "1";
-  const offers = VENDOR_OFFERS.filter((offer) => {
-    const match = evaluateActivityRequirement(offer.requirement, selected, view);
-    if (!match.included) return false;
-    if (
-      q &&
-      ![offer.reward.name, offer.vendor, offer.location?.map ?? ""].some((value) =>
-        value.toLowerCase().includes(q),
-      )
-    )
-      return false;
-    if (
-      currency &&
-      !offer.costs.some((cost) => cost.kind === "currency" && cost.currencyId === currency)
-    )
-      return false;
-    if (map && offer.location?.mapSlug !== map) return false;
-    if (canBuy && !knownAffordable(offer, wallet)) return false;
-    return offer.costs.some((cost) => cost.kind !== "coin");
+  const goals = profile ? listWishlistGoals(db, profile.id) : [];
+  const requestedMode = stringParam(params.mode);
+  const canPersonalize = Boolean(profile) && wallet.state === "fresh";
+  const mode: MarketplaceFilters["mode"] =
+    requestedMode === "all"
+      ? "all"
+      : requestedMode === "buy" && canPersonalize
+        ? "buy"
+        : canPersonalize
+          ? "buy"
+          : "all";
+  const activities: ActivityView = stringParam(params.activities) === "all" ? "all" : "mine";
+  const sortValue = stringParam(params.sort);
+  const sort: MarketplaceSort = sortValue === "az" || sortValue === "za" ? sortValue : "random";
+  const allowedCategories = new Set<string>(MARKETPLACE_CATEGORIES);
+  const categories = stringParam(params.categories)
+    .split(",")
+    .filter((value): value is MarketplaceCategory => allowedCategories.has(value));
+  const filters: MarketplaceFilters = {
+    query: stringParam(params.q).toLowerCase().trim(),
+    currencyId: numberParam(params.currency, 0, 0, Number.MAX_SAFE_INTEGER) || null,
+    mapSlug: stringParam(params.map),
+    categories,
+    activities,
+    mode,
+    sort,
+    seed:
+      stringParam(params.seed) ||
+      `${profile?.id ?? "public"}:${new Date().toISOString().slice(0, 10)}`,
+  };
+  const results = buildMarketplaceResults(
+    VENDOR_OFFERS,
+    filters,
+    selectedActivities,
+    wallet,
+    goals,
+  );
+  const columns = numberParam(params.columns, 3, 1, 12);
+  const pageSize = columns * 5;
+  const requestedPage = numberParam(params.page, 1, 1, Number.MAX_SAFE_INTEGER);
+  const pageCount = Math.max(1, Math.ceil(results.filteredTotal / pageSize));
+  const page = Math.min(pageCount, requestedPage);
+  const rewards = results.rewards.slice((page - 1) * pageSize, page * pageSize);
+  const relevantCurrencyIds = [
+    ...new Set(
+      rewards.flatMap((reward) =>
+        reward.offer.costs.flatMap((cost) =>
+          cost.kind === "currency" ? [cost.currencyId] : cost.kind === "coin" ? [1] : [],
+        ),
+      ),
+    ),
+  ].slice(0, 8);
+  const walletSummary = relevantCurrencyIds.flatMap((id) => {
+    const currency = CURRENCIES.find((candidate) => candidate.id === id);
+    return currency
+      ? [{ id, name: currency.name, icon: currency.icon, amount: wallet.balances.get(id) ?? null }]
+      : [];
   });
-  const maps = [
-    ...new Map(
-      VENDOR_OFFERS.filter((offer) => offer.location).map((offer) => [
-        offer.location!.mapSlug,
-        offer.location!.map,
-      ]),
-    ).entries(),
-  ];
+  const fallbackReason =
+    mode === "all" && !canPersonalize
+      ? !profile
+        ? "choose an account profile to evaluate your holdings"
+        : wallet.state === "stale"
+          ? "the wallet snapshot is stale; sync the account to confirm affordability"
+          : wallet.state === "missing-permission"
+            ? "the connected API key cannot read the wallet"
+            : "current wallet evidence is unavailable"
+      : null;
+
   return (
-    <div className="mx-auto max-w-6xl py-4 md:py-0">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-4xl text-paper md:hidden">Marketplace</h1>
-          <p className="mt-2 text-sm text-mute">
-            Verified non-Coin vendor offers. Geography controls where; requirements control
-            relevance.
-          </p>
-        </div>
-        <Link href="/wishlist" className="text-sm text-brass underline">
-          Open Wishlist
-        </Link>
-      </div>
-      <form className="mt-5 grid gap-3 rounded-xl border border-line bg-panel p-4 md:grid-cols-5">
-        <input
-          name="q"
-          defaultValue={typeof params.q === "string" ? params.q : ""}
-          placeholder="Map, currency, vendor, reward"
-          className="rounded-md border border-line bg-ink px-3 py-2 text-paper md:col-span-2"
-        />
-        <select
-          name="currency"
-          defaultValue={currency ?? ""}
-          className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
-        >
-          <option value="">Any currency</option>
-          {CURRENCIES.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-        <select
-          name="map"
-          defaultValue={map}
-          className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
-        >
-          <option value="">Any map / mode</option>
-          {maps.map(([slug, name]) => (
-            <option key={slug} value={slug}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <label className="flex min-h-11 items-center gap-2 text-sm text-mute">
-          <input
-            type="checkbox"
-            name="canBuy"
-            value="1"
-            defaultChecked={canBuy}
-            className="h-5 w-5"
-          />{" "}
-          Can buy now
-        </label>
-        <input type="hidden" name="activities" value={view === "all" ? "all" : "mine"} />
-        <button className="w-fit rounded-md bg-brass px-4 py-2 font-semibold text-ink">
-          Apply filters
-        </button>
-      </form>
-      <p className="mt-4 text-sm text-mute">
-        {offers.length} indexed result{offers.length === 1 ? "" : "s"}.{" "}
-        {view === "all"
-          ? "Known matches are highlighted; unverified requirements remain explicit."
-          : selected.length === 0
-            ? "No activity types are selected; unrestricted offers can still appear."
-            : "Filtered to My Activities."}
-      </p>
-      <div className="mt-4 grid gap-4">
-        {offers.map((offer) => {
-          const match = evaluateActivityRequirement(offer.requirement, selected, view);
-          const affordable = knownAffordable(offer, wallet);
-          return (
-            <article key={offer.id} className="rounded-xl border border-line bg-panel p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs tracking-[0.16em] text-brass uppercase">
-                    {offer.reward.type}
-                  </p>
-                  <h2 className="mt-1 font-display text-2xl text-paper">{offer.reward.name}</h2>
-                  <p className="mt-1 text-sm text-mute">
-                    {offer.vendor} · <OfferLocation offer={offer} />
-                  </p>
-                </div>
-                <ActivityBadge match={match} />
-              </div>
-              <div className="mt-4">
-                <p className="text-xs text-mute">Price for {offer.quantity}</p>
-                <CostList costs={offer.costs} />
-              </div>
-              {offer.unlockRequirement ? (
-                <p className="mt-3 text-sm text-brass">Gate: {offer.unlockRequirement}</p>
-              ) : null}
-              <p className="mt-2 text-sm text-mute">
-                {affordable
-                  ? "Can buy now with known holdings and verified availability."
-                  : offer.availability === "check-in-game"
-                    ? "Enough currency is separate from availability — check availability in game."
-                    : "Known holdings do not establish full affordability."}
-              </p>
-              <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-                <a
-                  href={offer.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-sm text-brass underline"
-                >
-                  Source · verified {offer.verifiedAt}
-                </a>
-                <AddToWishlist offerId={offer.id} rewardName={offer.reward.name} />
-              </div>
-            </article>
-          );
-        })}
-        {offers.length === 0 ? (
-          <p className="rounded-xl border border-line p-6 text-sm text-mute">
-            The catalog is indexed, but no offers match these filters.
-          </p>
-        ) : null}
-      </div>
-    </div>
+    <MarketplaceBrowser
+      rewards={rewards}
+      filters={filters}
+      categories={[...MARKETPLACE_CATEGORIES]}
+      categoryCounts={results.categoryCounts}
+      currencyNames={Object.fromEntries(CURRENCIES.map((currency) => [currency.id, currency.name]))}
+      wallet={walletSummary}
+      walletState={wallet.state}
+      fallbackReason={fallbackReason}
+      page={page}
+      columns={columns}
+      total={results.filteredTotal}
+      fullCatalogTotal={CATALOG_META.counts.rewards}
+      savedCount={goals.length}
+      currencyOptions={CURRENCIES.filter((currency) =>
+        VENDOR_OFFERS.some((offer) =>
+          offer.costs.some((cost) => cost.kind === "currency" && cost.currencyId === currency.id),
+        ),
+      ).map((currency) => ({ id: currency.id, name: currency.name }))}
+      mapOptions={[
+        ...new Map(
+          VENDOR_OFFERS.flatMap((offer) =>
+            offer.location ? [[offer.location.mapSlug, offer.location.map] as const] : [],
+          ),
+        ),
+      ].map(([slug, name]) => ({ slug, name }))}
+    />
   );
 }

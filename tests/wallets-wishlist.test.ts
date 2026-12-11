@@ -7,9 +7,23 @@ import {
   saveActivityPreferences,
 } from "../lib/activities";
 import { openDatabase } from "../lib/db";
-import { EARNING_SOURCES, VENDOR_OFFERS, type VendorOffer } from "../lib/marketplace-catalog";
+import {
+  CATALOG_META,
+  CURRENCIES,
+  EARNING_SOURCES,
+  NON_COIN_CURRENCIES,
+  VENDOR_OFFERS,
+  type VendorOffer,
+} from "../lib/marketplace-catalog";
+import {
+  buildMarketplaceResults,
+  marketplacePageForResize,
+  offerIsAffordable,
+  type MarketplaceFilters,
+} from "../lib/marketplace-view";
 import { createProfile } from "../lib/profiles";
 import { saveSnapshot } from "../lib/snapshots";
+import { formatWalletBalance, hideEmptyWalletBalance } from "../lib/wallet-view";
 import {
   createWishlistGoal,
   listWishlistGoals,
@@ -95,6 +109,30 @@ function saveCompleteHoldings(db: ReturnType<typeof openDatabase>, profileId: st
   saveSnapshot(db, profileId, "characters", { ok: true, payload: [] }, at);
 }
 
+function marketplaceFilters(overrides: Partial<MarketplaceFilters> = {}): MarketplaceFilters {
+  return {
+    query: "",
+    currencyId: null,
+    mapSlug: "",
+    categories: [],
+    activities: "all",
+    mode: "all",
+    sort: "random",
+    seed: "fixture-seed",
+    ...overrides,
+  };
+}
+
+test("wallet balances distinguish unknown from zero and only hide known empty rows", () => {
+  assert.equal(formatWalletBalance(undefined), "--");
+  assert.equal(formatWalletBalance(0), "0");
+  assert.equal(formatWalletBalance(1929), "1,929");
+  assert.equal(hideEmptyWalletBalance(undefined, true), false);
+  assert.equal(hideEmptyWalletBalance(0, true), true);
+  assert.equal(hideEmptyWalletBalance(1, true), false);
+  assert.equal(hideEmptyWalletBalance(0, false), false);
+});
+
 test("activity preferences default to all, preserve explicit empty, and restore per profile", () => {
   const db = openDatabase(":memory:");
   const first = createProfile(db, { name: "First" });
@@ -140,6 +178,71 @@ test("catalog has source-backed split locations and mixed prices; edge cases sta
   assert.ok(FIXTURE_OFFERS.some((offer) => !offer.requirement.verified));
 });
 
+test("marketplace groups offers by stable reward identity before facets and pagination", () => {
+  const db = openDatabase(":memory:");
+  const profile = createProfile(db, { name: "Browse" });
+  saveCompleteHoldings(db, profile.id);
+  const wallet = readWalletState(db, profile.id);
+  const results = buildMarketplaceResults(
+    FIXTURE_OFFERS,
+    marketplaceFilters(),
+    ["open-world", "raids"],
+    wallet,
+  );
+  assert.equal(results.filteredTotal, 2);
+  assert.equal(results.rewards.find((reward) => reward.key === "fixture:reward")?.offers.length, 2);
+  assert.equal(
+    Object.values(results.categoryCounts).reduce((sum, count) => sum + count, 0),
+    2,
+  );
+});
+
+test("marketplace constraints stay on the same offer and affordability requires fresh evidence", () => {
+  const db = openDatabase(":memory:");
+  const profile = createProfile(db, { name: "Eligibility" });
+  saveCompleteHoldings(db, profile.id);
+  const wallet = readWalletState(db, profile.id);
+  const mismatch = buildMarketplaceResults(
+    FIXTURE_OFFERS,
+    marketplaceFilters({ currencyId: 35, mapSlug: "shared-fixture-map" }),
+    ["open-world", "raids"],
+    wallet,
+  );
+  assert.equal(mismatch.filteredTotal, 0);
+  assert.equal(offerIsAffordable(FIXTURE_OFFERS[0], wallet), true);
+  assert.equal(offerIsAffordable(FIXTURE_OFFERS[0], { ...wallet, state: "stale" }), false);
+});
+
+test("marketplace resize keeps the prior first reward in view", () => {
+  assert.equal(marketplacePageForResize(2, 15, 20, 49), 1);
+  assert.equal(marketplacePageForResize(3, 20, 10, 49), 5);
+});
+
+test("published catalog contains the complete public currencies and production-scale offers", () => {
+  assert.ok(CURRENCIES.length >= 50);
+  assert.equal(NON_COIN_CURRENCIES.length, CURRENCIES.length - 1);
+  assert.ok(CURRENCIES.some((currency) => currency.id === 1 && currency.name === "Coin"));
+  assert.ok(CURRENCIES.some((currency) => currency.id === 32 && currency.name === "Unbound Magic"));
+  assert.ok(
+    CURRENCIES.some((currency) => currency.id === 45 && currency.name === "Volatile Magic"),
+  );
+  assert.ok(VENDOR_OFFERS.length >= 1_000);
+  assert.equal(new Set(VENDOR_OFFERS.map((offer) => offer.id)).size, VENDOR_OFFERS.length);
+  assert.equal(CATALOG_META.counts.offers, VENDOR_OFFERS.length);
+  assert.ok(CATALOG_META.counts.activeOffers >= 1_000);
+  assert.ok(CATALOG_META.counts.vendors >= 100);
+  assert.ok(CATALOG_META.counts.rewards >= 100);
+  assert.ok(CATALOG_META.counts.resolvedCostItems > 0);
+  assert.ok(VENDOR_OFFERS.some((offer) => offer.costs.some((cost) => cost.kind === "item")));
+  for (const currencyId of [2, 32, 45]) {
+    assert.ok(
+      VENDOR_OFFERS.some((offer) =>
+        offer.costs.some((cost) => cost.kind === "currency" && cost.currencyId === currencyId),
+      ),
+    );
+  }
+});
+
 test("wishlist rounds bundles, uses stored items, and keeps every component shortfall", () => {
   const db = openDatabase(":memory:");
   const profile = createProfile(db, { name: "Wish" });
@@ -173,6 +276,21 @@ test("wishlist CRUD updates a goal in place", () => {
   const updated = updateWishlistGoal(db, profile.id, goal.id, { desiredQuantity: 3 });
   assert.equal(updated.id, goal.id);
   assert.equal(updated.desiredQuantity, 3);
+  assert.equal(listWishlistGoals(db, profile.id).length, 1);
+});
+
+test("wishlist creation is idempotent for an existing active reward", () => {
+  const db = openDatabase(":memory:");
+  const profile = createProfile(db, { name: "Idempotent" });
+  const first = createWishlistGoal(db, profile.id, {
+    offerId: "trophy-shipment-volatile-magic",
+    tracked: true,
+  });
+  const second = createWishlistGoal(db, profile.id, {
+    offerId: "trophy-shipment-volatile-magic",
+    tracked: true,
+  });
+  assert.equal(second.id, first.id);
   assert.equal(listWishlistGoals(db, profile.id).length, 1);
 });
 

@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "sync": "tsx scripts/sync-once.ts",
-    "recipes:refresh": "tsx scripts/refresh-discipline-goals.ts"
+    "recipes:refresh": "tsx scripts/refresh-discipline-goals.ts",
+    "catalog:refresh": "tsx scripts/refresh-marketplace-catalog.ts"
   },
   "dependencies": {
     "next": "^15.5.29",

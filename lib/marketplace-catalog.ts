@@ -1,4 +1,6 @@
 import type { ActivityId, ActivityRequirement } from "@/lib/activities";
+import currencySnapshot from "@/lib/generated/currencies.json";
+import marketplaceSnapshot from "@/lib/generated/marketplace.json";
 
 export type CatalogLocation = {
   region: string;
@@ -14,6 +16,7 @@ export type CurrencyDefinition = {
   name: string;
   description: string;
   icon: string | null;
+  order: number;
 };
 
 export type EarningSource = {
@@ -37,12 +40,14 @@ export type CostComponent =
 export type CatalogReward = {
   id: string;
   name: string;
-  type: "item" | "service" | "unlock";
+  type: "item" | "service" | "unlock" | "container" | "recipe" | "gear" | "skin";
   itemId?: number;
+  icon?: string;
 };
 
 export type VendorOffer = {
   id: string;
+  sourceKey?: string;
   reward: CatalogReward;
   quantity: number;
   vendor: string;
@@ -54,34 +59,11 @@ export type VendorOffer = {
   availability: "verified" | "check-in-game" | "retired";
   sourceUrl: string;
   verifiedAt: string;
+  family?: string;
 };
 
-export const CURRENCIES: CurrencyDefinition[] = [
-  {
-    id: 2,
-    name: "Karma",
-    description: "Account-wide currency earned across Tyria.",
-    icon: null,
-  },
-  {
-    id: 15,
-    name: "Badge of Honor",
-    description: "Account-wide WvW currency.",
-    icon: null,
-  },
-  {
-    id: 35,
-    name: "Unbound Magic",
-    description: "Account-wide currency associated with Living World Season 3.",
-    icon: null,
-  },
-  {
-    id: 45,
-    name: "Volatile Magic",
-    description: "Account-wide currency associated with Living World Season 4.",
-    icon: null,
-  },
-];
+export const CURRENCIES = currencySnapshot.definitions as CurrencyDefinition[];
+export const NON_COIN_CURRENCIES = CURRENCIES.filter((currency) => currency.id !== 1);
 
 const OPEN_WORLD: ActivityRequirement = { verified: true, anyOf: ["open-world"] };
 
@@ -161,30 +143,15 @@ export const EARNING_SOURCES: EarningSource[] = [
   },
 ];
 
-export const VENDOR_OFFERS: VendorOffer[] = [
-  {
-    id: "trophy-shipment-volatile-magic",
-    reward: { id: "service:trophy-shipment", name: "Trophy Shipment", type: "service" },
-    quantity: 1,
-    vendor: "Traveling Elonian Trader",
-    location: {
-      region: "Crystal Desert",
-      map: "Dragonfall",
-      mapSlug: "dragonfall",
-      area: "Base Camp",
-      release: "Living World Season 4",
-    },
-    costs: [
-      { kind: "currency", currencyId: 45, amount: 250 },
-      { kind: "coin", amount: 10000 },
-    ],
-    requirement: OPEN_WORLD,
-    unlockRequirement: "Requires access to Living World Season 4 content and the vendor.",
-    availability: "verified",
-    sourceUrl: "https://wiki.guildwars2.com/wiki/Trophy_Shipment",
-    verifiedAt: "2026-12-11",
-  },
-];
+export const VENDOR_OFFERS = marketplaceSnapshot.offers as VendorOffer[];
+export const CATALOG_META = {
+  refreshedAt: marketplaceSnapshot.refreshedAt,
+  sourceRows: marketplaceSnapshot.sourceRows,
+  counts: marketplaceSnapshot.counts,
+  rejected: marketplaceSnapshot.rejected,
+  families: marketplaceSnapshot.families,
+  gaps: marketplaceSnapshot.gaps,
+};
 
 export function currencyById(id: number) {
   return CURRENCIES.find((currency) => currency.id === id) ?? null;

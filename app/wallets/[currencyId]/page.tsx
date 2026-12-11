@@ -8,6 +8,7 @@ import {
 import { getDb } from "@/lib/db";
 import { EARNING_SOURCES, VENDOR_OFFERS, currencyById } from "@/lib/marketplace-catalog";
 import { getActiveProfile } from "@/lib/session";
+import { formatWalletBalance } from "@/lib/wallet-view";
 import { readWalletState } from "@/lib/wishlist";
 
 export default async function CurrencyPage({
@@ -50,12 +51,11 @@ export default async function CurrencyPage({
       <div className="mt-4 flex items-center gap-4">
         <CurrencyIcon currency={currency} className="h-14 w-14" />
         <div>
-          <h1 className="font-display text-4xl text-paper">{currency.name}</h1>
+          <h1 className="font-display text-4xl text-paper">
+            {currency.name || `Currency ${currency.id}`}
+          </h1>
           <p className="text-sm text-mute">
-            Balance:{" "}
-            {wallet?.balances.has(currency.id)
-              ? wallet.balances.get(currency.id)!.toLocaleString()
-              : "Unknown"}
+            Balance: {formatWalletBalance(wallet?.balances.get(currency.id))}
           </p>
         </div>
       </div>
