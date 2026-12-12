@@ -3,12 +3,15 @@ import type { CSSProperties } from "react";
 /**
  * GW2 rarity tier colors (wiki hues, two lightened for the dark theme:
  * Masterwork's #1a9306 and Legendary's #4C139D are unreadable on ink).
- * Basic and unknown rarities return null and keep the theme's paper color.
+ * Unknown rarities return null and keep the theme's paper/line colors.
  */
 export function rarityColor(rarity: string | null | undefined): string | null {
   switch (rarity) {
     case "Junk":
       return "#9e9e9e";
+    case "Basic":
+    case "Common":
+      return "#ffffff";
     case "Fine":
       return "#62a4da";
     case "Masterwork":

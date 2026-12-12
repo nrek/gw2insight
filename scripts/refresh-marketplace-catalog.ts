@@ -7,6 +7,7 @@ const WIKI_API = "https://wiki.guildwars2.com/api.php";
 const OUTPUT_DIR = path.resolve(process.cwd(), "lib/generated");
 const CURRENCIES_PATH = path.join(OUTPUT_DIR, "currencies.json");
 const MARKETPLACE_PATH = path.join(OUTPUT_DIR, "marketplace.json");
+const MARKETPLACE_RARITIES_PATH = path.join(OUTPUT_DIR, "marketplace-item-rarities.json");
 const PAGE_SIZE = 250;
 const WIKI_IMAGE_BATCH_SIZE = 20;
 const SEMANTIC_MAX_OFFSET = 5_000;
@@ -16,7 +17,14 @@ type Currency = { id: number; name: string; description: string; icon: string; o
 type WikiPage = { fulltext: string; fullurl: string };
 type Printouts = Record<string, unknown[]>;
 type WikiResult = { printouts: Printouts; fulltext: string; fullurl: string };
-type Item = { id: number; name: string; type: string; icon?: string; details?: { type?: string } };
+type Item = {
+  id: number;
+  name: string;
+  type: string;
+  icon?: string;
+  rarity?: string;
+  details?: { type?: string };
+};
 type WikiPageImageResponse = {
   query?: {
     normalized?: { from: string; to: string }[];
@@ -374,6 +382,38 @@ async function refreshExistingMarketplaceImages() {
   );
 }
 
+async function refreshMarketplaceRarities() {
+  const snapshot = JSON.parse(await readFile(MARKETPLACE_PATH, "utf8")) as {
+    offers?: Array<{ reward?: { itemId?: number } }>;
+  };
+  const itemIds = [
+    ...new Set(
+      (snapshot.offers ?? [])
+        .map((offer) => offer.reward?.itemId)
+        .filter(
+          (itemId): itemId is number =>
+            typeof itemId === "number" && Number.isInteger(itemId) && itemId > 0,
+        ),
+    ),
+  ].sort((left, right) => left - right);
+  const items = await fetchItems(itemIds);
+  const rarities = Object.fromEntries(
+    itemIds.flatMap((itemId) => {
+      const rarity = items.get(itemId)?.rarity;
+      return rarity ? [[String(itemId), rarity]] : [];
+    }),
+  );
+  await atomicWrite(MARKETPLACE_RARITIES_PATH, {
+    refreshedAt: new Date().toISOString(),
+    source: `${API}/items`,
+    count: Object.keys(rarities).length,
+    rarities,
+  });
+  console.log(
+    JSON.stringify({ requested: itemIds.length, resolved: Object.keys(rarities).length }, null, 2),
+  );
+}
+
 async function main() {
   await mkdir(OUTPUT_DIR, { recursive: true });
   const refreshedAt = new Date().toISOString();
@@ -541,6 +581,17 @@ async function main() {
     count: currencies.length,
     definitions: currencies,
   });
+  await atomicWrite(MARKETPLACE_RARITIES_PATH, {
+    refreshedAt,
+    source: `${API}/items`,
+    count: [...items.values()].filter((item) => item.rarity).length,
+    rarities: Object.fromEntries(
+      [...items.values()]
+        .filter((item): item is Item & { rarity: string } => Boolean(item.rarity))
+        .sort((left, right) => left.id - right.id)
+        .map((item) => [String(item.id), item.rarity]),
+    ),
+  });
   await atomicWrite(MARKETPLACE_PATH, {
     refreshedAt,
     source: "GW2 Wiki Semantic MediaWiki",
@@ -583,9 +634,12 @@ async function main() {
   );
 }
 
-(process.argv.includes("--images-only") ? refreshExistingMarketplaceImages() : main()).catch(
-  (error) => {
-    console.error(error);
-    process.exitCode = 1;
-  },
-);
+(process.argv.includes("--images-only")
+  ? refreshExistingMarketplaceImages()
+  : process.argv.includes("--rarities-only")
+    ? refreshMarketplaceRarities()
+    : main()
+).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

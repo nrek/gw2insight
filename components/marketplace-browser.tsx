@@ -11,6 +11,7 @@ import type {
   MarketplaceFilters,
   MarketplaceReward,
 } from "@/lib/marketplace-view";
+import { rarityFrame, rarityText } from "@/lib/rarity";
 
 type WalletSummary = { id: number; name: string; amount: number | null; icon: string | null };
 
@@ -262,6 +263,7 @@ export function MarketplaceBrowser({
               <article
                 key={reward.key}
                 className="flex min-h-[340px] max-w-[300px] flex-col overflow-hidden rounded-xl border border-line bg-panel"
+                style={rarityFrame(reward.rarity)}
               >
                 <button
                   type="button"
@@ -276,7 +278,12 @@ export function MarketplaceBrowser({
                     <span className="text-xs tracking-[0.15em] text-brass uppercase">
                       {reward.category}
                     </span>
-                    <span className="mt-1 font-display text-xl text-paper">{reward.name}</span>
+                    <span
+                      className="mt-1 font-display text-xl text-paper"
+                      style={rarityText(reward.rarity)}
+                    >
+                      {reward.name}
+                    </span>
                     <span className="mt-1 text-xs text-mute">
                       {reward.offer.quantity > 1 ? `${reward.offer.quantity} received · ` : ""}
                       {reward.offers.length} offer{reward.offers.length === 1 ? "" : "s"}
@@ -482,6 +489,7 @@ export function MarketplaceBrowser({
       <dialog
         ref={dialogRef}
         className="m-auto max-h-[90dvh] w-[min(720px,calc(100%-2rem))] rounded-xl border border-line bg-overlay p-0 text-paper backdrop:bg-black/70"
+        style={rarityFrame(details?.rarity)}
         onClose={() => setDetails(null)}
         onClick={(event) => {
           if (event.target === dialogRef.current) setDetails(null);
@@ -495,7 +503,12 @@ export function MarketplaceBrowser({
                 <p className="text-xs tracking-[0.15em] text-brass uppercase">
                   {details.category} · {details.type}
                 </p>
-                <h2 className="mt-1 font-display text-3xl text-paper">{details.name}</h2>
+                <h2
+                  className="mt-1 font-display text-3xl text-paper"
+                  style={rarityText(details.rarity)}
+                >
+                  {details.name}
+                </h2>
               </div>
               <button
                 type="button"

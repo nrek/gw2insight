@@ -31,13 +31,14 @@ type Query = {
   character?: string;
   stations?: string;
   protect?: string;
+  focus?: string;
 };
 
 export default async function DisciplinesPage({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams;
   const showAll = query.stations === "all";
   const plannerOpen = (
-    ["discipline", "rating", "checkpoint", "item", "quantity", "mode", "protect"] as const
+    ["discipline", "rating", "checkpoint", "item", "quantity", "mode", "protect", "focus"] as const
   ).some((key) => typeof query[key] === "string" && query[key]);
   const active = await getActiveProfile();
   const discipline =
@@ -73,6 +74,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
           intent: item ? "item" : "level",
           checkpoint: query.checkpoint ? Number(query.checkpoint) : null,
           recipeId: item || null,
+          focusRecipeId: query.focus ? Number(query.focus) : null,
           quantity: item ? quantity : 1,
           preference:
             query.mode === "fast" || query.mode === "xp"

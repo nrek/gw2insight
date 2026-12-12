@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { DatabaseSync } from "node:sqlite";
 import { Suspense } from "react";
+import { faArrowUp, faCaretRight } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CraftConfirmation } from "@/components/craft-confirmation";
 import { CraftMaterials, RatingProgress } from "@/components/craft-progress";
 import { PinButton } from "@/components/insight-controls";
@@ -276,8 +278,13 @@ export async function CraftBatchCard({
         </div>
       )}
       {materialsBatch ? (
-        <details>
-          <summary className="cursor-pointer text-sm text-brass">
+        <details className="[&[open]>summary_.craft-caret]:rotate-90">
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-brass [&::-webkit-details-marker]:hidden">
+            <FontAwesomeIcon
+              icon={faCaretRight}
+              aria-hidden="true"
+              className="craft-caret size-3 transition-transform"
+            />
             Recipe paths, ordered steps and pull list
           </summary>
           <Suspense fallback={<p className="mt-2 text-sm text-mute">Looking up recipe paths…</p>}>
@@ -291,81 +298,131 @@ export async function CraftBatchCard({
         </details>
       ) : null}
       {!view.changed ? (
-        <details>
-          <summary className="cursor-pointer text-sm text-brass">
-            Evidence and alternatives
-            {inputIssues.length ? ` · ${inputIssues.length} source gaps` : ""}
+        <details className="[&[open]>summary_.craft-caret]:rotate-90">
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-brass [&::-webkit-details-marker]:hidden">
+            <FontAwesomeIcon
+              icon={faCaretRight}
+              aria-hidden="true"
+              className="craft-caret size-3 transition-transform"
+            />
+            <span>
+              Evidence and alternatives
+              {inputIssues.length ? ` · ${inputIssues.length} source gaps` : ""}
+            </span>
           </summary>
-          <ul className="mt-2 grid gap-1 text-sm text-mute">
-            {view.coverage.map((row) => (
-              <li key={row.source}>
-                {row.source}: {row.state}
-                {row.at ? (
-                  <>
-                    {" "}
-                    · updated <TimeAgo timestamp={row.at} initialNow={Date.now()} />
-                  </>
-                ) : (
-                  ""
-                )}
-              </li>
-            ))}
+          <div className="mt-3 grid gap-3 text-sm">
+            <section aria-labelledby="craft-evidence-heading">
+              <h3 id="craft-evidence-heading" className="font-medium text-paper">
+                Data evidence
+              </h3>
+              <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                {view.coverage.map((row) => (
+                  <li key={row.source} className="rounded-md border border-line bg-ink/20 p-2">
+                    <span className="block text-paper">{row.source}</span>
+                    <span className="text-mute">
+                      {row.state}
+                      {row.at ? (
+                        <>
+                          {" "}
+                          · updated <TimeAgo timestamp={row.at} initialNow={Date.now()} />
+                        </>
+                      ) : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
             {plan.alternative ? (
-              <li>
-                Alternative:{" "}
-                <ItemChip
-                  id={plan.alternative.recipe.outputItemId}
-                  name={plan.alternative.recipe.name}
-                  catalog={catalog}
-                  size={14}
-                />{" "}
-                · {plan.alternative.crafts} craft(s) · estimated rating {plan.alternative.rating}.
-              </li>
-            ) : null}
-            {plan.blocked
-              .filter((b) => b.recipe.id !== batch?.recipe.id)
-              .map((b) => (
-                <li key={b.recipe.id}>
-                  <ItemChip
-                    id={b.recipe.outputItemId}
-                    name={b.recipe.name}
-                    catalog={catalog}
-                    size={14}
-                  />
-                  {": "}
-                  {b.blocker?.itemId != null ? (
+              <section
+                aria-labelledby="craft-alternative-heading"
+                className="rounded-md border border-brass/30 bg-brass/5 p-3"
+              >
+                <h3 id="craft-alternative-heading" className="font-medium text-paper">
+                  Alternative batch
+                </h3>
+                <div className="mt-1 flex items-center justify-between gap-3">
+                  <p className="min-w-0 text-mute">
                     <ItemChip
-                      id={b.blocker.itemId}
-                      name={b.blocker.name}
+                      id={plan.alternative.recipe.outputItemId}
+                      name={plan.alternative.recipe.name}
                       catalog={catalog}
-                      suffix={` × ${b.blocker.count}`}
                       size={14}
-                    />
-                  ) : (
-                    `${b.blocker?.name} × ${b.blocker?.count}`
-                  )}
-                  . {b.blocker?.detail}
-                </li>
-              ))}
-            {batch ? (
-              <li>
-                <a href={batch.recipe.source} className="text-brass underline">
-                  Recipe evidence
-                </a>{" "}
-                ·{" "}
-                <a
-                  href="https://wiki.guildwars2.com/wiki/Crafting"
-                  className="text-brass underline"
-                >
-                  Crafting XP mechanics
-                </a>
-              </li>
+                    />{" "}
+                    · {plan.alternative.crafts} craft(s) · estimated rating{" "}
+                    {plan.alternative.rating}
+                  </p>
+                  <Link
+                    href={craftHref({
+                      ...request,
+                      focusRecipeId: plan.alternative.recipe.id,
+                    })}
+                    title="Craft these instead"
+                    aria-label={`Craft ${plan.alternative.recipe.name} instead`}
+                    className="grid size-8 shrink-0 place-items-center rounded-full border border-brass text-brass transition-colors hover:bg-brass hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass"
+                  >
+                    <FontAwesomeIcon icon={faArrowUp} aria-hidden="true" className="size-3.5" />
+                  </Link>
+                </div>
+              </section>
             ) : null}
-            <li>
+            {plan.blocked.some((b) => b.recipe.id !== batch?.recipe.id) ? (
+              <section aria-labelledby="craft-blocked-heading">
+                <h3 id="craft-blocked-heading" className="font-medium text-paper">
+                  Other evaluated recipes
+                </h3>
+                <ul className="mt-2 grid gap-2 text-mute">
+                  {plan.blocked
+                    .filter((b) => b.recipe.id !== batch?.recipe.id)
+                    .map((b) => (
+                      <li key={b.recipe.id} className="rounded-md border border-line p-2">
+                        <span className="block text-paper">
+                          <ItemChip
+                            id={b.recipe.outputItemId}
+                            name={b.recipe.name}
+                            catalog={catalog}
+                            size={14}
+                          />
+                        </span>
+                        <span className="mt-1 block">
+                          Needs{" "}
+                          {b.blocker?.itemId != null ? (
+                            <ItemChip
+                              id={b.blocker.itemId}
+                              name={b.blocker.name}
+                              catalog={catalog}
+                              suffix={` × ${b.blocker.count}`}
+                              size={14}
+                            />
+                          ) : (
+                            `${b.blocker?.name} × ${b.blocker?.count}`
+                          )}
+                          . {b.blocker?.detail}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              </section>
+            ) : null}
+            <p className="border-t border-line pt-3 text-mute">
+              {batch ? (
+                <>
+                  <a href={batch.recipe.source} className="text-brass underline">
+                    Recipe evidence
+                  </a>{" "}
+                  ·{" "}
+                  <a
+                    href="https://wiki.guildwars2.com/wiki/Crafting"
+                    className="text-brass underline"
+                  >
+                    Crafting XP mechanics
+                  </a>
+                  .{" "}
+                </>
+              ) : null}
               XP starts from zero within the observed rating and excludes boosts. This is a bounded
               next-batch search.
-            </li>
-          </ul>
+            </p>
+          </div>
         </details>
       ) : null}
       {goalId ? (

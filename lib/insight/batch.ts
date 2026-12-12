@@ -8,6 +8,7 @@ export type CraftRequest = {
   target: number;
   checkpoint: number | null;
   recipeId: number | null;
+  focusRecipeId?: number | null;
   quantity: number;
   preference: "owned" | "gold" | "fast";
   protected: [number, number][];
@@ -31,6 +32,9 @@ export function craftRequest(value: unknown): CraftRequest | null {
   if (!integer(record.target, 1, 500) || !integer(record.quantity, 1, 100)) return null;
   if (record.checkpoint != null && !integer(record.checkpoint, 1, record.target)) return null;
   if (record.intent === "item" && !integer(record.recipeId, 1, Number.MAX_SAFE_INTEGER)) {
+    return null;
+  }
+  if (record.focusRecipeId != null && !integer(record.focusRecipeId, 1, Number.MAX_SAFE_INTEGER)) {
     return null;
   }
   if (
@@ -59,6 +63,10 @@ export function craftRequest(value: unknown): CraftRequest | null {
     target: record.target,
     checkpoint: (record.checkpoint as number | null | undefined) ?? null,
     recipeId: record.intent === "item" ? (record.recipeId as number) : null,
+    focusRecipeId:
+      record.intent === "level"
+        ? ((record.focusRecipeId as number | null | undefined) ?? null)
+        : null,
     quantity: record.intent === "item" ? record.quantity : 1,
     preference: record.preference,
     protected: [...protectedStock].sort(([a], [b]) => a - b),
@@ -691,6 +699,10 @@ export function nextBatch(input: PlannerInput) {
         Number(a.crafts === 0 && !a.fulfilled && !a.purchasedOutput) -
           Number(b.crafts === 0 && !b.fulfilled && !b.purchasedOutput) ||
         Number(!a.fulfilled) - Number(!b.fulfilled) ||
+        (request.focusRecipeId != null
+          ? Number(a.recipe.id !== request.focusRecipeId) -
+            Number(b.recipe.id !== request.focusRecipeId)
+          : 0) ||
         (request.preference === "owned" ? Number(a.buying) - Number(b.buying) : 0) ||
         (request.preference === "fast" ? a.actions.length - b.actions.length : 0) ||
         (request.preference === "gold" ? a.copper - b.copper : 0) ||

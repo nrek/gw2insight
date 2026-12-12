@@ -1,4 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
+import { faCaretRight, faCircleCheck } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Coins } from "@/components/coins";
 import { CraftRecipeCard } from "@/components/craft-recipe-card";
 import { ItemChip } from "@/components/item-chip";
@@ -16,19 +18,9 @@ import { ensureItems } from "@/lib/recipes";
 import type { CatalogItem } from "@/lib/snapshots";
 
 function CompleteMark() {
-  // Font Awesome Free 6.7.2, circle-check, © Fonticons, Inc. (CC BY 4.0).
-  // https://fontawesome.com/icons/circle-check?f=classic&s=solid
   return (
-    <span className="shrink-0 text-brass">
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className="h-4 w-4"
-        viewBox="0 0 512 512"
-        fill="currentColor"
-      >
-        <path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z" />
-      </svg>
+    <span className="shrink-0 text-bronze-muted">
+      <FontAwesomeIcon icon={faCircleCheck} aria-hidden="true" className="size-4" />
       <span className="sr-only">Complete</span>
     </span>
   );
@@ -100,20 +92,11 @@ export function RatingProgress({
 
 function Chevron() {
   return (
-    <svg
+    <FontAwesomeIcon
+      icon={faCaretRight}
       aria-hidden="true"
-      className="mt-0.5 h-4 w-4 shrink-0 text-brass"
-      viewBox="0 0 16 16"
-      fill="none"
-    >
-      <path
-        d="m6 4 4 4-4 4"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+      className="craft-caret mt-0.5 size-4 shrink-0 text-brass transition-transform"
+    />
   );
 }
 
@@ -130,6 +113,7 @@ export function MaterialRow({
   depth?: number;
 }) {
   const done = covered(row);
+  const canDrill = !done && row.children.length > 0;
   const { recipe, ownedRecipe } = row;
   const action = done ? (
     <CompleteMark />
@@ -165,7 +149,7 @@ export function MaterialRow({
       />
     </span>
   );
-  const evidence = (
+  const evidence = !done ? (
     <>
       {recipe ? (
         <p className="mt-1 break-words text-xs text-mute">
@@ -213,14 +197,14 @@ export function MaterialRow({
         </p>
       ) : null}
     </>
-  );
+  ) : null;
   return (
     <li className="relative min-w-0 border-t border-line py-2">
       {action ? (
         <div className="absolute right-0 top-2 grid size-8 place-items-center">{action}</div>
       ) : null}
-      {row.children.length ? (
-        <details className="[&[open]>summary>svg]:rotate-90">
+      {canDrill ? (
+        <details className="[&[open]>summary_.craft-caret]:rotate-90">
           <summary className="flex cursor-pointer list-none items-start gap-2 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass [&::-webkit-details-marker]:hidden">
             <Chevron />
             {heading}
@@ -234,7 +218,10 @@ export function MaterialRow({
         </details>
       ) : (
         <>
-          {heading}
+          <div className="flex items-start gap-2">
+            <span aria-hidden="true" className="size-4 shrink-0" />
+            {heading}
+          </div>
           {evidence}
         </>
       )}
@@ -268,12 +255,20 @@ function OrderStep({
   progress: MaterialProgress | null;
   catalog: Map<number, CatalogItem>;
 }) {
+  const owned = step.tag === "Owned";
   const canDrill = Boolean(
-    progress && (progress.children.length > 0 || progress.recipe || progress.ownedRecipe),
+    !owned && progress && (progress.children.length > 0 || progress.recipe || progress.ownedRecipe),
   );
+  const label = step.tag === "Craft" ? "Needed" : step.tag;
   const heading = (
     <span className="min-w-0 flex-1 break-words">
-      <span className="text-brass">{step.tag}</span>
+      <span
+        className={
+          owned ? "font-medium text-bronze-muted" : step.tag === "Craft" ? "text-brass" : "text-fog"
+        }
+      >
+        {label}
+      </span>
       {" · "}
       {step.itemId != null ? (
         <ItemChip
@@ -297,11 +292,23 @@ function OrderStep({
     </span>
   );
   if (!canDrill || !progress) {
-    return <li className="border-t border-line pt-2">{heading}</li>;
+    return (
+      <li className="relative border-t border-line pt-2">
+        {owned ? (
+          <span className="absolute right-0 top-2 grid size-8 place-items-center">
+            <CompleteMark />
+          </span>
+        ) : null}
+        <div className={`flex items-start gap-2 ${owned ? "pr-10" : ""}`}>
+          <span aria-hidden="true" className="size-4 shrink-0" />
+          {heading}
+        </div>
+      </li>
+    );
   }
   return (
     <li className="border-t border-line pt-2">
-      <details className="[&[open]>summary>svg]:rotate-90">
+      <details className="[&[open]>summary_.craft-caret]:rotate-90">
         <summary className="flex cursor-pointer list-none items-start gap-2 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass [&::-webkit-details-marker]:hidden">
           <Chevron />
           {heading}
@@ -404,8 +411,8 @@ export async function CraftMaterials({
         <div className="mt-4">
           <h3 className="text-sm font-medium text-paper">Ordered steps and pull list</h3>
           <p className="my-2 text-xs text-mute">
-            Refine and Craft steps open the same ingredient tree. Owned rows with a known recipe
-            show the verified formula.
+            Refine and Needed steps open the same ingredient tree. Completed rows stay collapsed so
+            you can focus on work that remains.
           </p>
           <ol className="mt-2 grid gap-2 text-sm">
             {batch.actions.map((step, index) => (

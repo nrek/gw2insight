@@ -7,6 +7,7 @@ import {
   saveActivityPreferences,
 } from "../lib/activities";
 import { currencyLabelForAmount } from "../lib/currency-format";
+import { rarityColor, rarityFrame, rarityText } from "../lib/rarity";
 import { openDatabase } from "../lib/db";
 import {
   CATALOG_META,
@@ -88,6 +89,14 @@ const FIXTURE_OFFERS: VendorOffer[] = [
     verifiedAt: "2026-12-11",
   },
 ];
+
+test("GW2 rarity colors style both item names and frames", () => {
+  assert.equal(rarityColor("Basic"), "#ffffff");
+  assert.equal(rarityColor("Rare"), "#fcd00b");
+  assert.deepEqual(rarityText("Ascended"), { color: "#fb3e8d" });
+  assert.deepEqual(rarityFrame("Legendary"), { border: "1px solid #b47af0" });
+  assert.equal(rarityColor("Unknown"), null);
+});
 
 function fixtureGoal(offerId = FIXTURE_OFFERS[0].id): WishlistGoal {
   return {

@@ -280,6 +280,19 @@ test("shared wool is not counted twice; real recipe actions precede parent produ
   assert.notEqual(protectedWool.primary?.recipe.id, 402);
 });
 
+test("a selected alternative becomes the focused leveling recipe", () => {
+  const recipes = INSIGHT_RECIPES.filter((r) => [402, 55, 267, 275, 12, 19].includes(r.id));
+  const raw = stock([19739, 6], [24291, 3], [19699, 3], [19789, 1]);
+  const first = nextBatch(input({ recipes, stock: raw }));
+  const alternative = first.alternative;
+  assert.ok(alternative);
+  const focused = nextBatch({
+    ...input({ recipes, stock: raw }),
+    request: { ...request, focusRecipeId: alternative.recipe.id },
+  });
+  assert.equal(focused.primary?.recipe.id, alternative.recipe.id);
+});
+
 test("an inactive actor and recipes above rating are never executable", () => {
   const inactive = nextBatch(input({ active: false, stock: components }));
   assert.equal(inactive.primary, null);

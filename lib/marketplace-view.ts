@@ -32,6 +32,7 @@ export type MarketplaceReward = {
   name: string;
   type: VendorOffer["reward"]["type"];
   icon: string | null;
+  rarity: string | null;
   category: MarketplaceCategory;
   offer: VendorOffer;
   offers: VendorOffer[];
@@ -157,6 +158,7 @@ export function buildMarketplaceResults(
       name: preferred.reward.name,
       type: preferred.reward.type,
       icon: preferred.reward.icon ?? null,
+      rarity: preferred.reward.rarity ?? null,
       category,
       offer: preferred,
       offers: ordered,

@@ -26,6 +26,7 @@ export function craftHref(request: CraftRequest) {
     q.set("quantity", String(request.quantity));
   }
   if (request.checkpoint !== null) q.set("checkpoint", String(request.checkpoint));
+  if (request.focusRecipeId != null) q.set("focus", String(request.focusRecipeId));
   if (request.protected.length)
     q.set("protect", request.protected.map(([id, count]) => `${id}:${count}`).join(","));
   return `/disciplines?${q}`;

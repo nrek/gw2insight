@@ -1,6 +1,7 @@
 import type { ActivityId, ActivityRequirement } from "@/lib/activities";
 import currencySnapshot from "@/lib/generated/currencies.json";
 import marketplaceSnapshot from "@/lib/generated/marketplace.json";
+import marketplaceRaritySnapshot from "@/lib/generated/marketplace-item-rarities.json";
 
 export type CatalogLocation = {
   region: string;
@@ -43,6 +44,7 @@ export type CatalogReward = {
   type: "item" | "service" | "unlock" | "container" | "recipe" | "gear" | "skin";
   itemId?: number;
   icon?: string;
+  rarity?: string;
 };
 
 export type VendorOffer = {
@@ -154,8 +156,17 @@ function normalizeOfferActivity(offer: VendorOffer): VendorOffer {
   return offer;
 }
 
-export const VENDOR_OFFERS = (marketplaceSnapshot.offers as VendorOffer[]).map(
-  normalizeOfferActivity,
+const MARKETPLACE_ITEM_RARITIES = marketplaceRaritySnapshot.rarities as Record<string, string>;
+
+function normalizeOfferRarity(offer: VendorOffer): VendorOffer {
+  const itemId = offer.reward.itemId;
+  const rarity =
+    offer.reward.rarity ?? (itemId ? MARKETPLACE_ITEM_RARITIES[String(itemId)] : undefined);
+  return rarity ? { ...offer, reward: { ...offer.reward, rarity } } : offer;
+}
+
+export const VENDOR_OFFERS = (marketplaceSnapshot.offers as VendorOffer[]).map((offer) =>
+  normalizeOfferRarity(normalizeOfferActivity(offer)),
 );
 export const CATALOG_META = {
   refreshedAt: marketplaceSnapshot.refreshedAt,
