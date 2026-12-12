@@ -9,6 +9,7 @@ import { getDb } from "@/lib/db";
 import { EARNING_SOURCES, VENDOR_OFFERS, currencyById } from "@/lib/marketplace-catalog";
 import { getActiveProfile } from "@/lib/session";
 import { formatWalletBalance } from "@/lib/wallet-view";
+import { wikiCurrencyFallbackFor } from "@/lib/wallet-currency-sources";
 import { readWalletState } from "@/lib/wishlist";
 
 export default async function CurrencyPage({
@@ -37,6 +38,7 @@ export default async function CurrencyPage({
   const wallet = profile ? readWalletState(db, profile.id) : null;
   const view: ActivityView = query.activities === "all" ? "all" : "mine";
   const knownSources = EARNING_SOURCES.filter((source) => source.currencyId === currency.id);
+  const wikiFallback = wikiCurrencyFallbackFor(currency.id, EARNING_SOURCES);
   const sources = knownSources.filter(
     (source) => evaluateActivityRequirement(source.requirement, selected, view).included,
   );
@@ -106,7 +108,28 @@ export default async function CurrencyPage({
             );
           })}
           {sources.length === 0 ? (
-            <p className="text-sm text-mute">No matching verified earning routes are indexed.</p>
+            wikiFallback ? (
+              <article className="rounded-xl border border-line bg-panel p-4">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <h3 className="font-semibold text-paper">Wiki acquisition guide</h3>
+                  <span className="text-xs text-mute">Wiki fallback</span>
+                </div>
+                <p className="mt-2 text-sm text-mute">{wikiFallback.summary}</p>
+                <p className="mt-2 text-xs text-mute">
+                  Earning locations are not provided by the ArenaNet API.
+                </p>
+                <a
+                  href={wikiFallback.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-block text-xs text-brass underline"
+                >
+                  Open Guild Wars 2 Wiki
+                </a>
+              </article>
+            ) : (
+              <p className="text-sm text-mute">No matching verified earning routes are indexed.</p>
+            )
           ) : null}
         </div>
       </section>

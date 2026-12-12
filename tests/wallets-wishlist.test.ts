@@ -26,6 +26,7 @@ import {
 import { createProfile } from "../lib/profiles";
 import { saveSnapshot } from "../lib/snapshots";
 import { formatWalletBalance, hideEmptyWalletBalance } from "../lib/wallet-view";
+import { WIKI_CURRENCY_SOURCES, wikiCurrencyFallbackFor } from "../lib/wallet-currency-sources";
 import {
   createWishlistGoal,
   listWishlistGoals,
@@ -133,6 +134,19 @@ test("wallet balances distinguish unknown from zero and only hide known empty ro
   assert.equal(hideEmptyWalletBalance(0, true), true);
   assert.equal(hideEmptyWalletBalance(1, true), false);
   assert.equal(hideEmptyWalletBalance(0, false), false);
+});
+
+test("every public Wallet currency has a Wiki fallback without replacing detailed routes", () => {
+  assert.equal(WIKI_CURRENCY_SOURCES.length, NON_COIN_CURRENCIES.length);
+  for (const currency of NON_COIN_CURRENCIES) {
+    const source = WIKI_CURRENCY_SOURCES.find((entry) => entry.currencyId === currency.id);
+    assert.ok(source, `missing Wiki source for ${currency.name}`);
+    assert.equal(source.currencyName, currency.name || `Currency ${currency.id}`);
+    assert.match(source.sourceUrl, /^https:\/\/wiki\.guildwars2\.com\/wiki\//);
+    assert.ok(source.summary.length > 0);
+  }
+  assert.equal(wikiCurrencyFallbackFor(2, EARNING_SOURCES), null);
+  assert.equal(wikiCurrencyFallbackFor(25, EARNING_SOURCES)?.currencyName, "Geode");
 });
 
 test("Gem costs use singular only for exactly one Gem", () => {

@@ -82,7 +82,6 @@ const NAV_GROUPS: readonly NavGroup[] = [
     children: [
       { href: "/wallets", label: "Balances" },
       { href: "/marketplace", label: "Marketplace" },
-      { href: "/trading-post", label: "Trading Post" },
       { href: "/wishlist", label: "Wishlist" },
     ],
   },
@@ -114,7 +113,6 @@ function pageTitle(pathname: string) {
   if (pathname.startsWith("/lists") || pathname.startsWith("/goals")) return "Hit List";
   if (pathname.startsWith("/wallets")) return "Wallets";
   if (pathname.startsWith("/marketplace")) return "Marketplace";
-  if (pathname.startsWith("/trading-post")) return "Trading Post";
   if (pathname.startsWith("/wishlist")) return "Wishlist";
   if (pathname.startsWith("/disciplines")) return "Disciplines";
   if (pathname.startsWith("/crafting")) return "Crafting Planner";

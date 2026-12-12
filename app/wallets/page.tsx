@@ -10,6 +10,7 @@ import {
 import { getDb } from "@/lib/db";
 import { getActiveProfile } from "@/lib/session";
 import { formatWalletBalance, hideEmptyWalletBalance } from "@/lib/wallet-view";
+import { wikiCurrencyFallbackFor } from "@/lib/wallet-currency-sources";
 import { listWishlistGoals, readWalletState, wishlistCurrencyIds } from "@/lib/wishlist";
 
 const EARNING_ROUTES_PROVIDED_BY_API = PUBLIC_CATALOG_SUPPORT.some(
@@ -118,6 +119,7 @@ export default async function WalletsPage({
         {currencies.map((currency) => {
           const balance = wallet.balances.get(currency.id);
           const sources = EARNING_SOURCES.filter((source) => source.currencyId === currency.id);
+          const wikiFallback = wikiCurrencyFallbackFor(currency.id, EARNING_SOURCES);
           const offers = VENDOR_OFFERS.filter((offer) =>
             offer.costs.some((cost) => cost.kind === "currency" && cost.currencyId === currency.id),
           );
@@ -179,11 +181,32 @@ export default async function WalletsPage({
                         </article>
                       ))}
                       {sources.length === 0 ? (
-                        <p className="text-sm text-mute">
-                          {EARNING_ROUTES_PROVIDED_BY_API
-                            ? "--"
-                            : "Earning routes not provided by API"}
-                        </p>
+                        wikiFallback && !EARNING_ROUTES_PROVIDED_BY_API ? (
+                          <article className="rounded-lg border border-line p-3">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <h4 className="font-medium text-paper">Wiki acquisition guide</h4>
+                              <a
+                                href={wikiFallback.sourceUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-xs text-brass underline"
+                              >
+                                Guild Wars 2 Wiki
+                              </a>
+                            </div>
+                            <p className="mt-1 text-sm text-mute">{wikiFallback.summary}</p>
+                            <p className="mt-2 text-xs text-mute">
+                              Wiki fallback · earning locations are not provided by the ArenaNet
+                              API.
+                            </p>
+                          </article>
+                        ) : (
+                          <p className="text-sm text-mute">
+                            {EARNING_ROUTES_PROVIDED_BY_API
+                              ? "--"
+                              : "Earning routes not provided by API"}
+                          </p>
+                        )
                       ) : null}
                       {sources.length > 3 ? (
                         <p className="text-xs text-mute">

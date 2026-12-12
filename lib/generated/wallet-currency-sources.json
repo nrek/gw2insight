@@ -1,0 +1,637 @@
+{
+  "refreshedAt": "2026-12-12T06:47:14.077Z",
+  "sources": [
+    {
+      "currencyId": 4,
+      "currencyName": "Gem",
+      "pageTitle": "Gem",
+      "section": "Acquisition",
+      "summary": "Gems can be acquired by spending real-world money or from within the game for no additional cost to the player: • Black Lion Trading Company panel • Gem Store tab • Buy Gems — used to purchase gems with real-world money. • Redeem Code — used to enter a gem card code purchased from various retailers. • Currency Exchange tab allow players to trade coin for gems.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Gem"
+    },
+    {
+      "currencyId": 2,
+      "currencyName": "Karma",
+      "pageTitle": "Karma",
+      "section": "Acquisition",
+      "summary": "Acquisition Karma can be obtained from various sources, most of which are affected by modifiers : • Events (20 - 378 , based on event level) • Hearts (90 - 675 , based on heart level) • Fractals of the Mists (0 - 3,400 ) • Raid boss bouncy chests (10,000 ) • Wintersday activities: • Orphans (1,500 ) • Mote of Candied Karma services in bonus chests rewarded from Wintersday Daily (5,000 up to three times per activit…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Karma"
+    },
+    {
+      "currencyId": 23,
+      "currencyName": "Spirit Shard",
+      "pageTitle": "Spirit Shard",
+      "section": "Acquisition",
+      "summary": "• Random drops for level 80 characters • Guaranteed daily drop from Treasure Mushrooms in Heart of Thorns and Living World Season 3 maps. • On level 80 characters , gaining 254,000 experience when no mastery experience can be gained or all masteries in the region are completed.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Spirit_Shard"
+    },
+    {
+      "currencyId": 3,
+      "currencyName": "Laurel",
+      "pageTitle": "Laurel",
+      "section": "Acquisition",
+      "summary": "Acquisition • Wizard's Vault — up to 150 laurels can be purchased every quarter, and 10 are earned by completing 6 Weekly objectives • Achievement point rewards — each achievement point reward includes one to ten laurels.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Laurel"
+    },
+    {
+      "currencyId": 16,
+      "currencyName": "Guild Commendation",
+      "pageTitle": "Guild Commendation",
+      "section": "Acquisition",
+      "summary": "Acquisition Primary article: Guild mission#Rewards Up to two Guild Commendations are awarded at the successful completion of each guild mission, or a part of one, in a bonus chest that appears on the lower-right side of the screen.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Guild_Commendation"
+    },
+    {
+      "currencyId": 18,
+      "currencyName": "Transmutation Charge",
+      "pageTitle": "Transmutation Charge",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • Transmutation Charge ( guaranteed ) • Transmutation Crystal ( guaranteed , discontinued) • Transmutation Splitter (5) ( guaranteed , discontinued) • Transmutation Stone ( guaranteed , discontinued) Rewarded by • All PvP League reward track tiers",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Transmutation_Charge"
+    },
+    {
+      "currencyId": 61,
+      "currencyName": "Research Note",
+      "pageTitle": "Research Note",
+      "section": "Acquisition",
+      "summary": "Automatically salvage option. Salvaged from Using a Research Kit to salvage any item with the Research salvage type (shown as \"Salvage: Research\"). The amount of research notes depends on the level and rarity of the items. Salvage research can be found here , or see the external links for an overview of the most efficient items to craft. Note: Stat changed items can no longer be salvaged for research notes.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Research_Note"
+    },
+    {
+      "currencyId": 68,
+      "currencyName": "Imperial Favor",
+      "pageTitle": "Imperial Favor",
+      "section": "Acquisition",
+      "summary": "Sold by Contained in • Aetherblade Cache (2-10) ( guaranteed ) • Bladesworn's Cache (5) ( guaranteed ) • Chest of the Gyala Delve Hero ( guaranteed ) • Dragonvoid Cache (2-10) ( guaranteed ) • Harbinger's Cache (5) ( guaranteed ) • Jade Brotherhood Cache (2-10) ( guaranteed ) • Naga Cache (2-10) ( guaranteed ) • Purist Cache (2-10) ( guaranteed ) • Speakers Cache (2-10) ( guaranteed ) • Virtuoso's Cache (5) ( guar…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Imperial_Favor"
+    },
+    {
+      "currencyId": 62,
+      "currencyName": "Unusual Coin",
+      "pageTitle": "Unusual Coin",
+      "section": "Acquisition",
+      "summary": "Acquisition Gathered from • Aetherlocation Treasure (2-4, 6-10) ( guaranteed , from normal chests) • Aetherlocation Treasure (15-17) ( guaranteed , from rare chests) • Large Obscured Chest (7-10) ( guaranteed , requires Obscured Riches mastery) • Long-Lost Keepsake Box (7-10) ( guaranteed , requires Obscured Riches mastery) • Medium Obscured Chest (4-6) ( guaranteed , requires Obscured Riches mastery) • Seer Artif…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Unusual_Coin"
+    },
+    {
+      "currencyId": 66,
+      "currencyName": "Ancient Coin",
+      "pageTitle": "Ancient Coin",
+      "section": "Acquisition",
+      "summary": "Contained in • Lesser Kodan Cache (2, 4) ( guaranteed ) • Lesser Kodan Cache ( guaranteed , with 6 stacks of Lowland Expertise ) • Minor Kodan Cache (6-10) ( guaranteed ) • Minor Kodan Cache ( guaranteed , with 6 stacks of Lowland Expertise ) • Mythical Kodan Cache (13-20) ( guaranteed ) • Mythical Kodan Cache (2) ( guaranteed , with 6 stacks of Lowland Expertise ) Gathered from • Chest (Cantha Darkness) (chance)…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Ancient_Coin"
+    },
+    {
+      "currencyId": 64,
+      "currencyName": "Jade Sliver",
+      "pageTitle": "Jade Sliver",
+      "section": "Acquisition",
+      "summary": "Acquisition • Recycler: Jade Slivers for Jade Bots • For conversion rates, see Jade Bot Junk Recyclers/research",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Jade_Sliver"
+    },
+    {
+      "currencyId": 63,
+      "currencyName": "Astral Acclaim",
+      "pageTitle": "Astral Acclaim",
+      "section": "Acquisition",
+      "summary": "Acquisition Primary article: Wizard's Vault#Objectives • The Wizard's Vault offers Daily, Weekly, and Special quarterly objectives. Maximum amount of Astral Acclaims available from Dailies and Weeklies (per week) • Dailies: [Log in (5) + Objectives (10 * 4) + Completion Chest (20)] * 7 days = 455 • Weeklies: [Objectives (50 * 8) + Completion Chest (450)] = 850 • Total: 1305 / week Contained in • Wizard's Vault Dai…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Astral_Acclaim"
+    },
+    {
+      "currencyId": 74,
+      "currencyName": "Currency 74",
+      "pageTitle": "Currency",
+      "section": null,
+      "summary": "ArenaNet does not currently provide a name or acquisition location for this currency. See the Guild Wars 2 Wiki currency index for current community documentation.",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Currency"
+    },
+    {
+      "currencyId": 76,
+      "currencyName": "Ursus Oblige",
+      "pageTitle": "Ursus Oblige",
+      "section": "Acquisition",
+      "summary": "Sold by Contained in • Bava Nisos Hoard (30) ( guaranteed ) • Curious Lowland Honeycomb (5) ( guaranteed ) • Curious Mursaat Currency (5) ( guaranteed ) • Curious Mursaat Remnants (5) ( guaranteed ) • Curious Mursaat Ruin Shard (5) ( guaranteed ) • Janthir Syntri Strongbox (2-8, 10) ( guaranteed ) • Lowland Shore Strongbox (2-8, 10) ( guaranteed ) • Mistburned Barrens Strongbox (2-8, 10) ( guaranteed ) • Janthir S…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Ursus_Oblige"
+    },
+    {
+      "currencyId": 77,
+      "currencyName": "Gaeting Crystal",
+      "pageTitle": "Gaeting Crystal",
+      "section": "Acquisition",
+      "summary": "Rewarded by • Rewarded for unsuccessful attempts based on the progression in the fight. • 1 shard below 75% boss health. • 3 shards total below 50% boss health. • 5 shards total below 25% boss health. Bug : Nexus of Eternity does not give any shards when unsuccessful. • Rewarded for successfully completing raid encounters: • Rewarded for killing bosses with the Challenge mode (CM) activated (10 each).…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Gaeting_Crystal"
+    },
+    {
+      "currencyId": 83,
+      "currencyName": "Aether-Rich Sap",
+      "pageTitle": "Aether-Rich Sap",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • Chromatic Sap (5) ( guaranteed ) Rewarded by • Completing events in Shipwreck Strand . • Completing any of the following events : • Defeat Creation 23 (25) • Defeat Operative Neel (5) • Defeat the rat king (15) • Escort the castaways into freebooter territory to pillage and plunder (25) • Help Acolyte Alex return the beached whale to the shelter of the sea (15) • Help Astral Ward Operati…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Aether-Rich_Sap"
+    },
+    {
+      "currencyId": 81,
+      "currencyName": "Antiquated Ducat",
+      "pageTitle": "Antiquated Ducat",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • Raw Enchanting Stone (5) ( guaranteed ) Rewarded by • Completing events in Castora • Completing any of the following events : • Dance with the choya (10) • Defeat the Eternal Sentinel (25) • Defeat the ancient defenses and gather their power for Isgarren (25) • Defeat the champion enchanted weapon (25) • Defend the priory camp from the Inquest raid (15) • Disrupt the Illusions (25) • Fin…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Antiquated_Ducat"
+    },
+    {
+      "currencyId": 30,
+      "currencyName": "PvP League Ticket",
+      "pageTitle": "PvP League Ticket",
+      "section": "Acquisition",
+      "summary": "Acquisition Including PvP League reward track and a Mini Llama trade to the League Vendor ( Envelope of 10 League Tickets ), player can accumulate at most 110 PvP League Tickets during a ranked season. PvP League reward track Contained in • Envelope of 10 League Tickets (10) ( guaranteed ) • Envelope of 5 League Tickets (5) ( guaranteed ) • Envelope of PvP League Tickets (10) ( guaranteed )",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/PvP_League_Ticket"
+    },
+    {
+      "currencyId": 33,
+      "currencyName": "Ascended Shards of Glory",
+      "pageTitle": "Ascended Shard of Glory",
+      "section": "Acquisition",
+      "summary": "Acquisition PvP League reward track Completing the last tier of each seasonal reward chest in the PvP league will award from 25 to 100 Ascended Shards of Glory. Repeated completions of the final reward tier will award additional Ascended Shards of Glory.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Ascended_Shard_of_Glory"
+    },
+    {
+      "currencyId": 46,
+      "currencyName": "PvP Tournament Voucher",
+      "pageTitle": "PvP Tournament Voucher",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • Tournament Voucher ( guaranteed ) Other • Participating in the Tournament of Legends .",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/PvP_Tournament_Voucher"
+    },
+    {
+      "currencyId": 15,
+      "currencyName": "Badge of Honor",
+      "pageTitle": "Badge of Honor",
+      "section": "Acquisition",
+      "summary": "World versus World Section-stub. This key section of the article is incomplete. You can help the Guild Wars 2 Wiki by expanding it . Reason: Missing some values and EoTM numbers. Sold by Gathered from • Bag of Loot (WvW) (1-2) (chance) • Enormous Mistwrought Chest (Mistwrought Vault) (1-6) ( guaranteed ) • Enormous Mistwrought Chest (Obsidian Sanctum) (2-20) ( guaranteed , exact amount scales with level) • Eternal…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Badge_of_Honor"
+    },
+    {
+      "currencyId": 26,
+      "currencyName": "WvW Skirmish Claim Ticket",
+      "pageTitle": "WvW Skirmish Claim Ticket",
+      "section": "Acquisition",
+      "summary": "The required time to acquire WvW Skirmish Claim Tickets can be calculated here: WvW Skirmish Claim Tickets calculator Skirmish reward track • WvW Skirmish Claim Tickets are contained in each minor (there are an increasing number of minor tiers within each later reward tier, from 3 at Wood to 5 at Diamond) and final tier chest of the Skirmish reward track .…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/WvW_Skirmish_Claim_Ticket"
+    },
+    {
+      "currencyId": 31,
+      "currencyName": "Proof of Heroics",
+      "pageTitle": "Proof of Heroics",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • Notarized Scroll of Central Tyrian Heroics ( guaranteed , if all Central Tyria hero challenges have been completed) • Notarized Scroll of Maguuma Heroics (10) ( guaranteed , if all Heart of Maguuma hero challenges have been completed) • Testimony of Heroics ( guaranteed , discontinued) Discontinued • Chest of the Mists (contained only in chests obtained prior the September 22, 2017 game…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Proof_of_Heroics"
+    },
+    {
+      "currencyId": 36,
+      "currencyName": "Testimony of Desert Heroics",
+      "pageTitle": "Testimony of Desert Heroics",
+      "section": "Acquisition",
+      "summary": "Acquisition Sold by Contained in • Chest of the Mists (contained only in chests obtained prior the Febuary 28, 2022 game update, End of Dragons release) • Notarized Scroll of Desert Heroics (10) ( guaranteed , if all Elonian hero challenges have been completed) • Northern Drizzlewood Cache (10) ( guaranteed , discontinued)",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Testimony_of_Desert_Heroics"
+    },
+    {
+      "currencyId": 65,
+      "currencyName": "Testimony of Jade Heroics",
+      "pageTitle": "Testimony of Jade Heroics",
+      "section": "Acquisition",
+      "summary": "Acquisition Sold by Contained in • Chest of the Mists (contained only in chests obtained prior the October 28, 2025 game update, Visions of Eternity release) • Notarized Scroll of Jade Heroics (10) ( guaranteed , if all Canthan hero challenges have been completed)",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Testimony_of_Jade_Heroics"
+    },
+    {
+      "currencyId": 82,
+      "currencyName": "Testimony of Castoran Heroics",
+      "pageTitle": "Testimony of Castoran Heroics",
+      "section": "Acquisition",
+      "summary": "Acquisition Sold by Contained in • Amnytas Gear Box (10) ( guaranteed ) • Ascalon Weapon Skins Box (10) ( guaranteed ) • Auric Weapon Crate (10) ( guaranteed ) • Bitterfrost Frontier Cache (10) ( guaranteed ) • Bladed Glove Box (10) ( guaranteed ) • Bloodstone Cache (10) ( guaranteed ) • Canthan Armor Box (10) ( guaranteed ) • Carapace Armor Box (10) ( guaranteed ) • Castoran Gear Box (10) ( guaranteed ) • Chak Ge…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Testimony_of_Castoran_Heroics"
+    },
+    {
+      "currencyId": 25,
+      "currencyName": "Geode",
+      "pageTitle": "Geode",
+      "section": "Acquisition",
+      "summary": "Gathered from • Buried Locked Chest (1-5) ( guaranteed ) Sold by Contained in • 300 Geodes (300) ( guaranteed ) • Bag of Geodes (20) ( guaranteed ) • Black Lion Delivery Box (10-14) ( guaranteed ) • Champion Arid Devourer Cache (40) ( guaranteed ) • Champion Arid Inquest Cache (40) ( guaranteed ) • Champion Dust Mite Cache (40) ( guaranteed ) • Champion Vined Cache (40) ( guaranteed ) • Enormous Bag of Geodes (100…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Geode"
+    },
+    {
+      "currencyId": 43,
+      "currencyName": "Zephyrite Lockpick",
+      "pageTitle": "Zephyrite Lockpick",
+      "section": "Acquisition",
+      "summary": "Dropped by • Only by those in Dry Top, will not drop in other locations outside of Dry Top. Sold by Contained in • Ambrite Cache ( guaranteed ) • Ambrite Stash ( guaranteed ) • Champion Arid Devourer Cache ( guaranteed ) • Champion Arid Inquest Cache ( guaranteed ) • Champion Dust Mite Cache ( guaranteed ) • Champion Vined Cache ( guaranteed ) • Geode Cache ( guaranteed ) • Geode Hoard ( guaranteed ) • Pristine Sa…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Zephyrite_Lockpick"
+    },
+    {
+      "currencyId": 27,
+      "currencyName": "Bandit Crest",
+      "pageTitle": "Bandit Crest",
+      "section": "Acquisition",
+      "summary": "Gathered from • Found Bandit Chest (1, 3, 25) ( guaranteed ) • Lost Bandit Chest (1, 3, 25) (chance) • Magnificent Chest (Retrospective Runaround) (5) ( guaranteed ) • Tarnished Chest (1, 3, 25) ( guaranteed , x2) Dropped by • Chance to drop from bandits in The Silverwastes.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Bandit_Crest"
+    },
+    {
+      "currencyId": 40,
+      "currencyName": "Bandit Skeleton Key",
+      "pageTitle": "Bandit Skeleton Key",
+      "section": "Acquisition",
+      "summary": "Dropped by Sold by Contained in • Bandit Coin Purse (5) ( guaranteed ) • Champion Mordrem Husk Cache ( guaranteed ) • Champion Mordrem Thrasher Cache ( guaranteed ) • Gilded Chest ( guaranteed ) • Black Lion Lockbreaker Kit (5) ( choice ) • Pile of Silky Sand (chance) • Mystic Grab Bag (chance, discontinued) Achievements Completed 3 Achievements 10 Completed 5 Achievements 0 Completed 7 Achievements 0 Completed 10…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Bandit_Skeleton_Key"
+    },
+    {
+      "currencyId": 19,
+      "currencyName": "Airship Part",
+      "pageTitle": "Airship Part",
+      "section": "Acquisition",
+      "summary": "Gathered from • Airship Cargo (3-68) ( guaranteed , in Verdant Brink ) • Airship Cargo (3-28) ( guaranteed , home instances) • Chest (Defeat Mayatl the Fierce) (10) ( guaranteed ) • Chest (object) (2-3) (chance, in Verdant Brink ) • Glorious Chest (Wyvern Matriarch) (6-31) ( guaranteed ) • Large Airship Cargo (chance) • Strongbox from \"Faren's Flyer\" (chance) • Strongbox from \"Mellaggan's Valor\" (chance) • Strongb…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Airship_Part"
+    },
+    {
+      "currencyId": 41,
+      "currencyName": "Pact Crowbar",
+      "pageTitle": "Pact Crowbar",
+      "section": "Acquisition",
+      "summary": "Sold by Contained in • Airship Engine Case (12) ( guaranteed ) • Champion Mordrem Guard Cache ( guaranteed ) • Mushroom King Cache ( guaranteed ) • Personal Airship Cargo Voucher (3) ( guaranteed ) • Stonehead Cache ( guaranteed ) • Wyvern Cache ( guaranteed ) • Black Lion Lockbreaker Kit (5) ( choice ) • Mystic Grab Bag (chance, discontinued) Achievements Rewarded by • Received by completing daytime events in Ver…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Pact_Crowbar"
+    },
+    {
+      "currencyId": 22,
+      "currencyName": "Lump of Aurillium",
+      "pageTitle": "Lump of Aurillium",
+      "section": "Acquisition",
+      "summary": "Gathered from • Aurillium (1-5) ( guaranteed ) • Chest (object) (1-27) (chance, in Auric Basin ) • Exalted Chest (5, 10 x 3) (chance, Auric Basin only) • Grand Exalted Chest (5 or 10 x 3) (chance) • Great Exalted Chest (5 or 10 x 3) (chance) • Strongbox from the \"Endurance\" (1-25) ( guaranteed ) • Strongbox from the \"Obsidian Triumph\" (chance) • Strongbox from the \"Slice of Sky\" (chance) • Strongbox from the \"Stra…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Lump_of_Aurillium"
+    },
+    {
+      "currencyId": 37,
+      "currencyName": "Exalted Key",
+      "pageTitle": "Exalted Key",
+      "section": "Acquisition",
+      "summary": "Sold by • The Tarnished Treetop Priory Explorer is the only non-mastery accessible vendor for keys that is reliably present. Contained in • Arrowhead Cache ( guaranteed ) • Champion Mordrem Guard Cache ( guaranteed ) • Luminate's Cache ( guaranteed ) • Personal Exalted Chest Voucher (3) ( guaranteed ) • Pilfered Exalted Remnants (12) ( guaranteed ) • Vinetooth Cache ( guaranteed ) • Black Lion Lockbreaker Kit (5)…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Exalted_Key"
+    },
+    {
+      "currencyId": 20,
+      "currencyName": "Ley Line Crystal",
+      "pageTitle": "Ley Line Crystal",
+      "section": "Acquisition",
+      "summary": "Gathered from • Chest (object) (1-3) (chance, in Tangled Depths ) • Crystallized Supply Cache (5, 30, 40) (chance, in Tangled Depths ) • Gertrude's Satchel (1-2, 27) ( guaranteed ) • Strongbox from \"Whitebear's Pride II\" (chance) • Strongbox from the \"Cryptonym\" (1-25) ( guaranteed ) • Strongbox from the \"Plains of Golghein\" (1-25) ( guaranteed ) • Strongbox from the \"Shard of Brilliance\" (chance) • Strongbox from…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Ley_Line_Crystal"
+    },
+    {
+      "currencyId": 42,
+      "currencyName": "Vial of Chak Acid",
+      "pageTitle": "Vial of Chak Acid",
+      "section": "Acquisition",
+      "summary": "Gathered from • Gerent's Chest (1, 3, 5, 10) ( guaranteed ) Sold by Contained in • Bat Mother Cache ( guaranteed ) • Chak Crown Cache ( guaranteed ) • Chak Gullet (12) ( guaranteed ) • Personal Crystallized Supply Cache Voucher (3) ( guaranteed ) • Skelk Regurgitant Cache ( guaranteed ) • V.O.X.'s Battle Box ( guaranteed ) • Black Lion Lockbreaker Kit (5) ( choice ) • Mystic Grab Bag (chance, discontinued) Rewarde…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Vial_of_Chak_Acid"
+    },
+    {
+      "currencyId": 38,
+      "currencyName": "Machete",
+      "pageTitle": "Machete",
+      "section": "Acquisition",
+      "summary": "Gathered from • Mordremoth's Chest (3) ( guaranteed ) Sold by Contained in • Mordrem Commander's Cache ( guaranteed ) • Mordremoth Cache (3) ( guaranteed ) • Pact Commando Crate (12) ( guaranteed ) • Veteran Vined Cache ( guaranteed ) • Black Lion Lockbreaker Kit (3) ( choice ) • Chest of the Dragon's Stand Hero ( guaranteed , discontinued) • Mystic Grab Bag (chance, discontinued) Rewarded by • Awarded for progres…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Machete"
+    },
+    {
+      "currencyId": 29,
+      "currencyName": "Provisioner Token",
+      "pageTitle": "Provisioner Token",
+      "section": "Acquisition",
+      "summary": "Acquisition Sold by For a full table of acquisition and the price comparison see: Faction Provisioner Contained in • Terror Toppler's Treasure (10) ( guaranteed , discontinued)",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Provisioner_Token"
+    },
+    {
+      "currencyId": 28,
+      "currencyName": "Magnetite Shard",
+      "pageTitle": "Magnetite Shard",
+      "section": "Acquisition",
+      "summary": "Gathered from • Grand Frost Legion Chest (1-3) ( guaranteed ) • Stone Summit Chest (5-10) ( guaranteed ) • Vigil Emissary Chest (6-8) ( guaranteed , if opened with 20 Magnetite Shards ) • Vigil Emissary Chest (11-13) ( guaranteed , if opened with 40 Magnetite Shards ) • Vigil Emissary Chest (10-22) ( guaranteed , if opened with 60 Magnetite Shards ) Contained in • Steel Warband Weapon Box (5) ( choice ) • Visions…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Magnetite_Shard"
+    },
+    {
+      "currencyId": 32,
+      "currencyName": "Unbound Magic",
+      "pageTitle": "Unbound Magic",
+      "section": "Acquisition",
+      "summary": "Unbound Magic See also: Unbound Magic , a service item which is consumed automatically and grants 50 Unbound Magic Gathered from To unlock the account-wide ability to harvest Unbound Magic from season 3 resource nodes or gather from floating orbs , it is required to have at least a character that has completed the Reaper of Magic story chapter or to have purchased either Ancient Mursaat Relic or Unbound Magic Gath…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Unbound_Magic"
+    },
+    {
+      "currencyId": 34,
+      "currencyName": "Trade Contract",
+      "pageTitle": "Trade Contract",
+      "section": "Acquisition",
+      "summary": "• Rare drop from foes in Crystal Desert . Gathered from • Abandoned Chest (2-3, 6-10, 25) ( guaranteed ) • Awakened Chest (2-3, 6, 25) ( guaranteed ) • Bleached Bones (2-3, 6-10, 25) ( guaranteed ) • Branded Chest (2-3, 6-10, 25) ( guaranteed ) • Branded Chest (meta) (5-30) ( guaranteed ) • Chest (Domain of Vabbi) (2-3, 6-10, 25) ( guaranteed ) • Forgotten Chest (2-3, 6, 10, 25) ( guaranteed ) • Forgotten Debris (…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Trade_Contract"
+    },
+    {
+      "currencyId": 35,
+      "currencyName": "Elegy Mosaic",
+      "pageTitle": "Elegy Mosaic",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • 30 Elegy Mosaics (30) ( guaranteed ) • Corrupted Facet Elegy Mosaic ( guaranteed ) • Daol Brol Shiol Elegy Mosaic ( guaranteed ) • Distraught Choya Elegy Mosaic ( guaranteed ) • Forged Tormentor Elegy Mosaic ( guaranteed ) • Queen Ishraa Elegy Mosaic ( guaranteed ) • Rubedon, Trembling Earth Elegy Mosaic ( guaranteed ) • Wissper Inssani Elegy Mosaic ( guaranteed ) • Xoul Igra Zhoss Elegy…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Elegy_Mosaic"
+    },
+    {
+      "currencyId": 44,
+      "currencyName": "Trader's Key",
+      "pageTitle": "Trader's Key",
+      "section": "Acquisition",
+      "summary": "• Achieving Map bonus rewards for completing events in core Crystal Desert zones Gathered from • Bleached Bones (chance) • Branded Chest (chance) • Chest (Domain of Vabbi) (chance) • Dwarven Chest (chance) • Eerie Driftwood (chance) • Forgotten Cache (chance) • Forgotten Cache (Thunderhead Peaks) (chance) • Forgotten Chest (chance) • Forgotten Debris (chance) • Glorious Branded Chest (chance) • Glorious Chest of J…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Trader's_Key"
+    },
+    {
+      "currencyId": 39,
+      "currencyName": "Gaeting Crystal",
+      "pageTitle": "Gaeting Crystal",
+      "section": "Acquisition",
+      "summary": "Rewarded by • Rewarded for unsuccessful attempts based on the progression in the fight. • 1 shard below 75% boss health. • 3 shards total below 50% boss health. • 5 shards total below 25% boss health. Bug : Nexus of Eternity does not give any shards when unsuccessful. • Rewarded for successfully completing raid encounters: • Rewarded for killing bosses with the Challenge mode (CM) activated (10 each).…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Gaeting_Crystal"
+    },
+    {
+      "currencyId": 45,
+      "currencyName": "Volatile Magic",
+      "pageTitle": "Volatile Magic",
+      "section": "Acquisition",
+      "summary": "See also: Volatile Magic , a service item which is consumed automatically and grants, depending on the variant, either 5/50/100 Volatile Magic Gathered from Note that Volatile Magic Resonance mastery is required to gather Volatile Magic from orbs scattered throughout Living World Season 4 and The Icebrood Saga maps.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Volatile_Magic"
+    },
+    {
+      "currencyId": 47,
+      "currencyName": "Racing Medallion",
+      "pageTitle": "Racing Medallion",
+      "section": "Acquisition",
+      "summary": "Contained in • Fifteen Racing Medallions (15) ( guaranteed ) • Five Racing Medallions (5) ( guaranteed ) • Grothmar Grand Tour: Bronze (2) ( guaranteed ) • Grothmar Grand Tour: Gold (5) ( guaranteed ) • Grothmar Grand Tour: Silver (3) ( guaranteed ) • One Hundred Racing Medallions (100) ( guaranteed ) • Roller Beetle Time Trial: Bronze (2) ( guaranteed ) • Roller Beetle Time Trial: Bronze ( guaranteed , from daily…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Racing_Medallion"
+    },
+    {
+      "currencyId": 49,
+      "currencyName": "Mistborn Key",
+      "pageTitle": "Mistborn Key",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • Black Lion Lockbreaker Kit ( choice ) • Mystic Grab Bag (chance, discontinued) Rewarded by Section-stub. This key section of the article is incomplete. You can help the Guild Wars 2 Wiki by expanding it .…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Mistborn_Key"
+    },
+    {
+      "currencyId": 50,
+      "currencyName": "Festival Token",
+      "pageTitle": "Festival Token",
+      "section": "Acquisition",
+      "summary": "Gathered from • Kite Basket Supplies (chance) • Racer's Reward (36-46) ( guaranteed , first place, during Festival of the Four Winds ) • Racer's Reward (20-29) ( guaranteed , other places, during Festival of the Four Winds ) Dropped by • Dropped by foes within The Crown Pavilion .…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Festival_Token"
+    },
+    {
+      "currencyId": 51,
+      "currencyName": "Cache Key",
+      "pageTitle": "Cache Key",
+      "section": "Acquisition",
+      "summary": "Gathered from • Frost Legion Chest (Cold War) (chance) • Grand Frost Legion Chest (1-2) (chance) • Keep Lord's Chest (1-3) (chance) • Magnificent Chest (Battle Cry) (1-3) (chance) • Magnificent Chest (Claw of Jormag) (1-2) (chance) • Tribune's Chest (1-2) (chance) Dropped by • Can drop from foes in Drizzlewood Coast . Sold by • Five can be purchased per price tier, after which the price tier increases.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Cache_Key"
+    },
+    {
+      "currencyId": 58,
+      "currencyName": "War Supplies",
+      "pageTitle": "War Supplies",
+      "section": "Acquisition",
+      "summary": "Gathered from • Charr Chest (2-18) ( guaranteed ) • Destroyed Charr Vehicle (1-9) ( guaranteed ) • Enemy Supply Cache (2-18) ( guaranteed ) • Frost Legion Chest (1-9) ( guaranteed ) • Glorious Charr Chest (2-18) ( guaranteed ) • Lost Charr Supply Drop (1-9) ( guaranteed ) • Norn Chest (1-9) ( guaranteed , in Drizzlewood Coast ) • Reclaimed Supply Pile (50) ( guaranteed ) • Reclaimed Supply Pile (1-9) (chance) • Sa…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/War_Supplies"
+    },
+    {
+      "currencyId": 60,
+      "currencyName": "Tyrian Defense Seal",
+      "pageTitle": "Tyrian Defense Seal",
+      "section": "Acquisition",
+      "summary": "Contained in • Chest of the Dragon Slayer (5) ( guaranteed ) Gathered from • Bronze Rank Chest (4-10) ( guaranteed , depending on Dragon Slayer mastery level and active Dragon Boons.) • Dragons' Hoard (20-36) ( guaranteed ) • Gold Rank Chest (12-30) ( guaranteed , depending on Dragon Slayer mastery level and active Dragon Boons.) • Silver Rank Chest (8-20) ( guaranteed , depending on Dragon Slayer mastery level an…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Tyrian_Defense_Seal"
+    },
+    {
+      "currencyId": 67,
+      "currencyName": "Canach Coins",
+      "pageTitle": "Canach Coin",
+      "section": "Acquisition",
+      "summary": "Art by Casondra Logan. Gathered from • Canach Coin ( guaranteed ) • Glorious Canthan Chest (0-3) (chance, with the Commercial Hub mastery) • Jade Tech Chest (chance) Contained in • Exotic Canach Stash (100) ( guaranteed ) Rewarded by • \"Canach Says\" Consoles (which cost 1 Jade Power Charge per use) • Beginner \"Canach Says\" Console (10) • Advanced \"Canach Says\" Console (20) • Expert \"Canach Says\" Console (30)",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Canach_Coin"
+    },
+    {
+      "currencyId": 71,
+      "currencyName": "Jade Miner's Keycard",
+      "pageTitle": "Jade Miner's Keycard",
+      "section": "Acquisition",
+      "summary": "Sold by • Eight of the following exchange options are randomly available every day. They are the same for all players. The purchase options requiring research notes and karma will always be available. • The eight exchange options change at the daily reset. Keycard Exchange Service Located in Excavation Yard ( Gyala Delve ), Howling Caves ( Gyala Delve ), Jade Pools ( Gyala Delve ) and The Hollow ( Gyala Delve ).…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Jade_Miner's_Keycard"
+    },
+    {
+      "currencyId": 57,
+      "currencyName": "Blue Prophet Shard",
+      "pageTitle": "Blue Prophet Shard",
+      "section": "Acquisition",
+      "summary": "Gathered from • Grand Frost Legion Chest ( guaranteed , historical) Sold by Contained in • Community Goal Reward: Tier 5 (60) ( guaranteed , discontinued) Rewarded by • Completing any of the following raids : • Boneskinner (1-3) (historical) • Cold War (5-11) (historical) • Voice of the Fallen and Claw of the Fallen (1-3) (historical) • Also awarded for unsuccessful attempts at defeating the bosses, based on the p…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Blue_Prophet_Shard"
+    },
+    {
+      "currencyId": 54,
+      "currencyName": "Blue Prophet Crystal",
+      "pageTitle": "Blue Prophet Crystal",
+      "section": "Acquisition",
+      "summary": "Acquisition Sold by Contained in • Chest of the Visionary Echoes ( guaranteed , discontinued)",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Blue_Prophet_Crystal"
+    },
+    {
+      "currencyId": 53,
+      "currencyName": "Green Prophet Shard",
+      "pageTitle": "Green Prophet Shard",
+      "section": "Acquisition",
+      "summary": "Acquisition There is currently no way to obtain Green Prophet Shards.",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Green_Prophet_Shard"
+    },
+    {
+      "currencyId": 55,
+      "currencyName": "Green Prophet Crystal",
+      "pageTitle": "Green Prophet Crystal",
+      "section": null,
+      "summary": "Takes effect immediately upon receipt. Crystalline formations of dragon magic, veined with green. Emissaries in the Eye of the North have interest in these. Obtained from Priority Strikes or by combining shards. — In-game description Green Prophet Crystal Item type Service Rarity F Exotic Binding Account Bound Value 1 Game link API 93204 “ Takes effect immediately upon receipt.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Green_Prophet_Crystal"
+    },
+    {
+      "currencyId": 52,
+      "currencyName": "Red Prophet Shard",
+      "pageTitle": "Red Prophet Shard",
+      "section": "Acquisition",
+      "summary": "Acquisition • Whispers Emissary Chest (chance, historical) • Whispers Emissary Chest (chance, historical) • Whispers Emissary Chest (chance, historical)",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Red_Prophet_Shard"
+    },
+    {
+      "currencyId": 56,
+      "currencyName": "Red Prophet Crystal",
+      "pageTitle": "Red Prophet Crystal",
+      "section": null,
+      "summary": "Takes effect immediately upon receipt. Crystalline formations of dragon magic, veined with red. Emissaries in the Eye of the North have interest in these. Obtained from Priority Strikes or by combining shards. — In-game description Red Prophet Crystal Item type Service Rarity F Exotic Binding Account Bound Value 1 Game link API 93201 “ Takes effect immediately upon receipt.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Red_Prophet_Crystal"
+    },
+    {
+      "currencyId": 70,
+      "currencyName": "Legendary Insight",
+      "pageTitle": "Legendary Insight",
+      "section": "Acquisition",
+      "summary": "Overview Up to 78 Legendary Insights can be acquired per week by completing all raids, every daily bounty, and 10 quickplay raids. These are broken down as follows: • 44 are awarded from weekly completions; 1 from each encounter: • 15 from Heart of Thorns (Wings 1-4) • 10 from Path of Fire (Wings 5-7) • 3 from Janthir Wilds (Wing 8) • 16 from raid encounters : • 1 from Core Game — Old Lion's Court • 7 from Icebroo…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Legendary_Insight"
+    },
+    {
+      "currencyId": 7,
+      "currencyName": "Fractal Relic",
+      "pageTitle": "Fractal Relic",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • 100 Fractal Relics (100) ( guaranteed ) • Bag of Fractal Relics (15) ( guaranteed ) • Chest of Fractal Relics (100) ( guaranteed ) • Handful of Fractal Relics (3) ( guaranteed ) • Pouch of Fractal Relics (5) ( guaranteed ) Fractal rewards • Between 5 and 19 relics are dropped from the end chests for each fractal, with the exact number depending on the fractal scale.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Fractal_Relic"
+    },
+    {
+      "currencyId": 24,
+      "currencyName": "Pristine Fractal Relic",
+      "pageTitle": "Pristine Fractal Relic",
+      "section": "Acquisition",
+      "summary": "Acquisition The main source of Pristine Fractal Relics is the reward chests from doing the Daily Fractals achievements, which give a total of 15 per day if all dailies and recommended are done (3x4 for the daily chests, plus 3x1 for the recommended; an additional 12 can be gained by doing the challenge modes).…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Pristine_Fractal_Relic"
+    },
+    {
+      "currencyId": 69,
+      "currencyName": "Tales of Dungeon Delving",
+      "pageTitle": "Tale of Dungeon Delving",
+      "section": "Acquisition",
+      "summary": "Acquisition Overview • Completing dungeon explorable mode paths: • Each completion rewards 20 • Bonus for first completion per path per day rewards 80 • Completing 8 unique paths gives 150 (through Chest of Dungeoneering from Dungeon Frequenter ) • Completing a dungeon Reward Track (such as Tyrian Dungeon Explorer Track ) gives a total of 240 (through four respective <Dungeon> Token Loot Boxes ) • Completing all D…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Tale_of_Dungeon_Delving"
+    },
+    {
+      "currencyId": 5,
+      "currencyName": "Ascalonian Tear",
+      "pageTitle": "Ascalonian Tear",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • 300 Ascalonian Tears ( guaranteed , historical) • Bag of Ascalonian Tears (150) ( guaranteed , discontinued) Other • 20 Ascalonian Tears were given for a completion of each chosen Ascalonian Catacombs explorable path, with a bonus 80 for each path once a day.",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Ascalonian_Tear"
+    },
+    {
+      "currencyId": 9,
+      "currencyName": "Seal of Beetletun",
+      "pageTitle": "Seal of Beetletun",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • 300 Seals of Beetletun ( guaranteed , historical) • Bag of Seals of Beetletun (150) ( guaranteed , historical) Other • 20 Seals of Beetletun were given for a completion of each chosen Caudecus's Manor explorable path, with a bonus 80 for each path once a day.",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Seal_of_Beetletun"
+    },
+    {
+      "currencyId": 11,
+      "currencyName": "Deadly Bloom",
+      "pageTitle": "Deadly Bloom",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • 300 Deadly Blooms ( guaranteed , historical) • Bag of Deadly Blooms (150) ( guaranteed , historical) Other • 20 Deadly Blooms are given for a completion of each chosen Twilight Arbor explorable path, with a bonus 80 for each path once a day.",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Deadly_Bloom"
+    },
+    {
+      "currencyId": 10,
+      "currencyName": "Manifesto of the Moletariate",
+      "pageTitle": "Manifesto of the Moletariate",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • 300 Manifestos of the Moletariate ( guaranteed , historical) • Bag of Manifestos of the Moletariate ( guaranteed , discontinued) Other • 20 Manifestos of the Moletariate are given for a completion of each chosen Sorrow's Embrace explorable path, with a bonus 80 for each path once a day.",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Manifesto_of_the_Moletariate"
+    },
+    {
+      "currencyId": 13,
+      "currencyName": "Flame Legion Charr Carving",
+      "pageTitle": "Flame Legion Charr Carving",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • 300 Flame Legion Charr Carvings ( guaranteed , historical) • Bag of Flame Legion Carvings (150) ( guaranteed , discontinued) Other • 20 Flame Legion Charr Carvings are given for a completion of each chosen Citadel of Flame explorable path, with a bonus 80 for each path once a day.",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Flame_Legion_Charr_Carving"
+    },
+    {
+      "currencyId": 12,
+      "currencyName": "Symbol of Koda",
+      "pageTitle": "Symbol of Koda",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • 300 Symbols of Koda ( guaranteed , historical) • Bag of Symbols of Koda ( guaranteed , discontinued) Other • 20 Symbols of Koda are given for a completion of each chosen Honor of the Waves explorable path, with a bonus 80 for each path once a day.",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Symbol_of_Koda"
+    },
+    {
+      "currencyId": 14,
+      "currencyName": "Knowledge Crystal",
+      "pageTitle": "Knowledge Crystal",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • 300 Knowledge Crystals ( guaranteed , historical) • Bag of Knowledge Crystals ( guaranteed , discontinued) Other • 20 Knowledge Crystals are given for a completion of each chosen Crucible of Eternity explorable path, with a bonus 80 for each path once a day.",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Knowledge_Crystal"
+    },
+    {
+      "currencyId": 6,
+      "currencyName": "Shard of Zhaitan",
+      "pageTitle": "Shard of Zhaitan",
+      "section": "Acquisition",
+      "summary": "Acquisition Contained in • 300 Shards of Zhaitan (300) ( guaranteed , historical) • Bag of Shards of Zhaitan (150) ( guaranteed , discontinued) Other • 20 Shards of Zhaitan are given for a completion of each chosen Arah explorable path, with a bonus 80 for each path once a day.",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Shard_of_Zhaitan"
+    },
+    {
+      "currencyId": 59,
+      "currencyName": "Unstable Fractal Essence",
+      "pageTitle": "Unstable Fractal Essence",
+      "section": "Acquisition",
+      "summary": "Acquisition Sold by Rewarded by • Completing the any of the following fractals: • Kinfall Fractal (40) ( Challenge Mode ) • Lonely Tower Fractal (40) ( Challenge Mode ) • Nightmare Fractal (40) ( Challenge Mode ) • Shattered Observatory Fractal (40) ( Challenge Mode ) • Silent Surf Fractal (40) ( Challenge Mode ) • Sunqua Peak Fractal (40) ( Challenge Mode )",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Unstable_Fractal_Essence"
+    },
+    {
+      "currencyId": 84,
+      "currencyName": "Monumental Token",
+      "pageTitle": "Monumental Token",
+      "section": "Acquisition",
+      "summary": "Acquisition Sold by For a cost comparison, see: Coordinator Genni#Notes",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Monumental_Token"
+    },
+    {
+      "currencyId": 72,
+      "currencyName": "Static Charge",
+      "pageTitle": "Static Charge",
+      "section": "Acquisition",
+      "summary": "Gathered from • Greater Arcane Chest (4-18) ( guaranteed , in Skywatch Archipelago ) • Latent Magic (2-4) ( guaranteed , in Skywatch Archipelago ) • Lesser Arcane Chest (2-10) ( guaranteed , in Skywatch Archipelago ) Contained in • Black Lion Delivery Box (10-20) ( guaranteed ) • Extra-Large Static Charge (10) ( guaranteed ) • Large Static Charge (5) ( guaranteed ) • Skywatch Archipelago Strongbox (2-10) ( guarant…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Static_Charge"
+    },
+    {
+      "currencyId": 73,
+      "currencyName": "Pinch of Stardust",
+      "pageTitle": "Pinch of Stardust",
+      "section": "Acquisition",
+      "summary": "Gathered from • Flower (25) ( guaranteed , can be collected only once) • Greater Arcane Chest (4-18) ( guaranteed , in Amnytas ) • Latent Magic (2-4) ( guaranteed , in Amnytas ) • Lesser Arcane Chest (2-10) ( guaranteed , in Amnytas ) • Misplaced Books (25) ( guaranteed , can be collected only once) • Ore (25) ( guaranteed , can be collected only once) • Strange Orb (25) ( guaranteed , can be collected only once)…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Pinch_of_Stardust"
+    },
+    {
+      "currencyId": 75,
+      "currencyName": "Calcified Gasp",
+      "pageTitle": "Calcified Gasp",
+      "section": "Acquisition",
+      "summary": "Gathered from • Greater Arcane Chest (4-18) ( guaranteed , in Inner Nayos ) • Latent Magic (2-4) ( guaranteed , in Inner Nayos ) • Lesser Arcane Chest (2-10) ( guaranteed , in Inner Nayos ) Contained in • Black Lion Delivery Box (10-20) ( guaranteed ) • Extra-Large Calcified Gasp (10) ( guaranteed ) • Ignaxious's Hoard (5, 10, 15) ( guaranteed ) • Inner Nayos: Hero's Chest (100) ( guaranteed ) • Large Calcified Ga…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Calcified_Gasp"
+    },
+    {
+      "currencyId": 78,
+      "currencyName": "Fine Rift Essence",
+      "pageTitle": "Fine Rift Essence",
+      "section": "Acquisition",
+      "summary": "Sold by Rewarded by • Completing Mists Rifts during Rift Hunting . Receive 3-7 for completing the pre-boss event of any tier rift, and 3-55 for completing the boss event depending on mastery and motivation use. See Rift essence for detailed numbers. • Completing Convergences (12-25).…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Fine_Rift_Essence"
+    },
+    {
+      "currencyId": 80,
+      "currencyName": "Masterwork Rift Essence",
+      "pageTitle": "Masterwork Rift Essence",
+      "section": "Acquisition",
+      "summary": "Acquisition • Completing Kryptis rifts during Rift Hunting on tier 2. Receive 3-64 for completing the boss event depending on mastery and motivation use. See Rift essence for detailed numbers.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Masterwork_Rift_Essence"
+    },
+    {
+      "currencyId": 79,
+      "currencyName": "Rare Rift Essence",
+      "pageTitle": "Rare Rift Essence",
+      "section": "Acquisition",
+      "summary": "Acquisition • Completing Kryptis rifts during Rift Hunting on tier 3. Receive 3-64 for completing the boss event depending on mastery and motivation use. See Rift essence for detailed numbers.…",
+      "sourceUrl": "https://wiki.guildwars2.com/wiki/Rare_Rift_Essence"
+    }
+  ]
+}
