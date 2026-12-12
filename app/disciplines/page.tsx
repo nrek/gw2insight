@@ -97,7 +97,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
         })
       : null;
   const history = view && active ? craftHistory(db, active.id, saved?.id ?? "", view) : undefined;
-  if (saved && view && !history?.pending) issueBatch(db, saved.id, view);
+  if (saved && view) issueBatch(db, saved.id, view);
   const combined = freshness?.rows.find((row) => row.resource === "characters")?.payload;
   const learned = learnedDisciplines(
     Array.isArray(combined) ? combined.find((c) => c?.name === character)?.crafting : null,

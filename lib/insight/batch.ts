@@ -178,6 +178,30 @@ function cost(s: Ledger, currency: number) {
   return s.costs.get(currency) ?? 0;
 }
 
+/** Collapse repeated planner trace rows without changing their first dependency position. */
+export function groupActions(actions: Action[]) {
+  const grouped: Action[] = [];
+  const indexes = new Map<string, number>();
+  for (const action of actions) {
+    const key = JSON.stringify([
+      action.tag,
+      action.name,
+      action.itemId ?? null,
+      action.recipeId ?? null,
+      action.detail,
+      action.checkedAt ?? null,
+    ]);
+    const index = indexes.get(key);
+    if (index === undefined) {
+      indexes.set(key, grouped.length);
+      grouped.push({ ...action });
+    } else {
+      grouped[index] = { ...grouped[index], count: grouped[index].count + action.count };
+    }
+  }
+  return grouped;
+}
+
 function locate(s: Ledger, id: number, name: string, count: number, actor: string) {
   for (const row of s.stock) {
     if (row.itemId !== id || row.count <= 0 || count <= 0 || (row.boundTo && row.boundTo !== actor))
@@ -547,7 +571,7 @@ function evaluate(
       ? purchase(resolver, s, recipe.outputItemId, recipe.name, missing, true)
       : 0;
   let blocker: Block | undefined;
-  const limit = spend ? 1 : CAP; // Price the smallest next increment before committing to a bulk order.
+  const limit = CAP;
   while (
     !buyOutput &&
     crafts < limit &&
@@ -579,8 +603,10 @@ function evaluate(
     s = draft;
     crafts++;
   }
-  const actions = s.actions;
-  const discovered = actions.filter((a) => a.recipeId === recipe.id && a.tag === "Discover").length;
+  const discovered = s.actions.filter(
+    (a) => a.recipeId === recipe.id && a.tag === "Discover",
+  ).length;
+  const actions = groupActions(s.actions);
   const progress = item
     ? request.quantity - Math.max(0, missing - crafts * recipe.outputCount - purchasedOutput)
     : s.xp;
@@ -664,10 +690,12 @@ export function nextBatch(input: PlannerInput) {
       (a, b) =>
         Number(a.crafts === 0 && !a.fulfilled && !a.purchasedOutput) -
           Number(b.crafts === 0 && !b.fulfilled && !b.purchasedOutput) ||
-        Number(a.buying) - Number(b.buying) ||
+        Number(!a.fulfilled) - Number(!b.fulfilled) ||
+        (request.preference === "owned" ? Number(a.buying) - Number(b.buying) : 0) ||
         (request.preference === "fast" ? a.actions.length - b.actions.length : 0) ||
-        (request.preference === "gold" || a.buying ? a.copper - b.copper : 0) ||
+        (request.preference === "gold" ? a.copper - b.copper : 0) ||
         b.progress - a.progress ||
+        a.copper - b.copper ||
         a.actions.length - b.actions.length ||
         a.recipe.id - b.recipe.id,
     );

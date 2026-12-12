@@ -103,10 +103,15 @@ export function craftHistory(
     const p = JSON.parse(entry.payload) as Progress;
     if (p.generation !== view.accountGeneration) continue;
     const pin = JSON.parse(entry.goal_payload) as Pin;
-    const source =
+    const source = readCraftSource(
+      db,
+      profileId,
       p.actor === view.input.request.actor && p.discipline === view.input.request.discipline
-        ? view
-        : readCraftSource(db, profileId, pin.request);
+        ? view.input.request
+        : pin.request,
+      Date.now(),
+      false,
+    );
     const latest = (name: string) =>
       source.coverage.some(
         (c) => c.source === name && c.state === "fresh" && (c.at ?? "") > entry.confirmed_at,
@@ -138,9 +143,7 @@ export function craftHistory(
         continue;
       }
     }
-    // Review saved batches before allocating stock or discovery to a second pin on the same account.
-    pending = true;
-    break;
+    if (entry.goal_id === goalId) pending = true;
   }
   const consumed = new Set(
     view.plan.primary?.actions
@@ -254,9 +257,6 @@ export async function confirmCraftBatch(
         : null;
   if (pin.generation !== view.accountGeneration || !progress || view.changed || !view.hasActor) {
     throw new ProfileError("The batch changed. Open the latest plan before confirming.", 409);
-  }
-  if (craftHistory(db, profileId, id, view).pending) {
-    throw new ProfileError("Waiting for ArenaNet to verify a previous batch.", 409);
   }
   if (
     view.revision !== revision &&

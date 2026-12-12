@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { faCaretDown } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CurrencyIcon } from "@/components/catalog-ui";
 import { PUBLIC_CATALOG_SUPPORT } from "@/lib/data-contracts";
 import {
@@ -143,7 +145,7 @@ export default async function WalletsPage({
                   aria-hidden="true"
                   className="text-xl text-mute transition-transform group-open:rotate-180"
                 >
-                  ⌄
+                  <FontAwesomeIcon icon={faCaretDown} className="h-4 w-4" />
                 </span>
               </summary>
               <div className="border-t border-line bg-ink/30 px-4 py-5 sm:px-[4.25rem]">

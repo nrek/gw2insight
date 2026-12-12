@@ -29,6 +29,95 @@ const numeric = (value: unknown) =>
 const numberList = (value: unknown): number[] | null =>
   Array.isArray(value) && value.every(numeric) ? value : null;
 
+type ConfirmedProgress = {
+  revision: string;
+  actor: string;
+  discipline: string;
+  generation: string;
+  consumed: [number, number][];
+  discover: number[];
+  output: [number, number] | null;
+  minimumRating: number;
+  reportedRating: number | null;
+};
+
+function pendingProgress(db: DatabaseSync, profileId: string) {
+  const rows = db
+    .prepare(
+      `SELECT c.revision, c.payload FROM craft_confirmations c
+      JOIN insight_goals g ON g.id = c.goal_id
+      WHERE g.profile_id = ? AND c.reconciled_at IS NULL
+      ORDER BY c.confirmed_at, c.revision`,
+    )
+    .all(profileId) as { revision: string; payload: string }[];
+  return rows.flatMap(({ revision, payload }) => {
+    try {
+      const value = JSON.parse(payload) as Partial<ConfirmedProgress>;
+      if (
+        typeof value.actor !== "string" ||
+        typeof value.discipline !== "string" ||
+        typeof value.generation !== "string" ||
+        !Array.isArray(value.consumed) ||
+        !Array.isArray(value.discover) ||
+        !numeric(value.minimumRating)
+      )
+        return [];
+      return [{ ...value, revision } as ConfirmedProgress];
+    } catch {
+      return [];
+    }
+  });
+}
+
+function projectConfirmedProgress(
+  input: PlannerInput,
+  rows: ConfirmedProgress[],
+  accountGeneration: string,
+) {
+  for (const row of rows) {
+    if (
+      row.generation !== accountGeneration ||
+      row.actor !== input.request.actor ||
+      row.discipline !== input.request.discipline
+    )
+      continue;
+    for (const pair of row.consumed) {
+      if (!Array.isArray(pair) || !numeric(pair[0]) || !numeric(pair[1])) continue;
+      let excess = Math.max(
+        0,
+        input.stock
+          .filter((stock) => stock.itemId === pair[0])
+          .reduce((total, stock) => total + stock.count, 0) - pair[1],
+      );
+      for (const stock of [...input.stock].reverse()) {
+        if (stock.itemId !== pair[0] || !excess) continue;
+        const removed = Math.min(stock.count, excess);
+        stock.count -= removed;
+        excess -= removed;
+      }
+    }
+    if (Array.isArray(row.output) && numeric(row.output[0]) && numeric(row.output[1])) {
+      const have = input.stock
+        .filter((stock) => stock.itemId === row.output![0])
+        .reduce((total, stock) => total + stock.count, 0);
+      if (row.output[1] > have)
+        input.stock.push({
+          itemId: row.output[0],
+          count: row.output[1] - have,
+          location: "Player-confirmed progress",
+        });
+    }
+    for (const recipeId of row.discover) if (numeric(recipeId)) input.known.add(recipeId);
+    const reported =
+      typeof row.reportedRating === "number" &&
+      numeric(row.reportedRating) &&
+      row.reportedRating <= 500
+        ? row.reportedRating
+        : null;
+    input.rating = Math.max(input.rating ?? 0, row.minimumRating, reported ?? 0);
+  }
+}
+
 function details(row: SnapshotRow | undefined, actor: string, field: string) {
   const all = record(row?.payload);
   const data = record(all && Object.hasOwn(all, actor) ? all[actor] : null);
@@ -97,6 +186,7 @@ export function readCraftSource(
   profileId: string,
   request: CraftRequest,
   now = Date.now(),
+  projectConfirmed = true,
 ) {
   const profile = getProfile(db, profileId);
   const snapshots = snapshotMap(readSnapshots(db, profileId, new Date(now)));
@@ -290,8 +380,14 @@ export function readCraftSource(
     stock,
     [...known].sort((a, b) => a - b),
   ]);
+  const confirmations = projectConfirmed ? pendingProgress(db, profileId) : [];
+  projectConfirmedProgress(input, confirmations, accountGeneration);
   const version = digest([
     observation,
+    input.rating,
+    input.stock,
+    [...input.known].sort((a, b) => a - b),
+    confirmations.map((row) => row.revision),
     [...wallet].sort(([a], [b]) => a - b),
     coverage.map((c) => c.state),
     reserved,

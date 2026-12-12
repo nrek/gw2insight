@@ -23,7 +23,6 @@ function firstAction(steps: Action[]) {
 }
 
 function batchHeading({
-  pending,
   changed,
   targetReached,
   actionable,
@@ -32,7 +31,6 @@ function batchHeading({
   buying,
   fulfilled,
 }: {
-  pending: boolean;
   changed: boolean;
   targetReached: boolean;
   actionable: boolean;
@@ -41,7 +39,6 @@ function batchHeading({
   buying: boolean;
   fulfilled: boolean;
 }) {
-  if (pending) return "Waiting for ArenaNet";
   if (changed) return "Refresh in progress";
   if (targetReached) return "Target reached";
   if (!actionable) return fulfilled ? "Already owned" : "Check in game";
@@ -71,7 +68,7 @@ export async function CraftBatchCard({
   const { input, plan } = view;
   const { request } = input;
   const batch = plan.primary;
-  const materialsBatch = !history?.pending && !view.changed ? (batch ?? plan.blocked[0]) : null;
+  const materialsBatch = !view.changed ? (batch ?? plan.blocked[0]) : null;
   const head = batch ? firstAction(batch.actions) : null;
   const issue = batch?.blocker ?? plan.blocked.find((b) => b.blocker)?.blocker;
   const inputIssues = view.coverage.filter((c) => c.state !== "fresh");
@@ -106,7 +103,6 @@ export async function CraftBatchCard({
   const targetReached =
     request.intent === "level" && input.rating !== null && input.rating >= request.target;
   const heading = batchHeading({
-    pending: Boolean(history?.pending),
     changed: view.changed,
     targetReached,
     actionable,
@@ -169,11 +165,12 @@ export async function CraftBatchCard({
         </p>
       ) : null}
       {history?.pending ? (
-        <p className="text-sm text-paper">
-          Refresh after ArenaNet updates your inventory, rating, and any newly discovered recipe.
-          Stock won’t be assigned to another confirmed batch meanwhile.
+        <p className="rounded-md border border-brass/40 bg-brass/5 p-3 text-sm text-paper">
+          Showing the next batch using progress you marked complete. ArenaNet verification is still
+          pending, so confirm the quantities in game before crafting.
         </p>
-      ) : view.changed ? (
+      ) : null}
+      {view.changed ? (
         <p className="text-sm text-paper">
           The snapshot changed while loading evidence. Refresh to see the new batch.
         </p>
@@ -293,7 +290,7 @@ export async function CraftBatchCard({
           </Suspense>
         </details>
       ) : null}
-      {!history?.pending && !view.changed ? (
+      {!view.changed ? (
         <details>
           <summary className="cursor-pointer text-sm text-brass">
             Evidence and alternatives
@@ -376,7 +373,6 @@ export async function CraftBatchCard({
           profileId={profileId}
           id={goalId}
           revision={actionable ? view.revision : null}
-          waiting={Boolean(history?.pending)}
         />
       ) : null}
       <div className="flex flex-wrap gap-3 text-sm">
@@ -406,7 +402,7 @@ export async function PinnedCraftCard({ db, goal }: { db: DatabaseSync; goal: In
     );
   }
   const history = craftHistory(db, goal.profileId, goal.id, view);
-  if (!history.pending) issueBatch(db, goal.id, view);
+  issueBatch(db, goal.id, view);
   return (
     <CraftBatchCard
       db={db}

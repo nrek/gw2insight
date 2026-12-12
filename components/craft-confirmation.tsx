@@ -7,12 +7,10 @@ export function CraftConfirmation({
   id,
   revision,
   profileId,
-  waiting,
 }: {
   id: string;
   revision: string | null;
   profileId: string;
-  waiting: boolean;
 }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
@@ -39,7 +37,15 @@ export function CraftConfirmation({
           router.refresh();
           return;
         }
-        setNote("Marked complete by you. Checking ArenaNet…");
+        setNote("Marked complete by you. Loading your next batch…");
+        router.refresh();
+        void fetch("/api/sync", {
+          method: "POST",
+          headers: { "x-expected-profile": profileId },
+        })
+          .then(() => router.refresh())
+          .catch(() => undefined);
+        return;
       }
       const refreshed = await fetch("/api/sync", {
         method: "POST",
@@ -60,7 +66,7 @@ export function CraftConfirmation({
 
   return (
     <div className="mt-3 space-y-2">
-      {waiting || !revision ? (
+      {!revision ? (
         <button
           type="button"
           disabled={!ready || busy}

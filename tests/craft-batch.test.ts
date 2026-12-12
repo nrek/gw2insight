@@ -3,6 +3,7 @@ import test from "node:test";
 import { craftExperience, xpRequired } from "../lib/craft-xp";
 import { openDatabase } from "../lib/db";
 import {
+  groupActions,
   nextBatch,
   sellFill,
   type CraftRequest,
@@ -49,6 +50,22 @@ const input = (partial: Partial<PlannerInput> = {}): PlannerInput => ({
   ...partial,
 });
 const components = stock([19808, 5], [13119, 5], [13118, 5]);
+
+test("repeated action rows are grouped at their first dependency position", () => {
+  const actions = groupActions([
+    { tag: "Owned", name: "Thread", itemId: 1, count: 1, detail: "Bag 1" },
+    { tag: "Craft", name: "Lining", recipeId: 2, count: 1, detail: "1 per craft" },
+    { tag: "Owned", name: "Thread", itemId: 1, count: 1, detail: "Bag 1" },
+    { tag: "Craft", name: "Lining", recipeId: 2, count: 1, detail: "1 per craft" },
+  ]);
+  assert.deepEqual(
+    actions.map(({ tag, name, count }) => [tag, name, count]),
+    [
+      ["Owned", "Thread", 2],
+      ["Craft", "Lining", 2],
+    ],
+  );
+});
 
 test("nested bill counts exact yields, allocates shared inputs once, and puts covered rows last", () => {
   const recipes = INSIGHT_RECIPES.filter((r) => [402, 55, 267, 275, 12].includes(r.id)).map((r) =>
@@ -318,6 +335,29 @@ test("item goals learn a verified owned sheet or buy the output instead of claim
   assert.equal(bought.xp, 0);
 });
 
+test("paid planning recommends the full affordable quantity instead of one purchased craft", () => {
+  const recipe: CatalogRecipe = {
+    ...helm,
+    unlock: "automatic",
+    ingredients: [{ itemId: 999001, name: "Test Ingot", count: 1 }],
+  };
+  const batch = nextBatch(
+    input({
+      request: { ...request, intent: "item", recipeId: recipe.id, quantity: 10 },
+      recipes: [recipe],
+      listings: new Map([
+        [999001, { checkedAt: new Date().toISOString(), offers: [{ count: 10, copper: 1 }] }],
+      ]),
+      wallet: new Map([[1, 10]]),
+    }),
+  ).primary!;
+  assert.equal(batch.crafts, 10);
+  assert.equal(batch.fulfilled, true);
+  assert.equal(batch.copper, 10);
+  assert.equal(batch.actions.find((action) => action.tag === "Buy")?.count, 10);
+  assert.equal(batch.actions.find((action) => action.tag === "Craft")?.count, 10);
+});
+
 test("an eligible alternate can make a transferable component without earning the target XP", () => {
   const component = INSIGHT_RECIPES.find((r) => r.id === 55)!;
   const gated = { ...component, minRating: 125 };
@@ -527,6 +567,15 @@ test("actor-bound stacks, last-good storage, profile isolation, and idempotent p
     });
     assert.equal(craftHistory(db, profile.id, id, view).pending, true);
     assert.equal(craftHistory(db, profile.id, id, view).reportedRating, 110);
+    const projected = readCraftSource(db, profile.id, request);
+    assert.equal(projected.input.rating, view.plan.primary!.rating);
+    assert.equal(
+      projected.input.stock
+        .filter((row) => components.some((component) => component.itemId === row.itemId))
+        .reduce((total, row) => total + row.count, 0),
+      0,
+    );
+    assert.ok((await planForProfile(db, profile.id, request)).plan.blocked.length > 0);
     const later = new Date(Date.now() + 1000).toISOString();
     save(view.plan.primary!.rating, 0, later);
     const fresh = readCraftSource(db, profile.id, request);
