@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { faCaretDown, faCaretUp } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import background from "../.assets/background.png";
 import { BrandLogo } from "@/components/brand-logo";
 import { ActivityControls } from "@/components/activity-controls";
@@ -246,12 +248,8 @@ function refreshKeepingScroll(refresh: () => void) {
   refresh();
 }
 
-function Chevron({ open }: { open: boolean }) {
-  return (
-    <svg viewBox="0 0 12 8" className={`h-3 w-3 ${open ? "rotate-180" : ""}`} aria-hidden>
-      <path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
+function NavigationCaret({ open }: { open: boolean }) {
+  return <FontAwesomeIcon icon={open ? faCaretUp : faCaretDown} className="h-3 w-3" aria-hidden />;
 }
 
 function navCurrent(pathname: string, href: string) {
@@ -538,7 +536,7 @@ export function AppShell({
                 >
                   <NavIcon icon={group.icon} />
                   <span className="flex-1">{group.label}</span>
-                  <Chevron open={open} />
+                  <NavigationCaret open={open} />
                 </button>
                 {open ? (
                   <div id={`desktop-nav-${group.id}`}>

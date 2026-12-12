@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CurrencyIcon } from "@/components/catalog-ui";
+import { PUBLIC_CATALOG_SUPPORT } from "@/lib/data-contracts";
 import {
   CATALOG_META,
   EARNING_SOURCES,
@@ -10,6 +11,10 @@ import { getDb } from "@/lib/db";
 import { getActiveProfile } from "@/lib/session";
 import { formatWalletBalance, hideEmptyWalletBalance } from "@/lib/wallet-view";
 import { listWishlistGoals, readWalletState, wishlistCurrencyIds } from "@/lib/wishlist";
+
+const EARNING_ROUTES_PROVIDED_BY_API = PUBLIC_CATALOG_SUPPORT.some(
+  (support) => support.domain === "acquisition-relationships" && support.source === "arenanet",
+);
 
 export default async function WalletsPage({
   searchParams,
@@ -175,7 +180,9 @@ export default async function WalletsPage({
                       ))}
                       {sources.length === 0 ? (
                         <p className="text-sm text-mute">
-                          No verified earning routes are indexed yet.
+                          {EARNING_ROUTES_PROVIDED_BY_API
+                            ? "--"
+                            : "Earning routes not provided by API"}
                         </p>
                       ) : null}
                       {sources.length > 3 ? (
