@@ -143,7 +143,20 @@ export const EARNING_SOURCES: EarningSource[] = [
   },
 ];
 
-export const VENDOR_OFFERS = marketplaceSnapshot.offers as VendorOffer[];
+function normalizeOfferActivity(offer: VendorOffer): VendorOffer {
+  if (/^gem store(?:\/|$)/i.test(offer.vendor)) {
+    return {
+      ...offer,
+      requirement: { verified: true, anyOf: ["gem-store"] },
+      family: "commerce-gem-store",
+    };
+  }
+  return offer;
+}
+
+export const VENDOR_OFFERS = (marketplaceSnapshot.offers as VendorOffer[]).map(
+  normalizeOfferActivity,
+);
 export const CATALOG_META = {
   refreshedAt: marketplaceSnapshot.refreshedAt,
   sourceRows: marketplaceSnapshot.sourceRows,
@@ -166,5 +179,5 @@ export function offersForReward(rewardId: string) {
 }
 
 export function activityIdsForCatalog(): ActivityId[] {
-  return ["open-world", "fractals", "raids", "strikes", "dungeons", "pvp", "wvw"];
+  return ["open-world", "fractals", "raids", "strikes", "dungeons", "pvp", "wvw", "gem-store"];
 }

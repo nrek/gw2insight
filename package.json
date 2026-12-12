@@ -12,9 +12,13 @@
     "format:check": "prettier --check .",
     "sync": "tsx scripts/sync-once.ts",
     "recipes:refresh": "tsx scripts/refresh-discipline-goals.ts",
-    "catalog:refresh": "tsx scripts/refresh-marketplace-catalog.ts"
+    "catalog:refresh": "tsx scripts/refresh-marketplace-catalog.ts",
+    "catalog:images": "tsx scripts/refresh-marketplace-catalog.ts --images-only"
   },
   "dependencies": {
+    "@fortawesome/fontawesome-svg-core": "^7.3.1",
+    "@fortawesome/free-solid-svg-icons": "^7.3.1",
+    "@fortawesome/react-fontawesome": "^3.5.0",
     "next": "^15.5.29",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

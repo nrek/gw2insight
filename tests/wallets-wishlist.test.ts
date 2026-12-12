@@ -13,6 +13,7 @@ import {
   EARNING_SOURCES,
   NON_COIN_CURRENCIES,
   VENDOR_OFFERS,
+  activityIdsForCatalog,
   type VendorOffer,
 } from "../lib/marketplace-catalog";
 import {
@@ -141,6 +142,8 @@ test("activity preferences default to all, preserve explicit empty, and restore 
   assert.deepEqual(saveActivityPreferences(db, first.id, []), []);
   assert.deepEqual(readActivityPreferences(db, first.id), []);
   assert.deepEqual(readActivityPreferences(db, second.id), allActivities());
+  assert.ok(allActivities().includes("gem-store"));
+  assert.ok(activityIdsForCatalog().includes("gem-store"));
 });
 
 test("relevance separates any routes, mandatory combinations, unrestricted, and unknown", () => {
@@ -195,6 +198,30 @@ test("marketplace groups offers by stable reward identity before facets and pagi
     Object.values(results.categoryCounts).reduce((sum, count) => sum + count, 0),
     2,
   );
+});
+
+test("Gem Store is independently selectable without including WvW", () => {
+  const db = openDatabase(":memory:");
+  const profile = createProfile(db, { name: "Gem Store" });
+  const wallet = readWalletState(db, profile.id);
+  const gemStoreOffer = VENDOR_OFFERS.find(
+    (offer) => offer.availability === "verified" && /^gem store(?:\/|$)/i.test(offer.vendor),
+  );
+  const wvwOffer = VENDOR_OFFERS.find(
+    (offer) => offer.availability === "verified" && offer.requirement.anyOf?.includes("wvw"),
+  );
+  assert.ok(gemStoreOffer);
+  assert.ok(wvwOffer);
+  assert.deepEqual(gemStoreOffer.requirement, { verified: true, anyOf: ["gem-store"] });
+
+  const results = buildMarketplaceResults(
+    [gemStoreOffer, wvwOffer],
+    marketplaceFilters({ activities: "mine" }),
+    ["gem-store"],
+    wallet,
+  );
+  assert.equal(results.filteredTotal, 1);
+  assert.equal(results.rewards[0]?.offer.vendor, "Gem Store");
 });
 
 test("marketplace constraints stay on the same offer and affordability requires fresh evidence", () => {

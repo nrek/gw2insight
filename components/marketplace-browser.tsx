@@ -1,5 +1,7 @@
 "use client";
 
+import { faHashtag } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -11,6 +13,27 @@ import type {
 } from "@/lib/marketplace-view";
 
 type WalletSummary = { id: number; name: string; amount: number | null; icon: string | null };
+
+function RewardIcon({ icon }: { icon: string | null }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => setFailed(false), [icon]);
+
+  if (icon && !failed) {
+    return (
+      <img src={icon} alt="" className="h-16 w-16 object-contain" onError={() => setFailed(true)} />
+    );
+  }
+  return (
+    <span
+      role="img"
+      aria-label="No reward image available"
+      className="flex h-16 w-16 items-center justify-center rounded border border-line text-mute"
+    >
+      <FontAwesomeIcon icon={faHashtag} className="h-7 w-7" />
+    </span>
+  );
+}
 
 function pageForResize(
   previousPage: number,
@@ -247,13 +270,7 @@ export function MarketplaceBrowser({
                   aria-label={`View details for ${reward.name}`}
                 >
                   <span className="flex h-28 w-full items-center justify-center bg-ink/60">
-                    {reward.icon ? (
-                      <img src={reward.icon} alt="" className="h-16 w-16 object-contain" />
-                    ) : (
-                      <span className="flex h-16 w-16 items-center justify-center rounded border border-line text-xs text-mute">
-                        {reward.type}
-                      </span>
-                    )}
+                    <RewardIcon icon={reward.icon} />
                   </span>
                   <span className="flex flex-1 flex-col p-4">
                     <span className="text-xs tracking-[0.15em] text-brass uppercase">
@@ -473,9 +490,7 @@ export function MarketplaceBrowser({
         {details ? (
           <div className="p-5 md:p-7">
             <div className="flex items-start gap-4">
-              {details.icon ? (
-                <img src={details.icon} alt="" className="h-16 w-16 object-contain" />
-              ) : null}
+              <RewardIcon icon={details.icon} />
               <div className="min-w-0 flex-1">
                 <p className="text-xs tracking-[0.15em] text-brass uppercase">
                   {details.category} · {details.type}

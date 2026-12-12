@@ -8,6 +8,7 @@ const OUTPUT_DIR = path.resolve(process.cwd(), "lib/generated");
 const CURRENCIES_PATH = path.join(OUTPUT_DIR, "currencies.json");
 const MARKETPLACE_PATH = path.join(OUTPUT_DIR, "marketplace.json");
 const PAGE_SIZE = 250;
+const WIKI_IMAGE_BATCH_SIZE = 20;
 const SEMANTIC_MAX_OFFSET = 5_000;
 const PARTITION_PREFIXES = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("");
 
@@ -16,6 +17,13 @@ type WikiPage = { fulltext: string; fullurl: string };
 type Printouts = Record<string, unknown[]>;
 type WikiResult = { printouts: Printouts; fulltext: string; fullurl: string };
 type Item = { id: number; name: string; type: string; icon?: string; details?: { type?: string } };
+type WikiPageImageResponse = {
+  query?: {
+    normalized?: { from: string; to: string }[];
+    redirects?: { from: string; to: string }[];
+    pages?: { title: string; thumbnail?: { source: string } }[];
+  };
+};
 type Cost =
   | { kind: "currency"; currencyId: number; amount: number }
   | { kind: "item"; itemId: number; name: string; amount: number }
@@ -27,7 +35,7 @@ async function getJson<T>(url: string): Promise<T> {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const response = await fetch(url, { headers });
     if (response.ok) return (await response.json()) as T;
-    if (![429, 502, 503, 504].includes(response.status) || attempt === 4)
+    if (![403, 429, 502, 503, 504].includes(response.status) || attempt === 4)
       throw new Error(`${response.status} ${response.statusText}: ${url}`);
     const retryAfter = Number(response.headers.get("retry-after"));
     const delay =
@@ -201,6 +209,52 @@ async function fetchItems(ids: number[]) {
   return result;
 }
 
+async function fetchWikiPageImages(titles: string[]) {
+  const result = new Map<string, string>();
+  const unique = [...new Map(titles.map((title) => [normalized(title), title])).values()];
+  for (let index = 0; index < unique.length; index += WIKI_IMAGE_BATCH_SIZE) {
+    const batch = unique.slice(index, index + WIKI_IMAGE_BATCH_SIZE);
+    const url = new URL(WIKI_API);
+    url.search = new URLSearchParams({
+      action: "query",
+      format: "json",
+      formatversion: "2",
+      prop: "pageimages",
+      piprop: "thumbnail",
+      pithumbsize: "128",
+      redirects: "1",
+      titles: batch.join("|"),
+    }).toString();
+    const response = await getJson<WikiPageImageResponse>(url.toString());
+    const aliases = new Map<string, string>();
+    for (const mapping of [
+      ...(response.query?.normalized ?? []),
+      ...(response.query?.redirects ?? []),
+    ]) {
+      aliases.set(normalized(mapping.from), normalized(mapping.to));
+    }
+    const images = new Map(
+      (response.query?.pages ?? [])
+        .filter((page) => page.thumbnail?.source)
+        .map((page) => [normalized(page.title), page.thumbnail!.source]),
+    );
+    for (const title of batch) {
+      const sourceKey = normalized(title);
+      let pageKey = sourceKey;
+      for (let hop = 0; hop < 4 && aliases.has(pageKey); hop += 1) {
+        pageKey = aliases.get(pageKey)!;
+      }
+      const image = images.get(pageKey);
+      if (image) result.set(sourceKey, image);
+    }
+    console.log(
+      `wiki images batch=${Math.floor(index / WIKI_IMAGE_BATCH_SIZE) + 1} resolved=${result.size}/${unique.length}`,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 750));
+  }
+  return result;
+}
+
 function rewardType(item: Item | undefined) {
   if (!item) return "item";
   if (item.type === "Container") return "container";
@@ -213,6 +267,7 @@ function rewardType(item: Item | undefined) {
 function activityRequirement(text: string) {
   const value = normalized(text);
   const matches = (terms: string[]) => terms.some((term) => value.includes(term));
+  if (matches(["gem store"])) return { verified: true, anyOf: ["gem-store"] };
   if (
     matches([
       "world versus world",
@@ -237,6 +292,7 @@ function activityRequirement(text: string) {
 
 function contentFamily(text: string) {
   const value = normalized(text);
+  if (/(gem store)/.test(value)) return "commerce-gem-store";
   if (/(wvw|world versus world|skirmish|heroics)/.test(value)) return "competitive-wvw";
   if (/(pvp|player versus player|glory)/.test(value)) return "competitive-pvp";
   if (/(fractal)/.test(value)) return "instanced-fractals";
@@ -265,6 +321,57 @@ async function atomicWrite(target: string, value: unknown) {
   const temporary = `${target}.next`;
   await writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`, "utf8");
   await rename(temporary, target);
+}
+
+async function refreshExistingMarketplaceImages() {
+  const snapshot = JSON.parse(await readFile(MARKETPLACE_PATH, "utf8")) as Record<string, unknown>;
+  const offers = Array.isArray(snapshot.offers)
+    ? (snapshot.offers as Record<string, unknown>[])
+    : [];
+  const missingTitles = offers.flatMap((offer) => {
+    const reward =
+      offer.reward && typeof offer.reward === "object"
+        ? (offer.reward as Record<string, unknown>)
+        : null;
+    return reward && !reward.icon && typeof reward.name === "string" ? [reward.name] : [];
+  });
+  const images = await fetchWikiPageImages(missingTitles);
+  const updatedRewards = new Set<string>();
+  const updatedOffers = offers.map((offer) => {
+    const reward =
+      offer.reward && typeof offer.reward === "object"
+        ? (offer.reward as Record<string, unknown>)
+        : null;
+    if (!reward || reward.icon || typeof reward.name !== "string") return offer;
+    const icon = images.get(normalized(reward.name));
+    if (!icon) return offer;
+    updatedRewards.add(String(reward.id ?? reward.name));
+    return { ...offer, reward: { ...reward, icon } };
+  });
+  const fallbackGap =
+    "Reward icons use ArenaNet item metadata first and the reward's verified Wiki page thumbnail as fallback.";
+  const gaps = Array.isArray(snapshot.gaps) ? snapshot.gaps.map(String) : [];
+  if (!gaps.includes(fallbackGap)) gaps.push(fallbackGap);
+  await atomicWrite(MARKETPLACE_PATH, {
+    ...snapshot,
+    imagesRefreshedAt: new Date().toISOString(),
+    counts: {
+      ...((snapshot.counts as Record<string, unknown> | undefined) ?? {}),
+      resolvedWikiImages: updatedRewards.size,
+    },
+    gaps,
+    offers: updatedOffers,
+  });
+  console.log(
+    JSON.stringify(
+      {
+        missingRewardTitles: new Set(missingTitles.map(normalized)).size,
+        resolvedWikiImages: updatedRewards.size,
+      },
+      null,
+      2,
+    ),
+  );
 }
 
 async function main() {
@@ -300,6 +407,15 @@ async function main() {
     .map((row) => firstNumber(row.printouts["Reward game id"]))
     .filter((id) => id > 0);
   const items = await fetchItems([...new Set([...rewardIds, ...costItemIds.values()])]);
+  const wikiPageImages = await fetchWikiPageImages(
+    rows
+      .map((row) => {
+        const rewardPage = firstPage(row.printouts["Sells item"]);
+        const rewardId = firstNumber(row.printouts["Reward game id"]);
+        return rewardPage && !items.get(rewardId)?.icon ? rewardPage.fulltext : null;
+      })
+      .filter((title): title is string => Boolean(title)),
+  );
 
   const rejected: Record<string, number> = {};
   const reject = (reason: string) => (rejected[reason] = (rejected[reason] ?? 0) + 1);
@@ -344,6 +460,7 @@ async function main() {
     }
     const rewardId = firstNumber(row.printouts["Reward game id"]);
     const rewardItem = items.get(rewardId);
+    const rewardIcon = rewardItem?.icon ?? wikiPageImages.get(normalized(rewardPage.fulltext));
     const locationPage = firstPage(row.printouts["Vendor location"]);
     const sourceKey = row.fulltext;
     const isLegacyTrophy =
@@ -369,7 +486,7 @@ async function main() {
         name: rewardItem?.name ?? rewardPage.fulltext,
         type: rewardType(rewardItem),
         ...(rewardId > 0 ? { itemId: rewardId } : {}),
-        ...(rewardItem?.icon ? { icon: rewardItem.icon } : {}),
+        ...(rewardIcon ? { icon: rewardIcon } : {}),
       },
       quantity: Math.max(1, firstNumber(row.printouts["Has item quantity"], 1)),
       vendor: vendorPage.fulltext,
@@ -435,6 +552,7 @@ async function main() {
       vendors: vendors.size,
       rewards: rewards.size,
       resolvedCostItems: costItemIds.size,
+      resolvedWikiImages: wikiPageImages.size,
     },
     rejected,
     families,
@@ -442,6 +560,7 @@ async function main() {
       "Vendor locations are present only where the Wiki semantic vendor record exposes Has location.",
       "Activity requirements remain unverified unless the vendor, reward, or payment component identifies an exclusive mode.",
       "Rows with unresolved payment components are rejected instead of being presented as affordable.",
+      "Reward icons use ArenaNet item metadata first and the reward's verified Wiki page thumbnail as fallback.",
       ...vendorSnapshot.gaps,
     ],
     offers: published,
@@ -464,7 +583,9 @@ async function main() {
   );
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+(process.argv.includes("--images-only") ? refreshExistingMarketplaceImages() : main()).catch(
+  (error) => {
+    console.error(error);
+    process.exitCode = 1;
+  },
+);

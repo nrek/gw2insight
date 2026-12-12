@@ -8,6 +8,7 @@ export const ACTIVITY_GROUPS = [
     activities: ["fractals", "raids", "strikes", "dungeons"],
   },
   { id: "competitive", label: "Competitive", activities: ["pvp", "wvw"] },
+  { id: "gem-store", label: "Gem Store", activities: ["gem-store"] },
 ] as const;
 
 export const ACTIVITY_IDS = [
@@ -18,6 +19,7 @@ export const ACTIVITY_IDS = [
   "dungeons",
   "pvp",
   "wvw",
+  "gem-store",
 ] as const;
 
 export type ActivityId = (typeof ACTIVITY_IDS)[number];
@@ -44,6 +46,7 @@ const LABELS: Record<ActivityId, string> = {
   dungeons: "Dungeons",
   pvp: "PvP",
   wvw: "WvW",
+  "gem-store": "Gem Store",
 };
 
 export function activityLabel(id: ActivityId) {
