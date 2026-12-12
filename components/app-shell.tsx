@@ -7,57 +7,116 @@ import background from "../.assets/background.png";
 import { BrandLogo } from "@/components/brand-logo";
 import { ActivityControls } from "@/components/activity-controls";
 import { CharacterPicker, type RosterChoice } from "@/components/character-picker";
+import { FirstTodayPreparation } from "@/components/first-today-preparation";
 import { ProfileMark, ProfileSelect } from "@/components/profile-select";
 import { SyncBar } from "@/components/sync-bar";
 import type { ProfilePublic } from "@/lib/profiles";
 
-const NAV = [
-  { href: "/", label: "Home", short: "Home", icon: "home" },
-  { href: "/explore", label: "Explore", short: "Explore", icon: "explore" },
-  { href: "/characters", label: "Characters", short: "Chars", icon: "people" },
-  { href: "/workshop", label: "Workshop", short: "Work", icon: "bag" },
-  { href: "/lists", label: "Hit List", short: "Hit List", icon: "list" },
-  { href: "/wallets", label: "Wallets & Wishlist", short: "Wallets", icon: "bag" },
-  { href: "/settings", label: "Settings", short: "Setup", icon: "gear" },
+type NavIconName = "home" | "explore" | "people" | "bag" | "list" | "gear";
+
+type NavItem = {
+  href: string;
+  label: string;
+  icon?: NavIconName;
+};
+
+type NavGroup = {
+  id: "progression" | "world" | "game-modes" | "workshop" | "wallets";
+  label: string;
+  icon: NavIconName;
+  children: readonly NavItem[];
+};
+
+const PRIMARY_NAV: readonly NavItem[] = [
+  { href: "/", label: "Today", icon: "home" },
+  { href: "/lists", label: "Hit List", icon: "list" },
+  { href: "/characters", label: "Characters", icon: "people" },
+];
+
+const NAV_GROUPS: readonly NavGroup[] = [
+  {
+    id: "progression",
+    label: "Progression",
+    icon: "explore",
+    children: [
+      { href: "/progression", label: "Progression Overview" },
+      { href: "/explore", label: "Explore Goals" },
+      { href: "/mastery", label: "Masteries" },
+      { href: "/hall", label: "Hall of Monuments" },
+    ],
+  },
+  {
+    id: "world",
+    label: "World",
+    icon: "explore",
+    children: [
+      { href: "/world", label: "World Overview" },
+      { href: "/events", label: "Events" },
+    ],
+  },
+  {
+    id: "game-modes",
+    label: "Game Modes",
+    icon: "list",
+    children: [{ href: "/game-modes", label: "Modes Overview" }],
+  },
+  {
+    id: "workshop",
+    label: "Workshop",
+    icon: "bag",
+    children: [
+      { href: "/workshop", label: "Workshop Overview" },
+      { href: "/inventory", label: "Bags, Bank & Materials" },
+      { href: "/find-item", label: "Find Item" },
+      { href: "/disciplines", label: "Disciplines" },
+      { href: "/crafting", label: "Crafting Planner" },
+      { href: "/forge", label: "Mystic Forge" },
+    ],
+  },
+  {
+    id: "wallets",
+    label: "Wallets",
+    icon: "bag",
+    children: [
+      { href: "/wallets", label: "Balances" },
+      { href: "/marketplace", label: "Marketplace" },
+      { href: "/trading-post", label: "Trading Post" },
+      { href: "/wishlist", label: "Wishlist" },
+    ],
+  },
 ] as const;
 
-const EXPLORE_CHILDREN = [
-  { href: "/disciplines", label: "Disciplines" },
-  { href: "/mastery", label: "Mastery" },
-  { href: "/forge", label: "Forge" },
-  { href: "/events", label: "Events" },
-  { href: "/hall", label: "Hall of Monuments" },
-] as const;
-
-const WALLET_CHILDREN = [
-  { href: "/wallets", label: "Wallets" },
-  { href: "/marketplace", label: "Marketplace" },
-  { href: "/wishlist", label: "Wishlist" },
-] as const;
+const SETTINGS_NAV: NavItem = { href: "/settings", label: "Settings", icon: "gear" };
 
 const MOBILE = [
   { href: "/", label: "Today", icon: "today" },
-  { href: "/explore", label: "Explore", icon: "explore" },
   { href: "/lists", label: "Hit List", icon: "lists" },
+  { href: "/characters", label: "Characters", icon: "profile" },
   { href: "/workshop", label: "Workshop", icon: "search" },
-  { href: "/wallets", label: "Wallets", icon: "profile" },
 ] as const;
 
 function pageTitle(pathname: string) {
-  if (pathname === "/") return "Home";
-  if (pathname.startsWith("/explore")) return "Explore";
+  if (pathname === "/" || pathname === "/app") return "Today";
+  if (pathname.startsWith("/explore")) return "Explore Goals";
+  if (pathname.startsWith("/progression")) return "Progression";
+  if (pathname.startsWith("/world")) return "World";
+  if (pathname.startsWith("/game-modes")) return "Game Modes";
   if (pathname.startsWith("/characters/")) {
     const name = decodeURIComponent(pathname.slice("/characters/".length).split("/")[0] ?? "");
     return name || "Characters";
   }
   if (pathname.startsWith("/characters")) return "Characters";
-  if (pathname.startsWith("/workshop") || pathname.startsWith("/inventory")) return "Workshop";
+  if (pathname.startsWith("/workshop")) return "Workshop";
+  if (pathname.startsWith("/inventory")) return "Bags, Bank & Materials";
+  if (pathname.startsWith("/find-item")) return "Find Item";
   if (pathname.startsWith("/lists") || pathname.startsWith("/goals")) return "Hit List";
   if (pathname.startsWith("/wallets")) return "Wallets";
   if (pathname.startsWith("/marketplace")) return "Marketplace";
+  if (pathname.startsWith("/trading-post")) return "Trading Post";
   if (pathname.startsWith("/wishlist")) return "Wishlist";
-  if (pathname.startsWith("/disciplines") || pathname.startsWith("/crafting")) return "Disciplines";
-  if (pathname.startsWith("/mastery")) return "Mastery";
+  if (pathname.startsWith("/disciplines")) return "Disciplines";
+  if (pathname.startsWith("/crafting")) return "Crafting Planner";
+  if (pathname.startsWith("/mastery")) return "Masteries";
   if (pathname.startsWith("/forge")) return "Mystic Forge";
   if (pathname.startsWith("/events")) return "World Events";
   if (pathname.startsWith("/hall")) return "Hall of Monuments";
@@ -66,7 +125,7 @@ function pageTitle(pathname: string) {
 }
 
 function mobileCurrent(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
+  if (href === "/") return pathname === "/" || pathname === "/app";
   if (href === "/lists") return pathname === "/lists" || pathname.startsWith("/goals");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -79,14 +138,6 @@ function MobileIcon({ icon }: { icon: (typeof MOBILE)[number]["icon"] }) {
     strokeWidth: 1.6,
     className: "h-5 w-5",
   };
-  if (icon === "explore") {
-    return (
-      <svg {...common}>
-        <circle cx="12" cy="12" r="7.5" />
-        <path d="M12 8.5v7M8.5 12h7" />
-      </svg>
-    );
-  }
   if (icon === "today") {
     return (
       <svg {...common}>
@@ -118,7 +169,7 @@ function MobileIcon({ icon }: { icon: (typeof MOBILE)[number]["icon"] }) {
   );
 }
 
-function NavIcon({ icon }: { icon: (typeof NAV)[number]["icon"] }) {
+function NavIcon({ icon }: { icon: NavIconName }) {
   const common = {
     viewBox: "0 0 24 24",
     fill: "none",
@@ -195,12 +246,6 @@ function refreshKeepingScroll(refresh: () => void) {
   refresh();
 }
 
-function exploreToggleLabel(open: boolean) {
-  const names = EXPLORE_CHILDREN.map((item) => item.label);
-  const list = `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
-  return `${open ? "Hide" : "Show"} ${list}`;
-}
-
 function Chevron({ open }: { open: boolean }) {
   return (
     <svg viewBox="0 0 12 8" className={`h-3 w-3 ${open ? "rotate-180" : ""}`} aria-hidden>
@@ -209,16 +254,31 @@ function Chevron({ open }: { open: boolean }) {
   );
 }
 
-function ExploreChildren({ pathname }: { pathname: string }) {
+function navCurrent(pathname: string, href: string) {
+  if (href === "/") return pathname === "/" || pathname === "/app";
+  if (href === "/lists") return pathname === "/lists" || pathname.startsWith("/goals/");
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function NavChildren({
+  children,
+  pathname,
+  onNavigate,
+}: {
+  children: readonly NavItem[];
+  pathname: string;
+  onNavigate?: () => void;
+}) {
   return (
     <div className="mt-1 grid gap-1 pl-7">
-      {EXPLORE_CHILDREN.map((item) => {
-        const current = pathname === item.href || pathname.startsWith(`${item.href}/`);
+      {children.map((item) => {
+        const current = navCurrent(pathname, item.href);
         return (
           <Link
             key={item.href}
             href={item.href}
             prefetch={false}
+            onClick={onNavigate}
             className={`rounded-md px-3 py-1.5 text-sm ${current ? "bg-canopy text-selection" : "text-fog hover:bg-canopy hover:text-paper"}`}
             aria-current={current ? "page" : undefined}
           >
@@ -237,6 +297,8 @@ export function AppShell({
   hasApiKey,
   roster,
   characterName,
+  needsFirstToday = false,
+  lastCheckedAt = null,
   children,
 }: {
   profiles: ProfilePublic[];
@@ -245,6 +307,8 @@ export function AppShell({
   hasApiKey: boolean;
   roster: RosterChoice[];
   characterName: string | null;
+  needsFirstToday?: boolean;
+  lastCheckedAt?: string | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -255,18 +319,41 @@ export function AppShell({
   const rosterRef = useRef(roster);
   rosterRef.current = roster;
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const [exploreOpen, setExploreOpen] = useState(false);
-  const [walletOpen, setWalletOpen] = useState(false);
-  const [sync, setSync] = useState({ running: false, done: 0, total: 1 });
+  const [openGroups, setOpenGroups] = useState<Partial<Record<NavGroup["id"], boolean>>>({});
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sync, setSync] = useState({
+    running: false,
+    done: 0,
+    total: 1,
+    shellReady: false,
+    currentResource: null as string | null,
+  });
+  const [firstTodayError, setFirstTodayError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
   const active = profiles.find((profile) => profile.id === activeId) ?? null;
 
   useEffect(() => {
     if (!entered || !hasApiKey) return;
+    setFirstTodayError(null);
+    setSync({
+      running: false,
+      done: 0,
+      total: 1,
+      shellReady: false,
+      currentResource: null,
+    });
     let cancelled = false;
     let timer = 0;
     let poll = 0;
     let syncing = false;
     let shellPainted = false;
+    const refreshInterval = 5 * 60_000;
+    const checkedAt = lastCheckedAt ? Date.parse(lastCheckedAt) : Number.NaN;
+    let nextDueAt = needsFirstToday
+      ? 0
+      : Number.isFinite(checkedAt)
+        ? checkedAt + refreshInterval
+        : 0;
 
     async function readProgress() {
       if (!syncing || cancelled) return;
@@ -277,17 +364,24 @@ export function AppShell({
           done?: number;
           total?: number;
           shellReady?: boolean;
+          currentResource?: string | null;
         };
         if (!syncing || cancelled) return;
         setSync({
           running: true,
           done: typeof body.done === "number" ? body.done : 0,
           total: typeof body.total === "number" && body.total > 0 ? body.total : 1,
+          shellReady: body.shellReady === true,
+          currentResource: typeof body.currentResource === "string" ? body.currentResource : null,
         });
         // First-screen snapshots (account/characters/vault) are committed
         // mid-sync — repaint once so the roster and Today appear without
         // waiting for the whole sync. Only needed while nothing is painted.
-        if (body.shellReady === true && !shellPainted && rosterRef.current.length === 0) {
+        if (
+          body.shellReady === true &&
+          !shellPainted &&
+          (needsFirstToday || rosterRef.current.length === 0)
+        ) {
           shellPainted = true;
           refreshKeepingScroll(() => refreshPage.current());
         }
@@ -300,33 +394,56 @@ export function AppShell({
       if (cancelled || syncing || document.visibilityState === "hidden") return;
       syncing = true;
       shellPainted = false;
-      setSync((current) => ({ ...current, running: true, done: 0 }));
+      setFirstTodayError(null);
+      setSync((current) => ({
+        ...current,
+        running: true,
+        done: 0,
+        shellReady: false,
+        currentResource: "account",
+      }));
       window.clearInterval(poll);
       poll = window.setInterval(() => void readProgress(), 400);
       try {
-        await fetch("/api/sync", { method: "POST" });
-        if (!cancelled) refreshKeepingScroll(() => refreshPage.current());
+        const response = await fetch("/api/sync", {
+          method: "POST",
+          headers: activeId ? { "x-expected-profile": activeId } : undefined,
+        });
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        if (!response.ok) {
+          if (!cancelled)
+            setFirstTodayError(body?.error ?? "The account refresh could not finish.");
+          return;
+        }
+        if (!cancelled) {
+          setSync((current) => ({ ...current, currentResource: null, shellReady: true }));
+          refreshKeepingScroll(() => refreshPage.current());
+        }
       } catch {
-        // A missed tick retries on the next interval.
+        if (!cancelled) setFirstTodayError("The account refresh could not reach the server.");
       } finally {
         syncing = false;
+        nextDueAt = Date.now() + refreshInterval;
         window.clearInterval(poll);
-        if (!cancelled) setSync({ running: false, done: 0, total: 1 });
+        if (!cancelled)
+          setSync((current) => ({ ...current, running: false, currentResource: null }));
       }
     }
 
     function arm() {
+      window.clearTimeout(timer);
+      const delay =
+        document.visibilityState === "hidden" ? 30_000 : Math.max(1_000, nextDueAt - Date.now());
       timer = window.setTimeout(async () => {
         await tick();
         if (!cancelled) arm();
-      }, 15_000);
+      }, delay);
     }
 
     function onVisibility() {
-      if (document.visibilityState === "visible") void tick();
+      if (document.visibilityState === "visible" && Date.now() >= nextDueAt) void tick();
     }
 
-    void tick();
     arm();
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
@@ -335,7 +452,15 @@ export function AppShell({
       window.clearInterval(poll);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [entered, hasApiKey, activeId]);
+  }, [entered, hasApiKey, activeId, needsFirstToday, lastCheckedAt, retryNonce]);
+
+  const firstTodayStage = firstTodayError
+    ? "failed"
+    : sync.shellReady
+      ? "assembling"
+      : sync.done >= 2
+        ? "checking"
+        : "reading";
 
   async function leaveProfile() {
     setPendingId("switch");
@@ -367,6 +492,10 @@ export function AppShell({
       <span>{active.name.toUpperCase()}</span>
     </button>
   ) : null;
+  const mobileMenuCurrent =
+    !MOBILE.some((item) => mobileCurrent(pathname, item.href)) &&
+    (NAV_GROUPS.some((group) => group.children.some((item) => navCurrent(pathname, item.href))) ||
+      navCurrent(pathname, SETTINGS_NAV.href));
 
   return (
     <div className="min-h-dvh bg-ink pt-px text-paper md:flex">
@@ -375,87 +504,9 @@ export function AppShell({
         <Link href="/" prefetch={false} className="flex justify-center px-3">
           <BrandLogo className="h-44 w-auto" />
         </Link>
-        <nav className="mt-8 flex flex-col gap-1">
-          {NAV.map((item) => {
-            const current = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-            if (item.href === "/explore") {
-              return (
-                <div key={item.href}>
-                  <div
-                    className={`flex items-center rounded-md border-l-2 ${
-                      current
-                        ? "border-selection bg-canopy text-selection"
-                        : "border-transparent text-fog"
-                    }`}
-                  >
-                    <Link
-                      href="/explore"
-                      prefetch={false}
-                      className="flex flex-1 items-center gap-3 px-3 py-2 text-sm hover:text-paper"
-                      aria-current={current ? "page" : undefined}
-                    >
-                      <NavIcon icon="explore" />
-                      Explore
-                    </Link>
-                    <button
-                      type="button"
-                      className="px-3 py-2"
-                      aria-expanded={exploreOpen}
-                      aria-label={exploreToggleLabel(exploreOpen)}
-                      onClick={() => setExploreOpen((open) => !open)}
-                    >
-                      <Chevron open={exploreOpen} />
-                    </button>
-                  </div>
-                  {exploreOpen ? <ExploreChildren pathname={pathname} /> : null}
-                </div>
-              );
-            }
-            if (item.href === "/wallets") {
-              const walletCurrent = WALLET_CHILDREN.some(
-                (child) => pathname === child.href || pathname.startsWith(`${child.href}/`),
-              );
-              return (
-                <div key={item.href}>
-                  <div
-                    className={`flex items-center rounded-md border-l-2 ${walletCurrent ? "border-selection bg-canopy text-selection" : "border-transparent text-fog"}`}
-                  >
-                    <Link
-                      href="/wallets"
-                      prefetch={false}
-                      className="flex flex-1 items-center gap-3 px-3 py-2 text-sm hover:text-paper"
-                      aria-current={walletCurrent ? "page" : undefined}
-                    >
-                      <NavIcon icon="bag" />
-                      Wallets & Wishlist
-                    </Link>
-                    <button
-                      type="button"
-                      className="px-3 py-2"
-                      aria-expanded={walletOpen}
-                      aria-label={`${walletOpen ? "Hide" : "Show"} Wallets, Marketplace, and Wishlist`}
-                      onClick={() => setWalletOpen((value) => !value)}
-                    >
-                      <Chevron open={walletOpen} />
-                    </button>
-                  </div>
-                  {walletOpen || walletCurrent ? (
-                    <div className="mt-1 grid gap-1 pl-7">
-                      {WALLET_CHILDREN.map((child) => (
-                        <Link
-                          key={child.href}
-                          href={child.href}
-                          prefetch={false}
-                          className={`rounded-md px-3 py-1.5 text-sm ${pathname === child.href || pathname.startsWith(`${child.href}/`) ? "bg-canopy text-selection" : "text-fog hover:bg-canopy hover:text-paper"}`}
-                        >
-                          {child.label}
-                        </Link>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              );
-            }
+        <nav className="mt-8 flex flex-col gap-1" aria-label="Primary navigation">
+          {PRIMARY_NAV.map((item) => {
+            const current = navCurrent(pathname, item.href);
             return (
               <Link
                 key={item.href}
@@ -468,11 +519,44 @@ export function AppShell({
                 }`}
                 aria-current={current ? "page" : undefined}
               >
-                <NavIcon icon={item.icon} />
+                <NavIcon icon={item.icon ?? "home"} />
                 {item.label}
               </Link>
             );
           })}
+          {NAV_GROUPS.map((group) => {
+            const current = group.children.some((item) => navCurrent(pathname, item.href));
+            const open = openGroups[group.id] ?? current;
+            return (
+              <div key={group.id}>
+                <button
+                  type="button"
+                  className={`flex w-full items-center gap-3 rounded-md border-l-2 px-3 py-2 text-left text-sm ${current ? "border-selection bg-canopy text-selection" : "border-transparent text-fog hover:bg-canopy hover:text-paper"}`}
+                  aria-expanded={open}
+                  aria-controls={`desktop-nav-${group.id}`}
+                  onClick={() => setOpenGroups((value) => ({ ...value, [group.id]: !open }))}
+                >
+                  <NavIcon icon={group.icon} />
+                  <span className="flex-1">{group.label}</span>
+                  <Chevron open={open} />
+                </button>
+                {open ? (
+                  <div id={`desktop-nav-${group.id}`}>
+                    <NavChildren children={group.children} pathname={pathname} />
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+          <Link
+            href={SETTINGS_NAV.href}
+            prefetch={false}
+            className={`flex items-center gap-3 rounded-md border-l-2 px-3 py-2 text-sm ${navCurrent(pathname, SETTINGS_NAV.href) ? "border-selection bg-canopy text-selection" : "border-transparent text-fog hover:bg-canopy hover:text-paper"}`}
+            aria-current={navCurrent(pathname, SETTINGS_NAV.href) ? "page" : undefined}
+          >
+            <NavIcon icon="gear" />
+            Settings
+          </Link>
         </nav>
       </aside>
 
@@ -494,36 +578,6 @@ export function AppShell({
           <div className="relative z-20 px-4 pb-2 md:hidden">
             <ActivityControls activeId={activeId} entered={entered} />
           </div>
-          <div className="relative z-0 md:hidden">
-            <div className="flex items-center justify-between px-4 py-2 text-sm">
-              <Link href="/explore" prefetch={false} className="text-paper">
-                Explore
-              </Link>
-              <button
-                type="button"
-                className="px-2 py-1"
-                aria-expanded={exploreOpen}
-                aria-label={exploreToggleLabel(exploreOpen)}
-                onClick={() => setExploreOpen((open) => !open)}
-              >
-                <Chevron open={exploreOpen} />
-              </button>
-            </div>
-            {exploreOpen ? (
-              <nav className="flex gap-2 overflow-x-auto px-4 pb-2 text-sm">
-                {EXPLORE_CHILDREN.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    prefetch={false}
-                    className="shrink-0 rounded-full border border-line px-3 py-1"
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </nav>
-            ) : null}
-          </div>
           <header className="hidden flex-wrap items-center justify-between gap-3 px-4 py-4 md:flex md:px-8 md:py-5">
             <h1 className="font-display text-4xl leading-tight">{pageTitle(pathname)}</h1>
             <div className="flex flex-wrap items-center gap-2">
@@ -532,11 +586,53 @@ export function AppShell({
               {profileButton}
             </div>
           </header>
-          <main className="flex-1 px-4 pb-24 md:px-8 md:pb-10">{children}</main>
+          <main className="flex-1 px-4 pb-24 md:px-8 md:pb-10">
+            {needsFirstToday ? (
+              <FirstTodayPreparation
+                stage={firstTodayStage}
+                error={firstTodayError}
+                onRetry={() => setRetryNonce((value) => value + 1)}
+              />
+            ) : (
+              children
+            )}
+          </main>
         </div>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] md:hidden">
+      {mobileMenuOpen ? (
+        <div
+          id="mobile-navigation-menu"
+          className="fixed inset-x-3 bottom-20 z-20 max-h-[65dvh] overflow-y-auto rounded-xl border border-line bg-panel p-4 shadow-2xl md:hidden"
+        >
+          {NAV_GROUPS.map((group) => (
+            <section key={group.id} className="mb-4 last:mb-0">
+              <h2 className="px-2 text-xs font-semibold tracking-[0.16em] text-brass uppercase">
+                {group.label}
+              </h2>
+              <NavChildren
+                children={group.children}
+                pathname={pathname}
+                onNavigate={() => setMobileMenuOpen(false)}
+              />
+            </section>
+          ))}
+          <Link
+            href="/settings"
+            prefetch={false}
+            onClick={() => setMobileMenuOpen(false)}
+            className={`mt-2 flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm ${navCurrent(pathname, "/settings") ? "bg-canopy text-selection" : "text-paper"}`}
+          >
+            <NavIcon icon="gear" />
+            Settings
+          </Link>
+        </div>
+      ) : null}
+
+      <nav
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] md:hidden"
+        aria-label="Mobile navigation"
+      >
         <div className="flex">
           {MOBILE.map((item) => {
             const current = mobileCurrent(pathname, item.href);
@@ -545,6 +641,7 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 prefetch={false}
+                onClick={() => setMobileMenuOpen(false)}
                 className={`flex flex-1 flex-col items-center gap-1 border-t-2 py-2 text-[11px] ${
                   current ? "border-selection text-selection" : "border-transparent text-fog"
                 }`}
@@ -555,6 +652,25 @@ export function AppShell({
               </Link>
             );
           })}
+          <button
+            type="button"
+            className={`flex flex-1 flex-col items-center gap-1 border-t-2 py-2 text-[11px] ${mobileMenuOpen || mobileMenuCurrent ? "border-selection text-selection" : "border-transparent text-fog"}`}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation-menu"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              className="h-5 w-5"
+              aria-hidden
+            >
+              <path d="M5 7h14M5 12h14M5 17h14" />
+            </svg>
+            Menu
+          </button>
         </div>
       </nav>
     </div>

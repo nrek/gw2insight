@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { activityLabel, type ActivityMatch } from "@/lib/activities";
+import { currencyLabelForAmount } from "@/lib/currency-format";
 import {
   currencyById,
   type CostComponent,
@@ -54,12 +55,13 @@ export function CostList({
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-paper">
       {costs.map((cost, index) => {
         const amount = cost.amount * multiplier;
-        const label =
+        const baseLabel =
           cost.kind === "currency"
             ? (currencyById(cost.currencyId)?.name ?? `Currency ${cost.currencyId}`)
             : cost.kind === "coin"
               ? "copper"
               : cost.name;
+        const label = currencyLabelForAmount(baseLabel, amount);
         return (
           <li key={`${cost.kind}-${index}`}>
             {amount.toLocaleString()} {label}

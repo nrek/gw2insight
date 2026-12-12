@@ -1,5 +1,6 @@
 import { evaluateActivityRequirement, type ActivityId, type ActivityView } from "@/lib/activities";
 import { currencyById, type VendorOffer } from "@/lib/marketplace-catalog";
+import { evaluateOffer } from "@/lib/data-contracts";
 import type { WalletState, WishlistGoal } from "@/lib/wishlist";
 
 export const MARKETPLACE_CATEGORIES = [
@@ -66,16 +67,12 @@ export function marketplaceCategory(offer: VendorOffer): MarketplaceCategory {
 }
 
 export function offerIsAffordable(offer: VendorOffer, wallet: WalletState) {
-  if (wallet.state !== "fresh" || offer.availability !== "verified" || offer.unlockRequirement) {
-    return false;
-  }
-  return offer.costs.every((cost) => {
-    if (cost.kind === "item") {
-      return wallet.itemsComplete && (wallet.items.get(cost.itemId) ?? 0) >= cost.amount;
-    }
-    const held = wallet.balances.get(cost.kind === "coin" ? 1 : cost.currencyId);
-    return held !== undefined && held >= cost.amount;
-  });
+  const evaluation = evaluateOffer(offer, wallet, [], "all");
+  return (
+    evaluation.affordability === "affordable" &&
+    evaluation.availability === "available" &&
+    evaluation.unlockEligibility === "eligible"
+  );
 }
 
 function offerMatchesText(offer: VendorOffer, query: string) {

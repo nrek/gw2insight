@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { ActivityId } from "@/lib/activities";
 import { evaluateActivityRequirement } from "@/lib/activities";
 import { ProfileError } from "@/lib/errors";
+import { evaluateOffer } from "@/lib/data-contracts";
 import {
   CURRENCIES,
   EARNING_SOURCES,
@@ -273,12 +274,6 @@ export type WishlistProgress = {
   changed: boolean;
 };
 
-function componentHeld(component: CostComponent, wallet: WalletState) {
-  if (component.kind === "currency") return wallet.balances.get(component.currencyId) ?? 0;
-  if (component.kind === "coin") return wallet.balances.get(1) ?? null;
-  return wallet.itemsComplete ? (wallet.items.get(component.itemId) ?? 0) : null;
-}
-
 function componentLabel(component: CostComponent) {
   if (component.kind === "currency") {
     return currencyById(component.currencyId)?.name ?? `Currency ${component.currencyId}`;
@@ -308,9 +303,10 @@ export function wishlistProgress(
     };
   }
   const purchases = Math.ceil(goal.desiredQuantity / offer.quantity);
-  const components = offer.costs.map((component) => {
-    const held = componentHeld(component, wallet);
-    const required = component.amount * purchases;
+  const evaluation = evaluateOffer(offer, wallet, selected, "mine", purchases);
+  const components = evaluation.components.map((component) => {
+    const held = component.held;
+    const required = component.required;
     return {
       ...component,
       required,
@@ -321,19 +317,13 @@ export function wishlistProgress(
     };
   });
   const holdingsComplete = components.every((component) => component.held !== null);
-  const activity = evaluateActivityRequirement(offer.requirement, selected, "mine");
-  const gatesKnown = offer.availability === "verified" && !offer.unlockRequirement;
+  const activity = evaluation.activity;
   return {
     goal,
     offer,
     purchases,
     components,
-    affordable:
-      holdingsComplete &&
-      components.every((component) => component.stillNeeded === 0) &&
-      activity.state !== "excluded" &&
-      activity.state !== "unverified" &&
-      gatesKnown,
+    affordable: evaluation.eligible,
     holdingsComplete,
     activity,
     alternatives: catalogOffers.filter(
@@ -349,6 +339,8 @@ export type WishlistHitTask = {
   state: "earn" | "gate" | "vendor" | "paused" | "verify";
   detail: string;
   href: string;
+  map?: string | null;
+  mapSlug?: string | null;
 };
 
 export function wishlistHitTask(
@@ -403,6 +395,8 @@ export function wishlistHitTask(
       state: "vendor",
       detail: `Visit ${place} with the full price.`,
       href,
+      map: offer.location?.map ?? null,
+      mapSlug: offer.location?.mapSlug ?? null,
     };
   }
   const source = missing
@@ -426,6 +420,8 @@ export function wishlistHitTask(
       state: "earn",
       detail: `Earn ${amount} ${source.component.label}${location}: ${source.candidate.name}.`,
       href,
+      map: source.candidate.location?.map ?? null,
+      mapSlug: source.candidate.location?.mapSlug ?? null,
     };
   }
   return {

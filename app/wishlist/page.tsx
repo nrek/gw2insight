@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ActivityBadge, CostList, OfferLocation } from "@/components/catalog-ui";
 import { WishlistGoalActions } from "@/components/wishlist-actions";
 import { readActivityPreferences } from "@/lib/activities";
@@ -99,6 +100,14 @@ export default async function WishlistPage() {
                             : component.stillNeeded.toLocaleString()}
                           {(component.surplus ?? 0) > 0 ? ` · surplus ${component.surplus}` : ""}
                         </p>
+                        {component.kind === "item" ? (
+                          <Link
+                            href={`/find-item?q=${encodeURIComponent(component.label)}`}
+                            className="mt-2 inline-block text-sm text-brass underline underline-offset-4"
+                          >
+                            Find this item
+                          </Link>
+                        ) : null}
                       </div>
                     ))}
                   </div>

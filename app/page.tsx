@@ -3,15 +3,26 @@ import { PinnedCraftCard, SavedCraftCard } from "@/components/craft-batch";
 import { HitListBuilder } from "@/components/hit-list-builder";
 import { HitListCard } from "@/components/hit-list-card";
 import { TodayScreen } from "@/components/today-screen";
+import { TodayEdition } from "@/components/today-edition";
 import { TrackedGoals } from "@/components/tracked-goals";
 import { VaultBoard } from "@/components/vault-board";
 import { getDb } from "@/lib/db";
 import { readActivityPreferences } from "@/lib/activities";
+import { readCharacterContext } from "@/lib/character-context";
+import {
+  firstTodayObservation,
+  firstTodaySnapshotState,
+  observeFirstTodayEdition,
+} from "@/lib/first-today";
 import { listGoals } from "@/lib/goals";
 import { hitFromGoal } from "@/lib/hit-goal";
 import { listInsightGoals } from "@/lib/insight/goals";
 import { readCraftPin } from "@/lib/insight/craft-goals";
 import { getActiveProfile } from "@/lib/session";
+import { hitListSuggestions } from "@/lib/recommendations";
+import { todayCandidates } from "@/lib/today-candidates";
+import { readTodayDismissals } from "@/lib/today-dashboard";
+import { inferTodayCached } from "@/lib/today-inference";
 import { profileFreshness, vaultView } from "@/lib/view";
 import {
   listWishlistGoals,
@@ -23,6 +34,7 @@ import {
 export default async function HomePage() {
   const active = await getActiveProfile();
   const db = getDb();
+  const character = active ? readCharacterContext(db, active.id) : null;
   const activities = active ? readActivityPreferences(db, active.id) : [];
   const wallet = active ? readWalletState(db, active.id) : null;
   const wishlistTasks =
@@ -38,6 +50,54 @@ export default async function HomePage() {
   const pinned = active ? listInsightGoals(db, active.id).filter((goal) => goal.pinned) : [];
   const craft = pinned.filter(readCraftPin);
   const otherPins = pinned.filter((goal) => !readCraftPin(goal));
+  const recommendations = active ? hitListSuggestions(db, active.id, goals) : [];
+  const inferredTodayItems = active
+    ? inferTodayCached(
+        todayCandidates({
+          goals,
+          wishlist: wishlistTasks,
+          pinned: otherPins,
+          recommendations,
+          now: new Date(initialNow),
+        }),
+        { selectedActivities: activities, now: new Date(initialNow) },
+        {
+          account: active.id,
+          character: character?.characterName ?? "account-wide",
+          preferences: activities.join("|"),
+          intent: [
+            ...goals.map(
+              (goal) =>
+                `${goal.id}:${goal.isActive}:${goal.steps.map((step) => Number(step.done)).join("")}`,
+            ),
+            ...pinned.map((goal) => `${goal.id}:${goal.updatedAt}:${goal.pinned}`),
+            ...wishlistTasks.map((task) => `${task.goalId}:${task.state}:${task.detail}`),
+          ].join("|"),
+          snapshots: (freshness?.rows ?? [])
+            .map((row) => `${row.resource}:${row.checkedAt}:${row.succeededAt}:${row.error ?? ""}`)
+            .join("|"),
+          catalog: wishlistTasks.map((task) => `${task.goalId}:${task.detail}`).join("|"),
+        },
+      )
+    : [];
+  const dismissed = active ? readTodayDismissals(db, active.id) : new Set<string>();
+  const todayItems = inferredTodayItems.filter(
+    (item) => item.intent.tracked || !dismissed.has(item.actionId),
+  );
+  if (active && freshness) {
+    const firstToday = firstTodaySnapshotState(freshness.rows, active.hasApiKey);
+    observeFirstTodayEdition(
+      active.id,
+      active.keyCheckedAt,
+      firstTodayObservation(firstToday, todayItems.length, active.keyCheckedAt, initialNow),
+    );
+  }
+  const editionKey = [
+    active?.id ?? "none",
+    character?.characterName ?? "account-wide",
+    activities.join(","),
+    todayItems.map((item) => item.actionId).join(","),
+  ].join(":");
   const focus = goals.find((goal) => goal.isActive) ?? null;
   const hit = focus ? await hitFromGoal(db, focus) : null;
   const craftFocus = Boolean(focus?.discipline && focus.targetRating);
@@ -77,30 +137,22 @@ export default async function HomePage() {
       ) : null}
     </div>
   );
-  const wishlistHitList =
-    wishlistTasks.length > 0 ? (
-      <section className="rounded-xl border border-line bg-panel p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-paper">Wishlist next steps</h2>
-          <Link href="/wishlist" className="text-sm text-brass underline">
-            Open Wishlist
-          </Link>
-        </div>
-        <ul className="mt-3 grid gap-3">
-          {wishlistTasks.map((task) => (
-            <li key={task.goalId} className="rounded-lg border border-line p-3">
-              <Link href={task.href} className="font-medium text-brass underline">
-                {task.title}
-              </Link>
-              <p className="mt-1 text-sm text-mute">{task.detail}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ) : null;
-
   return (
     <>
+      {active ? (
+        <div className="mb-4">
+          <TodayEdition
+            items={todayItems}
+            editionKey={editionKey}
+            profileName={active.name}
+            characterName={character?.characterName ?? null}
+            roster={character?.roster ?? []}
+            freshness={freshness?.succeededAt ?? null}
+            limitedEvidence={Boolean(freshness?.problems.length)}
+            hasApiKey={active.hasApiKey}
+          />
+        </div>
+      ) : null}
       <div className="md:hidden">
         {vault ? (
           <div className="mx-auto mb-4 max-w-lg">
@@ -113,7 +165,6 @@ export default async function HomePage() {
           </div>
         ) : null}
         {crafting}
-        {wishlistHitList}
         <TodayScreen goal={checklist} tracked={tracked} craftFocus={craftFocus} />
       </div>
       <div className="hidden grid-cols-2 items-start gap-4 pt-[100px] md:grid">
@@ -134,7 +185,6 @@ export default async function HomePage() {
             </form>
           </section>
           {hasCrafting ? crafting : null}
-          {wishlistHitList}
           {otherPins.length > 0 ? (
             <ul
               aria-label="Pinned goals"

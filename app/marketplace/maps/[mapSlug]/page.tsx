@@ -100,11 +100,21 @@ export default async function MapPlanningPage({
           <div className="mt-3 grid gap-3">
             {offers.map((offer) => (
               <article key={offer.id} className="rounded-xl border border-line bg-panel p-4">
-                <h3 className="font-semibold text-paper">{offer.reward.name}</h3>
+                <h3 className="font-semibold text-paper">
+                  <Link
+                    href={`/marketplace?q=${encodeURIComponent(offer.reward.name)}&mode=all&activities=${view}`}
+                    className="text-brass underline underline-offset-4"
+                  >
+                    {offer.reward.name}
+                  </Link>
+                </h3>
                 <p className="text-sm text-mute">
                   {offer.vendor} · {offer.location?.area}
                 </p>
                 <CostList costs={offer.costs} />
+                <p className="mt-2 text-xs text-mute">
+                  Open the reward to compare eligible routes and add the selected offer to Wishlist.
+                </p>
               </article>
             ))}
             {offers.length === 0 ? (

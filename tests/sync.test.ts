@@ -136,6 +136,36 @@ test("sync progress moves forward while a resource is loading", async () => {
   db.close();
 });
 
+test("two tabs join one profile-scoped sync job", async () => {
+  const db = openDatabase(":memory:");
+  const created = createProfile(db, {
+    name: "Shared job",
+    apiKey: "test-key",
+    permissions: ["account"],
+  });
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let calls = 0;
+  const profile = getProfile(db, created.id)!;
+  const fetchGw2 = async (): Promise<Gw2Result> => {
+    calls += 1;
+    if (calls === 1) await gate;
+    return { ok: true, data: [] };
+  };
+
+  const first = syncProfile(db, profile, fetchGw2);
+  const second = syncProfile(db, profile, fetchGw2);
+  assert.equal(first, second);
+  assert.equal(readSyncProgress(profile.id).running, true);
+  release();
+  await Promise.all([first, second]);
+  assert.equal(calls > 0, true);
+  assert.equal(readSyncProgress(profile.id).running, false);
+  db.close();
+});
+
 test("first-screen snapshots are committed and flagged before the slow tail finishes", async () => {
   const db = openDatabase(":memory:");
   const created = createProfile(db, {

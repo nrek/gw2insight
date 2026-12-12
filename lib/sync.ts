@@ -4,6 +4,7 @@ import { gw2Get, type Gw2Result } from "@/lib/gw2";
 import { getProfile, type ProfileRecord } from "@/lib/profiles";
 import { nearCompleteAchievementIds, parseAchievementDef } from "@/lib/collections";
 import { refreshHallCatalog, saveHallFocus } from "@/lib/hom-store";
+import { ACCOUNT_DOMAIN_SUPPORT } from "@/lib/data-contracts";
 import {
   catalogIdsMissingValue,
   knownCatalogIds,
@@ -18,37 +19,11 @@ import {
 // roster needs `characters`; Today needs the vault pair; `account` names the
 // profile. FIRST_SCREEN counts how many entries from the head belong to that
 // early flush.
-const RESOURCES: Array<{ resource: SnapshotResource; path: string; permissions: string[] }> = [
-  { resource: "account", path: "/v2/account", permissions: ["account"] },
-  { resource: "characters", path: "/v2/characters?ids=all", permissions: ["characters"] },
-  {
-    resource: "vault_daily",
-    path: "/v2/account/wizardsvault/daily",
-    permissions: ["account", "progression"],
-  },
-  {
-    resource: "vault_weekly",
-    path: "/v2/account/wizardsvault/weekly",
-    permissions: ["account", "progression"],
-  },
-  { resource: "bank", path: "/v2/account/bank", permissions: ["inventories"] },
-  { resource: "materials", path: "/v2/account/materials", permissions: ["inventories"] },
-  { resource: "shared", path: "/v2/account/inventory", permissions: ["inventories"] },
-  { resource: "achievements", path: "/v2/account/achievements", permissions: ["progression"] },
-  {
-    resource: "worldbosses",
-    path: "/v2/account/worldbosses",
-    permissions: ["account", "progression"],
-  },
-  {
-    resource: "legendaryarmory",
-    path: "/v2/account/legendaryarmory",
-    permissions: ["inventories"],
-  },
-  { resource: "minis", path: "/v2/account/minis", permissions: ["unlocks"] },
-  { resource: "wallet", path: "/v2/account/wallet", permissions: ["wallet"] },
-  { resource: "recipes", path: "/v2/account/recipes", permissions: ["account", "unlocks"] },
-];
+const RESOURCES = ACCOUNT_DOMAIN_SUPPORT.map(({ resource, endpoint, permissions }) => ({
+  resource,
+  path: endpoint,
+  permissions,
+}));
 
 export type SyncReport = {
   problems: string[];
@@ -57,7 +32,15 @@ export type SyncReport = {
 export type CurrentProfileCheck = () => boolean | Promise<boolean>;
 
 const inflight = new Map<string, Promise<SyncReport>>();
-const progress = new Map<string, { done: number; total: number; shellReady: boolean }>();
+export type SyncProgress = {
+  done: number;
+  total: number;
+  shellReady: boolean;
+  currentResource: string | null;
+  problems: number;
+};
+
+const progress = new Map<string, SyncProgress>();
 const SYNC_TAIL = 2;
 const FIRST_SCREEN = 4;
 
@@ -70,6 +53,8 @@ export function readSyncProgress(profileId: string) {
     // True once account/characters/vault are committed this run — the shell
     // can repaint its roster and Today screen while the rest keeps syncing.
     shellReady: row?.shellReady ?? false,
+    currentResource: row?.currentResource ?? null,
+    problems: row?.problems ?? 0,
   };
 }
 
@@ -125,7 +110,13 @@ async function runSync(
 
   for (let index = 0; index < RESOURCES.length; index += 1) {
     const entry = RESOURCES[index];
-    progress.set(profile.id, { done: index + 1, total, shellReady });
+    progress.set(profile.id, {
+      done: index,
+      total,
+      shellReady,
+      currentResource: entry.resource,
+      problems: problems.length,
+    });
     let rateLimited = false;
     if (
       profile.permissions.length > 0 &&
@@ -149,6 +140,14 @@ async function runSync(
       }
     }
 
+    progress.set(profile.id, {
+      done: index + 1,
+      total,
+      shellReady,
+      currentResource: entry.resource,
+      problems: problems.length,
+    });
+
     // Early flush: commit the first-screen snapshots (account, characters,
     // vault) as soon as they are settled so the UI can paint them while the
     // remaining resources keep syncing.
@@ -157,7 +156,13 @@ async function runSync(
         return { problems: ["API key changed during sync; discarded the old response."] };
       commitOutcomes();
       shellReady = true;
-      progress.set(profile.id, { done: index + 1, total, shellReady });
+      progress.set(profile.id, {
+        done: index + 1,
+        total,
+        shellReady,
+        currentResource: entry.resource,
+        problems: problems.length,
+      });
     }
     if (rateLimited) break;
   }
@@ -248,12 +253,24 @@ async function runSync(
   commitOutcomes();
   shellReady = true; // everything is committed now, even after an early 429
 
-  progress.set(profile.id, { done: RESOURCES.length + 1, total, shellReady });
+  progress.set(profile.id, {
+    done: RESOURCES.length,
+    total,
+    shellReady,
+    currentResource: "catalog",
+    problems: problems.length,
+  });
   if (freshPayloads.has("achievements"))
     await cacheAchievementDefs(db, freshPayloads.get("achievements"), profile.apiKey, fetchGw2);
   await cacheItems(db, freshPayloads, profile.apiKey, fetchGw2);
   await refreshHallCatalog(db, profile.apiKey, fetchGw2);
-  progress.set(profile.id, { done: total, total, shellReady });
+  progress.set(profile.id, {
+    done: total,
+    total,
+    shellReady,
+    currentResource: null,
+    problems: problems.length,
+  });
   if (await isCurrent()) saveHallFocus(db, profile.id);
   return { problems };
 }

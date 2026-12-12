@@ -6,6 +6,7 @@ import {
   readActivityPreferences,
   saveActivityPreferences,
 } from "../lib/activities";
+import { currencyLabelForAmount } from "../lib/currency-format";
 import { openDatabase } from "../lib/db";
 import {
   CATALOG_META,
@@ -132,6 +133,13 @@ test("wallet balances distinguish unknown from zero and only hide known empty ro
   assert.equal(hideEmptyWalletBalance(0, true), true);
   assert.equal(hideEmptyWalletBalance(1, true), false);
   assert.equal(hideEmptyWalletBalance(0, false), false);
+});
+
+test("Gem costs use singular only for exactly one Gem", () => {
+  assert.equal(currencyLabelForAmount("Gem", 1), "Gem");
+  assert.equal(currencyLabelForAmount("Gem", 0), "Gems");
+  assert.equal(currencyLabelForAmount("Gem", 2), "Gems");
+  assert.equal(currencyLabelForAmount("Unbound Magic", 2), "Unbound Magic");
 });
 
 test("activity preferences default to all, preserve explicit empty, and restore per profile", () => {

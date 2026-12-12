@@ -60,6 +60,7 @@ export async function lookupToken(apiKey: string): Promise<TokenLookup> {
     response = await fetch(TOKENINFO_URL, {
       headers: { Authorization: `Bearer ${apiKey}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(30_000),
     });
   } catch {
     throw new ProfileError("Could not reach ArenaNet to check that key.", 502);

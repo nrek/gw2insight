@@ -3,8 +3,10 @@ import { Cormorant_Garamond, Instrument_Sans } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
 import { readCharacterContext } from "@/lib/character-context";
 import { getDb } from "@/lib/db";
+import { firstTodaySnapshotState } from "@/lib/first-today";
 import { concealForeignProfile } from "@/lib/profiles";
 import { getActiveProfile, listProfilesForSession, profileIsReady } from "@/lib/session";
+import { readSnapshots } from "@/lib/snapshots";
 import "./globals.css";
 
 const display = Cormorant_Garamond({
@@ -39,6 +41,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     ready && profile.id === active?.id ? profile : concealForeignProfile(profile),
   );
   const character = active ? readCharacterContext(getDb(), active.id) : null;
+  const firstToday = active
+    ? firstTodaySnapshotState(readSnapshots(getDb(), active.id), active.hasApiKey)
+    : firstTodaySnapshotState([], false);
 
   return (
     <html lang="en" className={`${display.variable} ${sans.variable}`}>
@@ -50,6 +55,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           hasApiKey={Boolean(active?.hasApiKey)}
           roster={character?.roster ?? []}
           characterName={character?.characterName ?? null}
+          needsFirstToday={firstToday.needsPreparation}
+          lastCheckedAt={firstToday.lastCheckedAt}
         >
           {children}
         </AppShell>

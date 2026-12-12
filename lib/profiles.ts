@@ -249,6 +249,13 @@ export function migrate(db: DatabaseSync) {
       updated_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS today_dismissals (
+      profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+      action_id TEXT NOT NULL,
+      dismissed_at TEXT NOT NULL,
+      PRIMARY KEY (profile_id, action_id)
+    );
+
     CREATE TABLE IF NOT EXISTS wishlist_goals (
       id TEXT PRIMARY KEY,
       profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
