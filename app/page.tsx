@@ -98,12 +98,13 @@ export default async function HomePage() {
     activities.join(","),
     todayItems.map((item) => item.actionId).join(","),
   ].join(":");
-  const focus = goals.find((goal) => goal.isActive) ?? null;
+  const focus =
+    goals.find((goal) => goal.isActive && !goal.pauseReason && !goal.liveAdvice) ?? null;
   const hit = focus ? await hitFromGoal(db, focus) : null;
   const craftFocus = Boolean(focus?.discipline && focus.targetRating);
   const checklist = hit && craftFocus ? { ...hit, nextStep: null } : hit;
   const tracked = goals
-    .filter((goal) => goal.id !== focus?.id)
+    .filter((goal) => goal.id !== focus?.id && !goal.pauseReason && !goal.liveAdvice)
     .map((goal) => ({
       id: goal.id,
       title: goal.title,
@@ -139,8 +140,33 @@ export default async function HomePage() {
   );
   return (
     <>
+      <h1 className="mb-2 font-display text-3xl md:hidden">Today</h1>
+      <form action="/inventory" role="search" className="mb-4 flex items-center gap-3">
+        <label htmlFor="today-item" className="hidden font-semibold sm:block">
+          Item search
+        </label>
+        <input
+          id="today-item"
+          name="q"
+          type="search"
+          aria-label="Item search"
+          placeholder="Search inventory…"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-ink px-3 text-base text-paper focus:border-brass"
+        />
+        <button className="min-h-11 rounded-lg border border-brass px-3 text-brass">Search</button>
+      </form>
       {active ? (
         <div className="mb-4">
+          {character?.selectionNotice && (
+            <p role="status" className="text-sm text-warn">
+              {character.selectionNotice}
+            </p>
+          )}
+          {goals.some((goal) => goal.pauseReason) && (
+            <a className="text-sm text-brass underline" href="/lists">
+              Review paused goals
+            </a>
+          )}
           <TodayEdition
             items={todayItems}
             editionKey={editionKey}
@@ -153,9 +179,11 @@ export default async function HomePage() {
           />
         </div>
       ) : null}
-      <div className="md:hidden">
+      <div className="grid gap-4 @min-[52rem]/workspace:hidden">
+        <TodayScreen key={editionKey} goal={checklist} tracked={tracked} craftFocus={craftFocus} />
+        {hasCrafting ? crafting : null}
         {vault ? (
-          <div className="mx-auto mb-4 max-w-lg">
+          <div className="mx-auto w-full max-w-lg">
             <VaultBoard
               daily={vault.daily}
               weekly={vault.weekly}
@@ -164,25 +192,9 @@ export default async function HomePage() {
             />
           </div>
         ) : null}
-        {crafting}
-        <TodayScreen goal={checklist} tracked={tracked} craftFocus={craftFocus} />
       </div>
-      <div className="hidden grid-cols-2 items-start gap-4 pt-[100px] md:grid">
+      <div className="hidden grid-cols-2 items-start gap-4 @min-[52rem]/workspace:grid">
         <div className="flex flex-col gap-4">
-          <section className="rounded-xl border border-line bg-panel p-5">
-            <h2 className="text-lg font-semibold text-paper">Item search</h2>
-            <form action="/inventory" className="mt-4 grid gap-2 text-sm text-mute">
-              <label>
-                <span className="sr-only">Item search</span>
-                <input
-                  name="q"
-                  placeholder="Search items..."
-                  className="w-full rounded-md border border-line bg-ink px-3 py-2 text-base text-paper outline-none focus:border-brass"
-                />
-              </label>
-              Search this profile&apos;s bags, bank, materials, and shared inventory.
-            </form>
-          </section>
           {hasCrafting ? crafting : null}
           {otherPins.length > 0 ? (
             <ul
@@ -238,7 +250,11 @@ export default async function HomePage() {
           ) : (
             <section className="rounded-xl border border-line bg-panel p-5">
               <h2 className="text-lg font-semibold text-paper">To-do</h2>
-              <p className="mt-3 text-mute">No current focus. Pick one from Explore.</p>
+              <p className="mt-3 text-mute">
+                {goals.some((goal) => goal.isActive && goal.liveAdvice)
+                  ? "Your current focus is in Today above."
+                  : "No current focus. Pick one from Explore."}
+              </p>
               <Link
                 href="/explore"
                 className="mt-3 inline-block text-brass underline underline-offset-4"

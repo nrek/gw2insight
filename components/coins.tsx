@@ -1,3 +1,4 @@
+import React from "react";
 import { splitCoins } from "@/lib/coins";
 
 const COIN_ICONS = {
@@ -10,17 +11,10 @@ export function Coins({ copper }: { copper: number }) {
   const coins = splitCoins(copper);
   const sign = copper < 0 ? "−" : "";
   const parts = [
-    coins.gold > 0 ? { label: "gold" as const, value: coins.gold, className: "text-brass" } : null,
-    coins.silver > 0
-      ? { label: "silver" as const, value: coins.silver, className: "text-fog" }
-      : null,
-    coins.copper > 0 || (coins.gold === 0 && coins.silver === 0)
-      ? { label: "copper" as const, value: coins.copper, className: "text-[#c47a4a]" }
-      : null,
-  ].filter(
-    (part): part is { label: keyof typeof COIN_ICONS; value: number; className: string } =>
-      part !== null,
-  );
+    { label: "gold" as const, value: coins.gold, className: "text-brass" },
+    { label: "silver" as const, value: coins.silver, className: "text-fog" },
+    { label: "copper" as const, value: coins.copper, className: "text-[#c47a4a]" },
+  ];
   const spoken = `${copper < 0 ? "negative " : ""}${parts
     .map((part) => `${part.value.toLocaleString()} ${part.label}`)
     .join(", ")}`;

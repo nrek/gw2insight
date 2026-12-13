@@ -50,8 +50,9 @@ const MOUNT_GUIDANCE: Record<string, Omit<JsonRecord, "id" | "name">> = {
   },
   griffon: {
     use: "Fast aerial traversal",
-    firstStep: "Finish the Path of Fire story, then begin the Open Skies collections.",
+    firstStep: "Finish the Path of Fire story, then complete the six Open Skies collections.",
     branches: ["Open Skies regional collections"],
+    collectionIds: [3634, 3686, 3834, 3856, 3662, 3758],
     sourceUrl: "https://wiki.guildwars2.com/wiki/Griffon",
   },
   roller_beetle: {
@@ -80,6 +81,10 @@ const MOUNT_GUIDANCE: Record<string, Omit<JsonRecord, "id" | "name">> = {
   },
 };
 
+const MOUNT_API_IDS: Record<string, string> = {
+  turtle: "siege_turtle",
+};
+
 async function getJson(url: string | URL): Promise<unknown> {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const response = await fetch(url, { headers, signal: AbortSignal.timeout(45_000) });
@@ -98,17 +103,58 @@ function records(value: unknown): JsonRecord[] {
     : [];
 }
 
+async function arenaNetRecordsByIds(endpoint: string, ids: number[], label: string) {
+  const found = new Map<number, JsonRecord>();
+  const batches = Array.from({ length: Math.ceil(ids.length / 150) }, (_, index) =>
+    ids.slice(index * 150, index * 150 + 150),
+  );
+  for (let offset = 0; offset < batches.length; offset += 6) {
+    const window = batches.slice(offset, offset + 6);
+    const results = await Promise.all(
+      window.map((batch) => getJson(`${API}${endpoint}?ids=${batch.join(",")}`).then(records)),
+    );
+    for (const row of results.flat()) if (typeof row.id === "number") found.set(row.id, row);
+    console.log(`${label} ${Math.min((offset + window.length) * 150, ids.length)}/${ids.length}`);
+  }
+  return found;
+}
+
 async function arenaNetMounts(): Promise<Entry[]> {
-  const rows = records(await getJson(`${API}/v2/mounts/types?ids=all`));
+  const [rows, skins] = await Promise.all([
+    getJson(`${API}/v2/mounts/types?ids=all`).then(records),
+    getJson(`${API}/v2/mounts/skins?ids=all`).then(records),
+  ]);
+  const skinById = new Map(
+    skins.flatMap((skin) => (typeof skin.id === "number" ? ([[skin.id, skin]] as const) : [])),
+  );
   const found = new Map<string, Entry>();
   for (const row of rows) {
     if (typeof row.id !== "string" || typeof row.name !== "string") continue;
-    const guidance = MOUNT_GUIDANCE[row.id];
+    const id = MOUNT_API_IDS[row.id] ?? row.id;
+    const guidance = MOUNT_GUIDANCE[id];
     if (!guidance) continue;
-    found.set(row.id, {
-      id: row.id,
+    const fallbackSkinId = Array.isArray(row.skins)
+      ? row.skins.find((id): id is number => typeof id === "number")
+      : undefined;
+    const defaultSkin = skinById.get(
+      typeof row.default_skin === "number" ? row.default_skin : (fallbackSkinId ?? -1),
+    );
+    const firstSkin = skins.find((skin) => skin.mount === row.id);
+    found.set(id, {
+      id,
       name: row.name,
-      payload: { ...row, ...guidance, id: row.id, name: row.name },
+      payload: {
+        ...row,
+        ...guidance,
+        id,
+        name: row.name,
+        icon:
+          typeof defaultSkin?.icon === "string"
+            ? defaultSkin.icon
+            : typeof firstSkin?.icon === "string"
+              ? firstSkin.icon
+              : undefined,
+      },
     });
   }
   for (const [id, guidance] of Object.entries(MOUNT_GUIDANCE)) {
@@ -140,13 +186,38 @@ async function arenaNetCollections(): Promise<Entry[]> {
   }
   const allIds = [...ids];
   const definitions: JsonRecord[] = [];
-  for (let offset = 0; offset < allIds.length; offset += 150) {
-    const batch = allIds.slice(offset, offset + 150);
-    definitions.push(...records(await getJson(`${API}/v2/achievements?ids=${batch.join(",")}`)));
+  const achievementBatches = Array.from({ length: Math.ceil(allIds.length / 150) }, (_, index) =>
+    allIds.slice(index * 150, index * 150 + 150),
+  );
+  for (let offset = 0; offset < achievementBatches.length; offset += 6) {
+    const window = achievementBatches.slice(offset, offset + 6);
+    const results = await Promise.all(
+      window.map((batch) => getJson(`${API}/v2/achievements?ids=${batch.join(",")}`).then(records)),
+    );
+    definitions.push(...results.flat());
     console.log(
-      `ArenaNet achievements ${Math.min(offset + batch.length, allIds.length)}/${allIds.length}`,
+      `ArenaNet achievements ${Math.min((offset + window.length) * 150, allIds.length)}/${allIds.length}`,
     );
   }
+  const objectiveIds = {
+    Item: new Set<number>(),
+    Skin: new Set<number>(),
+    Minipet: new Set<number>(),
+  };
+  for (const definition of definitions) {
+    for (const bit of records(definition.bits)) {
+      if (typeof bit.id !== "number") continue;
+      if (bit.type === "Item") objectiveIds.Item.add(bit.id);
+      if (bit.type === "Skin") objectiveIds.Skin.add(bit.id);
+      if (bit.type === "Minipet") objectiveIds.Minipet.add(bit.id);
+    }
+  }
+  const [items, skins, minis] = await Promise.all([
+    arenaNetRecordsByIds("/v2/items", [...objectiveIds.Item], "ArenaNet collection items"),
+    arenaNetRecordsByIds("/v2/skins", [...objectiveIds.Skin], "ArenaNet collection skins"),
+    arenaNetRecordsByIds("/v2/minis", [...objectiveIds.Minipet], "ArenaNet collection minis"),
+  ]);
+  const objectiveRecords = { Item: items, Skin: skins, Minipet: minis };
   return definitions
     .filter((row) => {
       if (row.type === "ItemSet") return true;
@@ -163,6 +234,21 @@ async function arenaNetCollections(): Promise<Entry[]> {
           name: row.name,
           payload: {
             ...row,
+            bits: records(row.bits).map((bit) => {
+              const kind = bit.type as keyof typeof objectiveRecords;
+              const objective =
+                typeof bit.id === "number" && kind in objectiveRecords
+                  ? objectiveRecords[kind].get(bit.id)
+                  : null;
+              return objective
+                ? {
+                    ...bit,
+                    name: typeof objective.name === "string" ? objective.name : undefined,
+                    icon: typeof objective.icon === "string" ? objective.icon : undefined,
+                    rarity: typeof objective.rarity === "string" ? objective.rarity : undefined,
+                  }
+                : bit;
+            }),
             categoryIds: (categoryByAchievement.get(row.id) ?? []).map((entry) => entry.id),
             categories: (categoryByAchievement.get(row.id) ?? []).map((entry) => entry.name),
             sourceUrl: `https://wiki.guildwars2.com/wiki/${encodeURIComponent(row.name.replaceAll(" ", "_"))}`,
@@ -251,7 +337,7 @@ async function main() {
     },
     ...fractals,
   };
-  const snapshot = { schemaVersion: 1, refreshedAt, families };
+  const snapshot = { schemaVersion: 3, refreshedAt, families };
   await mkdir(path.dirname(OUTPUT_PATH), { recursive: true });
   const temporary = `${OUTPUT_PATH}.tmp`;
   await writeFile(temporary, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");

@@ -1,16 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { openDatabase } from "../lib/db";
+import { achievementBitTitle } from "../lib/collections";
 import {
   progressionCatalogStates,
   readProgressionFamily,
   replaceProgressionFamily,
 } from "../lib/progression-catalog";
-import { fractalProgress, loadFractalTiers, loadMountRoutes } from "../lib/progression";
+import {
+  fractalProgress,
+  loadCollectionDefinitions,
+  loadFractalTiers,
+  loadMountRoutes,
+} from "../lib/progression";
 
 test("migration seeds progression guidance into the database", () => {
   const db = openDatabase(":memory:");
   const mounts = loadMountRoutes(db);
+  const collections = loadCollectionDefinitions(db);
   const tiers = loadFractalTiers(db);
   const states = progressionCatalogStates(db);
 
@@ -26,7 +33,36 @@ test("migration seeds progression guidance into the database", () => {
     "springer",
     "warclaw",
   ]);
+  assert.equal(
+    mounts.every((mount) => typeof mount.icon === "string" && mount.icon.length > 0),
+    true,
+  );
   assert.equal(tiers.length, 4);
+  assert.equal(collections.length, 795);
+  assert.equal(collections.find((entry) => entry.id === 3634)?.name, "Open Skies: Crystal Oasis");
+  const allBits = collections.flatMap((collection) => collection.bits);
+  assert.equal(allBits.length, 10_675);
+  assert.equal(
+    allBits.every((bit) => achievementBitTitle(bit).length > 0),
+    true,
+  );
+  assert.equal(
+    allBits.some((bit) => /^Item \d+$/.test(achievementBitTitle(bit))),
+    false,
+  );
+  for (const type of ["Item", "Skin", "Minipet", "Text", "Unknown"]) {
+    assert.equal(
+      allBits.some((bit) => bit.type === type),
+      true,
+      `expected ${type} objectives`,
+    );
+  }
+  assert.equal(
+    allBits
+      .filter((bit) => bit.type === "Skin" || bit.type === "Minipet")
+      .every((bit) => Boolean(bit.name)),
+    true,
+  );
   assert.equal(states.length, 4);
   assert.equal(fractalProgress(50, tiers)?.nextTierAt, 51);
   db.close();

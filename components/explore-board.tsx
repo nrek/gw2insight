@@ -8,6 +8,7 @@ import type { ExploreFacet, ExploreStep } from "@/lib/explore";
 export type ExploreBoardItem = {
   facetId: string;
   name: string;
+  checked: boolean;
   progress: "partial" | "zero" | "done" | "unknown";
   why: string;
   remains: string;
@@ -54,7 +55,7 @@ export function ExploreBoard({
     : null;
 
   return (
-    <div className="grid items-start gap-4 md:grid-cols-[18rem_minmax(0,1fr)]">
+    <div className="grid items-start gap-4 @min-[52rem]/workspace:grid-cols-[18rem_minmax(0,1fr)]">
       <div>
         <label>
           <span className="sr-only">Search goals</span>
@@ -78,7 +79,7 @@ export function ExploreBoard({
                       <button
                         type="button"
                         onClick={() => setSelectedId(item.facetId)}
-                        className={`hidden w-full px-2 py-2 text-left text-sm md:block ${on ? "bg-canopy text-brass" : "text-paper"}`}
+                        className={`hidden w-full px-2 py-2 text-left text-sm @min-[52rem]/workspace:block ${on ? "bg-canopy text-brass" : "text-paper"}`}
                         aria-current={on ? "true" : undefined}
                       >
                         {item.name}
@@ -88,7 +89,7 @@ export function ExploreBoard({
                       </button>
                       <Link
                         href={`/explore/${item.facetId}`}
-                        className="block px-2 py-2 text-sm text-paper md:hidden"
+                        className="block px-2 py-2 text-sm text-paper @min-[52rem]/workspace:hidden"
                       >
                         {item.name}
                         {tracked ? (
@@ -104,7 +105,7 @@ export function ExploreBoard({
           {flat.length === 0 ? <p className="text-mute">No goals match “{query.trim()}”.</p> : null}
         </div>
       </div>
-      <div className="hidden md:block">
+      <div className="hidden @min-[52rem]/workspace:block">
         {selected && selectedFacet ? (
           <ExploreCard
             key={goals[selected.facetId]?.id ?? selected.facetId}

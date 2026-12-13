@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ownedForProfile } from "@/lib/needs";
+import { CollectionReference } from "@/components/collection-reference";
 import { discoverCollections, nearCompleteAchievementIds } from "@/lib/collections";
 import { getDb } from "@/lib/db";
 import {
@@ -33,6 +35,9 @@ export default async function ProgressionPage() {
   const fractalTiers = loadFractalTiers(db);
   const fractalScaleCount = loadFractalScaleCount(db);
   const collectionDefinitions = loadCollectionDefinitions(db);
+  const collectionById = new Map(
+    collectionDefinitions.map((definition) => [definition.id, definition]),
+  );
   const catalogStates = progressionCatalogStates(db);
   const catalogRefreshedAt = catalogStates
     .map((state) => state.refreshedAt)
@@ -40,13 +45,24 @@ export default async function ProgressionPage() {
     .at(0);
   const fractal = fractalProgress(account?.fractal_level, fractalTiers);
   const mounts = unlockedMountIds(snapshots.get("mount_types")?.payload);
-  const nearCollections = nearCompleteAchievementIds(snapshots.get("achievements")?.payload);
+  const achievementSnapshot = snapshots.get("achievements");
+  const achievementProgress = achievementSnapshot?.error ? null : achievementSnapshot?.payload;
+  const nearCollections = nearCompleteAchievementIds(achievementProgress).filter((id) =>
+    collectionById.has(id),
+  );
+  const holdings = profile ? ownedForProfile(db, profile.id) : null;
   const collectionCards = discoverCollections({
-    progress: snapshots.get("achievements")?.payload,
+    progress: achievementProgress,
     definitions: collectionDefinitions,
-    itemNames: new Map(),
-    owned: new Map(),
-    inventory: "missing",
+    itemNames: new Map(
+      collectionDefinitions.flatMap((definition) =>
+        definition.bits.flatMap((bit) =>
+          bit.id !== null && bit.name ? ([[bit.id, bit.name]] as const) : [],
+        ),
+      ),
+    ),
+    owned: holdings?.counts ?? new Map(),
+    inventory: holdings?.inventory ?? "missing",
   });
   const masteryPayload = snapshots.get("account_masteries")?.payload;
   const masteries = Array.isArray(masteryPayload) ? masteryPayload : null;
@@ -56,9 +72,8 @@ export default async function ProgressionPage() {
   const wvwRank = typeof account?.wvw_rank === "number" ? account.wvw_rank : null;
 
   return (
-    <section className="mx-auto max-w-6xl">
-      <p className="text-xs tracking-[0.18em] text-brass uppercase">Progression</p>
-      <h1 className="mt-2 font-display text-4xl text-paper">What can I advance next?</h1>
+    <section>
+      <h1 className="mt-2 font-display text-4xl text-paper md:hidden">Progression</h1>
       <p className="mt-3 max-w-3xl text-fog">
         Live account evidence leads. Unknown or unsupported history stays explicit so a missing
         snapshot never becomes a false zero.
@@ -71,7 +86,7 @@ export default async function ProgressionPage() {
         . Page views do not call ArenaNet or the Wiki.
       </p>
 
-      <div className="mt-6 grid gap-4 md:grid-cols-3">
+      <div className="mt-6 grid gap-4 @min-[60rem]/workspace:grid-cols-3">
         <Summary
           title="Mounts"
           value={snapshots.has("mount_types") ? `${mounts.size} unlocked` : "Unlocks unavailable"}
@@ -106,9 +121,25 @@ export default async function ProgressionPage() {
             {mounts.size} of {mountRoutes.length} verified unlocked
           </p>
         </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-4 grid gap-3 md:grid-cols-2 @min-[64rem]/workspace:grid-cols-3">
           {mountRoutes.map((mount) => {
             const unlocked = mounts.has(mount.id);
+            const routeCollections = (mount.collectionIds ?? []).flatMap((id) => {
+              const collection = collectionById.get(id);
+              return collection
+                ? [
+                    {
+                      id: collection.id,
+                      name: collection.name,
+                      icon: collection.icon,
+                      description: collection.description,
+                      requirement: collection.requirement,
+                      sourceUrl: collection.sourceUrl,
+                      objectiveCount: collection.bits.length,
+                    },
+                  ]
+                : [];
+            });
             return (
               <details
                 id={`mount-${mount.id}`}
@@ -116,19 +147,67 @@ export default async function ProgressionPage() {
                 className="group rounded-xl border border-line bg-panel p-4 open:border-brass/60"
               >
                 <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                  <p
-                    className={`text-xs tracking-wide uppercase ${unlocked ? "text-good" : "text-brass"}`}
-                  >
-                    {unlocked
-                      ? "Unlocked"
-                      : snapshots.has("mount_types")
-                        ? "Available route"
-                        : "Unlock unknown"}
-                  </p>
-                  <h3 className="mt-1 font-display text-2xl text-paper">{mount.name}</h3>
-                  <p className="mt-1 text-sm text-mute">{mount.use}</p>
-                  {!unlocked ? <p className="mt-3 text-sm text-paper">{mount.firstStep}</p> : null}
+                  <div className="flex items-start gap-3">
+                    {mount.icon ? (
+                      <img
+                        src={mount.icon}
+                        alt=""
+                        width={56}
+                        height={56}
+                        className="h-14 w-14 rounded-lg border border-line object-cover"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="grid h-14 w-14 shrink-0 place-items-center rounded-lg border border-line text-xl text-brass"
+                      >
+                        ◆
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <p
+                        className={`text-xs tracking-wide uppercase ${unlocked ? "text-good" : "text-brass"}`}
+                      >
+                        {unlocked
+                          ? "Unlocked"
+                          : snapshots.has("mount_types")
+                            ? "Available route"
+                            : "Unlock unknown"}
+                      </p>
+                      <h3 className="mt-1 font-display text-2xl text-paper">{mount.name}</h3>
+                      <p className="mt-1 text-sm text-mute">{mount.use}</p>
+                    </div>
+                  </div>
                 </summary>
+                {!unlocked ? (
+                  <div className="mt-4 grid gap-3 text-sm">
+                    <div className="rounded-lg border border-line p-3">
+                      <p className="text-[0.68rem] font-semibold tracking-[0.12em] text-brass uppercase">
+                        1 · Unlock gate
+                      </p>
+                      <p className="mt-1 text-paper">
+                        {routeCollections.length > 0
+                          ? "Complete the Path of Fire story so the Griffon collection route can begin. Story completion is not exposed by the account API; verify this gate in game."
+                          : mount.firstStep}
+                      </p>
+                    </div>
+                    {routeCollections.length > 0 ? (
+                      <div className="rounded-lg border border-line p-3">
+                        <p className="text-[0.68rem] font-semibold tracking-[0.12em] text-brass uppercase">
+                          2 · Collection stage
+                        </p>
+                        <div className="mt-1 text-paper">
+                          Complete all six regional{" "}
+                          <CollectionReference
+                            label="Open Skies collections"
+                            collections={routeCollections}
+                          />
+                          . Open one to see its objective-level requirements and track it.
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
                 <div className="mt-4 border-t border-line pt-3">
                   <p className="text-xs font-semibold tracking-wide text-mute uppercase">Routes</p>
                   <ul className="mt-2 grid gap-1 text-sm text-paper">
@@ -168,15 +247,43 @@ export default async function ProgressionPage() {
                 key={collection.facetId}
                 className="rounded-xl border border-line bg-panel p-5"
               >
-                <p className="text-xs tracking-wide text-good uppercase">Nearly complete</p>
-                <h3 className="mt-1 font-display text-2xl text-paper">{collection.name}</h3>
-                <p className="mt-2 text-sm text-mute">{collection.remains}</p>
-                <Link
-                  href={`/explore/${encodeURIComponent(collection.facetId)}`}
-                  className="mt-3 inline-block text-sm text-brass underline"
-                >
-                  Open collection route
-                </Link>
+                <div className="flex items-start gap-3">
+                  {collectionById.get(Number(collection.facetId.slice("collection-".length)))
+                    ?.icon ? (
+                    <img
+                      src={
+                        collectionById.get(Number(collection.facetId.slice("collection-".length)))!
+                          .icon!
+                      }
+                      alt=""
+                      width={48}
+                      height={48}
+                      className="h-12 w-12 rounded-lg border border-line"
+                    />
+                  ) : null}
+                  <div>
+                    <p className="text-xs tracking-wide text-good uppercase">Nearly complete</p>
+                    <h3 className="mt-1 font-display text-2xl text-paper">{collection.name}</h3>
+                    <p className="mt-2 text-sm text-mute">{collection.remains}</p>
+                    {collection.steps[0] ? (
+                      <div className="mt-3 rounded-lg border border-line p-3">
+                        <p className="text-[0.68rem] font-semibold tracking-[0.12em] text-brass uppercase">
+                          {collection.steps[0].group}
+                        </p>
+                        <p className="mt-1 text-sm font-semibold text-paper">
+                          {collection.steps[0].title}
+                        </p>
+                        <p className="mt-1 text-xs text-mute">{collection.steps[0].detail}</p>
+                      </div>
+                    ) : null}
+                    <Link
+                      href={`/explore/${encodeURIComponent(collection.facetId)}`}
+                      className="mt-3 inline-block text-sm text-brass underline"
+                    >
+                      Open collection route
+                    </Link>
+                  </div>
+                </div>
               </article>
             ))}
           </div>

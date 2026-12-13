@@ -190,7 +190,7 @@ select:disabled {
   contain: paint;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 80rem) {
   .scene-fixed {
     position: fixed;
     top: 0;

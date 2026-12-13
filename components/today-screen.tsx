@@ -139,9 +139,13 @@ export function TodayScreen({
         <p className="text-xs tracking-[0.16em] text-brass uppercase">
           {craftFocus ? "Checklist" : "Next"}
         </p>
-        <h1 className="font-display text-4xl leading-tight">
-          {craftFocus ? shown.title : (next?.title ?? "Everything on this list is checked")}
-        </h1>
+        <h2 className="font-display text-4xl leading-tight">
+          {craftFocus
+            ? shown.title
+            : next?.group === "Blocked"
+              ? "Review the blocked step"
+              : (next?.title ?? "Everything on this list is checked")}
+        </h2>
         <p className="text-fog">
           {doneCount} of {shown.steps.length} checked
         </p>
@@ -174,9 +178,9 @@ export function TodayScreen({
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4 pt-3">
-      <h1 className="font-display text-[2.15rem] leading-tight text-paper">
+      <h2 className="font-display text-[2.15rem] leading-tight text-paper">
         What are you working on?
-      </h1>
+      </h2>
       <form onSubmit={build} className="grid gap-3">
         <input
           name="prompt"

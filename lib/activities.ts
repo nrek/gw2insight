@@ -67,6 +67,30 @@ export function normalizeActivities(value: unknown, fallback = allActivities()):
   return ACTIVITY_IDS.filter((activity) => selected.has(activity));
 }
 
+const facetActivities: Record<string, ActivityId> = {
+  "fractal-note": "fractals",
+  "raid-note": "raids",
+  "strike-note": "strikes",
+  "dungeon-note": "dungeons",
+  "pvp-note": "pvp",
+  "wvw-note": "wvw",
+  "event-note": "open-world",
+  "mounts-note": "open-world",
+};
+
+export function facetActivity(id: string | null): ActivityRequirement {
+  const mode = id?.startsWith("character-level-80-") ? "open-world" : facetActivities[id ?? ""];
+  return mode ? { verified: true, anyOf: [mode] } : { verified: true, unrestricted: true };
+}
+
+export function vaultActivity(track: string): ActivityRequirement {
+  if (track === "WvW") return { verified: true, anyOf: ["wvw"] };
+  if (track === "PvP") return { verified: true, anyOf: ["pvp"] };
+  if (track === "PvE")
+    return { verified: true, anyOf: ["open-world", "fractals", "raids", "strikes", "dungeons"] };
+  return { verified: false };
+}
+
 export function readActivityPreferences(db: DatabaseSync, profileId: string): ActivityId[] {
   const row = db
     .prepare("SELECT selected FROM activity_preferences WHERE profile_id = ?")

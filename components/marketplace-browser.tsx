@@ -113,6 +113,12 @@ export function MarketplaceBrowser({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const gridRef = useRef<HTMLDivElement>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterCount =
+    filters.categories.length +
+    Number(Boolean(filters.currencyId)) +
+    Number(Boolean(filters.mapSlug)) +
+    Number(filters.activities === "all");
   const [query, setQuery] = useState(filters.query);
   const [details, setDetails] = useState<MarketplaceReward | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -225,7 +231,7 @@ export function MarketplaceBrowser({
       ) : null}
 
       <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(222px,295px)]">
-        <main className="min-w-0 lg:order-first">
+        <div className="min-w-0 lg:order-first">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 id="marketplace-results" className="text-lg text-paper" tabIndex={-1}>
@@ -367,128 +373,146 @@ export function MarketplaceBrowser({
               </button>
             </nav>
           ) : null}
-        </main>
+        </div>
 
-        <aside className="order-first rounded-xl border border-line bg-panel p-4 lg:order-last lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-          <label className="grid gap-1 text-sm text-mute">
-            Search Marketplace
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Reward, vendor, map, currency"
-              className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
-            />
-          </label>
-          <fieldset className="mt-5">
-            <legend className="text-sm font-semibold text-paper">Categories</legend>
-            <div className="mt-2 grid gap-2">
-              {categories.map((category) => (
-                <label key={category} className="flex items-center gap-2 text-sm text-mute">
-                  <input
-                    type="checkbox"
-                    checked={selectedCategories.has(category)}
-                    onChange={() => toggleCategory(category)}
-                    className="h-4 w-4"
-                  />
-                  <span>{category}</span>
-                  <span className="ml-auto tabular-nums">
-                    {categoryCounts[category].toLocaleString()}
-                  </span>
-                </label>
-              ))}
-            </div>
+        <aside className="order-first rounded-xl border border-line bg-panel p-4 lg:order-last lg:sticky lg:top-4 lg:max-h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] xl:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+          <div className="flex items-end gap-2">
+            <label className="grid min-w-0 flex-1 gap-1 text-sm text-mute">
+              Search Marketplace
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Reward, vendor, map, currency"
+                className="min-h-11 min-w-0 rounded-md border border-line bg-ink px-3 py-2 text-base text-paper"
+              />
+            </label>
             <button
               type="button"
-              onClick={() => navigate({ categories: null }, { resetPage: true })}
-              className="mt-3 text-xs text-brass underline"
+              className="min-h-11 rounded-md border border-line px-2 text-sm text-brass lg:hidden"
+              aria-expanded={filtersOpen}
+              aria-controls="marketplace-filters"
+              onClick={() => setFiltersOpen(!filtersOpen)}
             >
-              Clear categories
+              {filtersOpen ? "Hide filters" : "Filters"}
+              {filterCount ? ` (${filterCount})` : ""}
             </button>
-          </fieldset>
-          <details className="mt-5 border-t border-line pt-4">
-            <summary className="text-sm font-semibold text-paper">Advanced filters</summary>
-            <div className="mt-3 grid gap-3">
-              <label className="grid gap-1 text-xs text-mute">
-                Currency
-                <select
-                  value={filters.currencyId ?? ""}
-                  onChange={(event) =>
-                    navigate({ currency: event.target.value || null }, { resetPage: true })
-                  }
-                  className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
-                >
-                  <option value="">Any currency</option>
-                  {currencyOptions.map((currency) => (
-                    <option key={currency.id} value={currency.id}>
-                      {currency.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="grid gap-1 text-xs text-mute">
-                Map or mode
-                <select
-                  value={filters.mapSlug}
-                  onChange={(event) =>
-                    navigate({ map: event.target.value || null }, { resetPage: true })
-                  }
-                  className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
-                >
-                  <option value="">Any map or mode</option>
-                  {mapOptions.map((map) => (
-                    <option key={map.slug} value={map.slug}>
-                      {map.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="grid gap-1 text-xs text-mute">
-                Activity scope
-                <select
-                  value={filters.activities}
-                  onChange={(event) =>
+          </div>
+          <div id="marketplace-filters" className={filtersOpen ? "block" : "hidden lg:block"}>
+            <fieldset className="mt-5">
+              <legend className="text-sm font-semibold text-paper">Categories</legend>
+              <div className="mt-2 grid gap-2">
+                {categories.map((category) => (
+                  <label key={category} className="flex items-center gap-2 text-sm text-mute">
+                    <input
+                      type="checkbox"
+                      checked={selectedCategories.has(category)}
+                      onChange={() => toggleCategory(category)}
+                      className="h-4 w-4"
+                    />
+                    <span>{category}</span>
+                    <span className="ml-auto tabular-nums">
+                      {categoryCounts[category].toLocaleString()}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate({ categories: null }, { resetPage: true })}
+                className="mt-3 text-xs text-brass underline"
+              >
+                Clear categories
+              </button>
+            </fieldset>
+            <details className="mt-5 border-t border-line pt-4">
+              <summary className="text-sm font-semibold text-paper">Advanced filters</summary>
+              <div className="mt-3 grid gap-3">
+                <label className="grid gap-1 text-xs text-mute">
+                  Currency
+                  <select
+                    value={filters.currencyId ?? ""}
+                    onChange={(event) =>
+                      navigate({ currency: event.target.value || null }, { resetPage: true })
+                    }
+                    className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
+                  >
+                    <option value="">Any currency</option>
+                    {currencyOptions.map((currency) => (
+                      <option key={currency.id} value={currency.id}>
+                        {currency.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="grid gap-1 text-xs text-mute">
+                  Map or mode
+                  <select
+                    value={filters.mapSlug}
+                    onChange={(event) =>
+                      navigate({ map: event.target.value || null }, { resetPage: true })
+                    }
+                    className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
+                  >
+                    <option value="">Any map or mode</option>
+                    {mapOptions.map((map) => (
+                      <option key={map.slug} value={map.slug}>
+                        {map.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="grid gap-1 text-xs text-mute">
+                  Activity scope
+                  <select
+                    value={filters.activities}
+                    onChange={(event) =>
+                      navigate(
+                        { activities: event.target.value === "all" ? "all" : null },
+                        { resetPage: true },
+                      )
+                    }
+                    className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
+                  >
+                    <option value="mine">My Activities</option>
+                    <option value="all">All Activities</option>
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
                     navigate(
-                      { activities: event.target.value === "all" ? "all" : null },
+                      { q: null, categories: null, currency: null, map: null },
                       { resetPage: true },
                     )
                   }
-                  className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
+                  className="w-fit text-xs text-brass underline"
                 >
-                  <option value="mine">My Activities</option>
-                  <option value="all">All Activities</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                onClick={() =>
-                  navigate(
-                    { q: null, categories: null, currency: null, map: null },
-                    { resetPage: true },
-                  )
-                }
-                className="w-fit text-xs text-brass underline"
-              >
-                Clear all filters
-              </button>
-            </div>
-          </details>
-          <section className="mt-5 border-t border-line pt-4">
-            <h2 className="text-sm font-semibold text-paper">Relevant wallet</h2>
-            <p className="mt-1 text-xs text-mute">Snapshot: {walletState}</p>
-            <ul className="mt-3 grid gap-2">
-              {wallet.map((entry) => (
-                <li key={entry.id} className="flex items-center gap-2 text-sm">
-                  {entry.icon ? (
-                    <img src={entry.icon} alt="" className="h-5 w-5 rounded-full object-contain" />
-                  ) : null}
-                  <span className="truncate text-mute">{entry.name}</span>
-                  <span className="ml-auto tabular-nums text-paper">
-                    {entry.amount === null ? "--" : entry.amount.toLocaleString()}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
+                  Clear all filters
+                </button>
+              </div>
+            </details>
+            <section className="mt-5 border-t border-line pt-4">
+              <h2 className="text-sm font-semibold text-paper">Relevant wallet</h2>
+              <p className="mt-1 text-xs text-mute">Snapshot: {walletState}</p>
+              <ul className="mt-3 grid gap-2">
+                {wallet.map((entry) => (
+                  <li key={entry.id} className="flex items-center gap-2 text-sm">
+                    {entry.icon ? (
+                      <img
+                        src={entry.icon}
+                        alt=""
+                        className="h-5 w-5 rounded-full object-contain"
+                      />
+                    ) : null}
+                    <span className="truncate text-mute">{entry.name}</span>
+                    <span className="ml-auto tabular-nums text-paper">
+                      {entry.amount === null ? "--" : entry.amount.toLocaleString()}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
         </aside>
       </div>
 

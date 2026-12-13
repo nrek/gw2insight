@@ -53,6 +53,8 @@ export type MountRoute = {
   firstStep: string;
   branches: string[];
   sourceUrl: string;
+  icon?: string;
+  collectionIds?: number[];
 };
 
 export const MOUNT_ROUTES: readonly MountRoute[] = [
@@ -92,8 +94,9 @@ export const MOUNT_ROUTES: readonly MountRoute[] = [
     id: "griffon",
     name: "Griffon",
     use: "Fast aerial traversal",
-    firstStep: "Finish the Path of Fire story, then begin the Open Skies collections.",
+    firstStep: "Finish the Path of Fire story, then complete the six Open Skies collections.",
     branches: ["Open Skies regional collections"],
+    collectionIds: [3634, 3686, 3834, 3856, 3662, 3758],
     sourceUrl: "https://wiki.guildwars2.com/wiki/Griffon",
   },
   {
@@ -174,7 +177,10 @@ function isMountRoute(value: unknown): value is MountRoute {
     typeof row.firstStep === "string" &&
     Array.isArray(row.branches) &&
     row.branches.every((branch) => typeof branch === "string") &&
-    typeof row.sourceUrl === "string"
+    typeof row.sourceUrl === "string" &&
+    (row.icon === undefined || typeof row.icon === "string") &&
+    (row.collectionIds === undefined ||
+      (Array.isArray(row.collectionIds) && row.collectionIds.every((id) => typeof id === "number")))
   );
 }
 

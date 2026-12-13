@@ -45,7 +45,7 @@ export default async function HitListPage({
     ? listInsightGoals(db, active.id).filter((goal) => goal.pinned && readCraftPin(goal))
     : [];
   const focusCraft =
-    goals.find((goal) => goal.isActive && goal.discipline && goal.targetRating) ??
+    goals.find((goal) => goal.isActive && !goal.pauseReason && goal.discipline && goal.targetRating) ??
     goals.find((goal) => goal.discipline && goal.targetRating);
   const showFocus =
     focusCraft &&
@@ -94,6 +94,7 @@ export default async function HitListPage({
             title: goal.title,
             prompt: goal.prompt,
             isActive: goal.isActive,
+            pauseReason: goal.pauseReason,
             doneCount: goal.steps.filter((step) => step.done).length,
             stepCount: goal.steps.length,
           }))}

@@ -271,7 +271,7 @@ export default async function WorkshopPage({
   ) : null;
 
   return (
-    <section className="mx-auto max-w-3xl">
+    <section>
       <h1 className="font-display text-4xl text-paper md:hidden">Workshop</h1>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p className="text-fog">Recipes{recipeCount != null ? ` (${recipeCount})` : ""}</p>
@@ -353,7 +353,7 @@ export default async function WorkshopPage({
         />
       ) : null}
       {view === "pinned" ? (
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mt-4 grid items-start gap-4 @min-[52rem]/workspace:grid-cols-2 [&>:not(article)]:col-span-full">
           {pinned.length === 0 ? (
             <p className="text-mute">
               Nothing is pinned. Pin a step from Disciplines, Forge, or Events.
@@ -406,7 +406,7 @@ export default async function WorkshopPage({
         </div>
       ) : null}
       {view === "within" ? (
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mt-4 grid items-start gap-4 @min-[52rem]/workspace:grid-cols-2 [&>:not(article)]:col-span-full">
           {withinVisible.length === 0 ? (
             <p className="text-mute">Nothing in this view has a verified next step.</p>
           ) : null}
@@ -462,7 +462,7 @@ export default async function WorkshopPage({
         </div>
       ) : null}
       {view === "make" && craftables ? (
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mt-4 grid items-start gap-4 @min-[52rem]/workspace:grid-cols-2 [&>:not(article)]:col-span-full">
           {stationFilters}
           {craftables.stations.length === 0 ? (
             <p className="text-mute">
@@ -566,7 +566,7 @@ export default async function WorkshopPage({
         </div>
       ) : null}
       {view === "discover" && discoveries ? (
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mt-4 grid items-start gap-4 @min-[52rem]/workspace:grid-cols-2 [&>:not(article)]:col-span-full">
           {stationFilters}
           {discoveries.stations.length === 0 ? (
             <p className="text-mute">

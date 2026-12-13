@@ -3,7 +3,17 @@ import type { DatabaseSync } from "node:sqlite";
 import { goalProgress, readCharacterContext } from "@/lib/character-context";
 import { facetById } from "@/lib/explore";
 import { ProfileError } from "@/lib/errors";
-import { recommendationFor } from "@/lib/recommendations";
+import {
+  evaluateActivityRequirement,
+  facetActivity,
+  readActivityPreferences,
+} from "@/lib/activities";
+import {
+  collectionLookup,
+  levelingActor,
+  recommendationFor,
+  type Recommendation,
+} from "@/lib/recommendations";
 
 export type GoalStepView = {
   id: string;
@@ -24,6 +34,8 @@ export type GoalView = {
   targetRating: number | null;
   currentRating: number | null;
   isActive: boolean;
+  pauseReason?: string | null;
+  liveAdvice?: Recommendation;
   facetId: string | null;
   characterName: string | null;
   ratingReason: string | null;
@@ -173,6 +185,8 @@ export function createGoalFromFacet(
     { id: string } | undefined;
   if (!profile) throw new ProfileError("Choose a profile first.", 400);
   const recommendation = recommendationFor(db, profileId, facetId);
+  if (recommendation?.progress === "done" && facetId.startsWith("collection-"))
+    throw new ProfileError("This collection is already complete.", 409);
   if (!facet && !recommendation) throw new ProfileError("That goal is not in Explore.", 404);
 
   const existingId = existingFacetGoal(db, profileId, {
@@ -302,7 +316,23 @@ export function listGoals(db: DatabaseSync, profileId: string): GoalView[] {
   const rows = db
     .prepare("SELECT id FROM goals WHERE profile_id = ? ORDER BY is_active DESC, created_at DESC")
     .all(profileId) as { id: string }[];
-  return rows.map((row) => readGoal(db, row.id)).filter((goal): goal is GoalView => goal !== null);
+  const goals = rows
+    .map((row) => readGoal(db, row.id))
+    .filter((goal): goal is GoalView => goal !== null);
+  let lookup: ReturnType<typeof collectionLookup> | undefined;
+  for (const goal of goals) {
+    const id = goal.facetId;
+    if (!id || (id !== "vault-note" && !id.startsWith("collection-"))) continue;
+    const current =
+      id === "vault-note"
+        ? recommendationFor(db, profileId, id)
+        : (lookup ??= collectionLookup(db, profileId))(id);
+    if (current?.progress === "done") goal.pauseReason = "Complete";
+    else if (!current || current.progress === "unknown" || current.next === "Unknown")
+      goal.pauseReason = current?.why ?? "Refresh progress to confirm the next action.";
+    else goal.liveAdvice = current;
+  }
+  return goals;
 }
 
 export function readGoal(db: DatabaseSync, goalId: string): GoalView | null {
@@ -317,6 +347,22 @@ export function readGoal(db: DatabaseSync, goalId: string): GoalView | null {
   const targetRating = row.target_rating === null ? null : Number(row.target_rating);
   const context = readCharacterContext(db, row.profile_id);
   const progress = goalProgress(context, row.discipline, targetRating);
+  const actor = levelingActor(row.facet_id);
+  const target = context.roster.find((entry) => entry.name === actor);
+  const activity = evaluateActivityRequirement(
+    facetActivity(row.facet_id),
+    readActivityPreferences(db, row.profile_id),
+  );
+  let pauseReason: string | null = null;
+  if ((actor !== null || row.discipline) && context.rosterUnverified)
+    pauseReason = "Refresh character progress to resume.";
+  else if (actor !== null && !target)
+    pauseReason = "Leveling character unavailable. Review this plan.";
+  else if (target && target.level === null) pauseReason = "Refresh this character's level.";
+  else if (target && (target.level ?? 0) >= 80) pauseReason = "Level 80 reached";
+  else if (target && target.name !== context.characterName)
+    pauseReason = `Switch to ${target.name} to continue`;
+  else if (!activity.included) pauseReason = activity.reason;
   return {
     id: row.id,
     profileId: row.profile_id,
@@ -332,7 +378,8 @@ export function readGoal(db: DatabaseSync, goalId: string): GoalView | null {
         : Number(row.current_rating),
     isActive: Number(row.is_active) === 1,
     facetId: row.facet_id,
-    characterName: context.characterName,
+    characterName: row.discipline ? context.characterName : actor || null,
+    pauseReason,
     ratingReason: row.discipline ? progress.ratingReason : null,
     remaining: progress.remaining,
     nextStep: progress.nextStep,

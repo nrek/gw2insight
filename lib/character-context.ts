@@ -18,6 +18,8 @@ type CraftEntry = { discipline?: unknown; rating?: unknown; active?: unknown };
 
 export type CharacterContext = {
   roster: RosterEntry[];
+  selectionNotice: string | null;
+  rosterUnverified: boolean;
   characterName: string | null;
   profession: string | null;
   level: number | null;
@@ -56,6 +58,14 @@ export function readCharacterContext(db: DatabaseSync, profileId: string): Chara
     null;
 
   return {
+    rosterUnverified:
+      Boolean(snapshot?.error) || (permissions.length > 0 && !permissions.includes("characters")),
+    selectionNotice:
+      saved && saved.character_name !== chosen?.name
+        ? chosen
+          ? `Saved character unavailable. Showing ${chosen.name}, your highest-level available character.`
+          : "Saved character unavailable. Refresh your roster."
+        : null,
     roster: characters
       .map((character) => ({
         name: character.name,
@@ -67,7 +77,10 @@ export function readCharacterContext(db: DatabaseSync, profileId: string): Chara
     profession: chosen?.profession ?? null,
     level: chosen?.level ?? null,
     recipeIds: chosen?.recipes ?? [],
-    equipmentTab: typeof saved?.equipment_tab === "number" ? saved.equipment_tab : null,
+    equipmentTab:
+      saved?.character_name === chosen?.name && typeof saved?.equipment_tab === "number"
+        ? saved.equipment_tab
+        : null,
     character: chosen?.raw ?? null,
     unavailableReason: chosen ? null : reason,
     discipline: (name: string) => disciplineRating(chosen, name, reason),
@@ -82,7 +95,7 @@ export function saveCharacterSelection(db: DatabaseSync, profileId: string, name
   db.prepare(
     `INSERT INTO character_selection (profile_id, character_name, equipment_tab)
      VALUES (?, ?, NULL)
-     ON CONFLICT(profile_id) DO UPDATE SET character_name = excluded.character_name`,
+     ON CONFLICT(profile_id) DO UPDATE SET character_name = excluded.character_name, equipment_tab = NULL`,
   ).run(profileId, name);
 }
 

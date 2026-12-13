@@ -43,6 +43,7 @@ export default async function ExplorePage() {
 
   return (
     <section>
+      <h1 className="font-display text-4xl md:hidden">Explore Goals</h1>
       <p className="max-w-2xl text-fog">Set your goals to track on your homepage.</p>
       <div className="mt-6">
         <ExploreBoard sections={sections(board)} facets={facets} goals={goals} blocked={blocked} />

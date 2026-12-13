@@ -11,7 +11,7 @@ import {
   upcomingBosses,
 } from "../lib/insight/events";
 import { FORGE_CATALOG, forgeOutputLabel, matchForge } from "../lib/insight/forge";
-import { scoreMastery } from "../lib/insight/mastery";
+import { masteryGameMode, scoreMastery } from "../lib/insight/mastery";
 import { openDatabase } from "../lib/db";
 import { createProfile } from "../lib/profiles";
 import { saveSnapshot } from "../lib/snapshots";
@@ -47,6 +47,15 @@ test("Tequatl mastery links to the scheduled boss", () => {
   const tequatl = rows.find((row) => row.achievementId === 910);
   assert.equal(tequatl?.linkedBossId, "tequatl_the_sunless");
   assert.equal(tequatl?.region, "Tyria");
+});
+
+test("mastery activities expose an honest PvE game mode", () => {
+  assert.equal(masteryGameMode("puzzle"), "PvE Open World");
+  assert.equal(masteryGameMode("boss"), "PvE Open World");
+  assert.equal(masteryGameMode("fractal"), "PvE Instance");
+  assert.equal(masteryGameMode("dungeon"), "PvE Instance");
+  assert.equal(masteryGameMode("story"), "PvE Story");
+  assert.equal(masteryGameMode("other"), "PvE General");
 });
 
 test("forge ready, almost, refine, and a misleading substitute", () => {

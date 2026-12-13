@@ -4,7 +4,11 @@ import { discoverCollections, nearCompleteAchievementIds } from "../lib/collecti
 import { openDatabase } from "../lib/db";
 import { createGoalFromFacet } from "../lib/goals";
 import { createProfile } from "../lib/profiles";
-import { evaluateExploreForProfile, exploreRecommendations } from "../lib/recommendations";
+import {
+  evaluateExploreForProfile,
+  exploreRecommendations,
+  recommendationFor,
+} from "../lib/recommendations";
 
 const definition = {
   id: 7,
@@ -15,6 +19,32 @@ const definition = {
     { type: "Text", id: null, text: "Read the plaque" },
   ],
 };
+
+test("cached collection objective metadata provides a concrete action without a catalog_items join", () => {
+  const found = discoverCollections({
+    progress: [{ id: 8, done: false, bits: [] }],
+    definitions: [
+      {
+        id: 8,
+        name: "Open Skies: Test Region",
+        bits: [
+          {
+            type: "Item",
+            id: 82724,
+            name: "Icon of the Goddess",
+            text: "Recover this rune from the corrupted facet legendary bounty.",
+          },
+        ],
+      },
+    ],
+    itemNames: new Map(),
+    owned: new Map(),
+    inventory: "known",
+  });
+  assert.equal(found[0].next, "Icon of the Goddess");
+  assert.match(found[0].steps[0].detail, /corrupted facet legendary bounty/);
+  assert.match(found[0].steps[0].detail, /not in the synced storage/);
+});
 
 test("a near-complete collection names the missing item and keeps credit separate from ownership", () => {
   const found = discoverCollections({
@@ -64,6 +94,38 @@ test("count-only progress never invents an entry, and completion removes the car
   assert.equal(finished.length, 0);
   assert.deepEqual(nearCompleteAchievementIds([{ id: 7, done: false, current: 8, max: 10 }]), [7]);
   assert.deepEqual(nearCompleteAchievementIds([{ id: 7, done: true, current: 8, max: 10 }]), []);
+});
+
+test("non-collection account achievements never leak into the collection shortlist", () => {
+  const found = discoverCollections({
+    progress: [{ id: 1094, done: false, current: 9, max: 10 }],
+    definitions: [definition],
+    itemNames: new Map(),
+    owned: new Map(),
+    inventory: "missing",
+  });
+  assert.deepEqual(found, []);
+});
+
+test("a catalog collection can be viewed and tracked before account progress exists", () => {
+  const db = openDatabase(":memory:");
+  const profile = createProfile(db, { name: "catalog-browser" });
+  const recommendation = evaluateExploreForProfile(db, profile.id);
+  assert.equal(
+    [...recommendation.inProgress, ...recommendation.worthStarting, ...recommendation.browse].some(
+      (item) => item.name.startsWith("Collection 1094"),
+    ),
+    false,
+  );
+  const saved = createGoalFromFacet(db, profile.id, "collection-3634", { focus: false });
+  assert.equal(saved.title, "Open Skies: Crystal Oasis");
+  assert.equal(saved.facetId, "collection-3634");
+  assert.ok(saved.steps.length > 0);
+  const details = recommendationFor(db, profile.id, "collection-3634");
+  assert.equal(details?.steps.length, 9);
+  assert.equal(details?.steps.some((step) => /^Item \d+$/.test(step.title)), false);
+  assert.match(details?.steps[0]?.detail ?? "", /Crystal Oasis/);
+  db.close();
 });
 
 test("collection facts stay the same when the character changes, and Today keeps the checklist", () => {

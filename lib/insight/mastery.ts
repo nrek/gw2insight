@@ -2,6 +2,27 @@ export type Activity = "puzzle" | "story" | "fractal" | "dive" | "dungeon" | "bo
 export type Party = "solo" | "group" | "either";
 export type Timing = "timed" | "anytime";
 export type MasteryStatus = "complete" | "in-progress" | "eligible" | "gated" | "unknown";
+export type MasteryGameMode =
+  | "PvE Open World"
+  | "PvE Instance"
+  | "PvE Story"
+  | "PvE General";
+
+export function masteryGameMode(activity: Activity): MasteryGameMode {
+  switch (activity) {
+    case "puzzle":
+    case "dive":
+    case "boss":
+      return "PvE Open World";
+    case "fractal":
+    case "dungeon":
+      return "PvE Instance";
+    case "story":
+      return "PvE Story";
+    default:
+      return "PvE General";
+  }
+}
 
 export type MasteryOpportunity = {
   achievementId: number;

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StepInsightPanel, type StepInsight } from "@/components/hit-list-card";
@@ -29,6 +30,7 @@ export function ExploreCard({
   blocked: string | null;
   details?: {
     name?: string;
+    checked?: boolean;
     progress?: "partial" | "zero" | "done" | "unknown";
     why: string;
     remains: string;
@@ -96,28 +98,32 @@ export function ExploreCard({
     }
   }
 
-  const planned = goal ? steps : (details?.steps ?? facet.steps);
+  const liveChecklist = facet.id.startsWith("collection-") || facet.id === "vault-note";
+  const planned = goal && !liveChecklist ? steps : (details?.steps ?? facet.steps);
   const title = details?.name ?? facet.name;
   const inProgress = details?.progress === "partial";
-  const wikiTitle =
-    facet.id === "vault-note"
-      ? "Wizard's Vault"
-      : facet.id === "craft-armorsmith-400"
-        ? "Armorsmith"
-        : title;
+  const wikiTitle = wikiTitleForFacet(facet.id, title);
+  const sourced = Boolean(details?.checked && wikiTitle);
+  const linkSteps =
+    facet.id.startsWith("collection-") ||
+    facet.id === "craft-armorsmith-400" ||
+    facet.id === "vault-note";
+  const isCollection = facet.id.startsWith("collection-");
 
   return (
     <article className="rounded-xl border border-line bg-panel p-5">
       <p className="text-xs tracking-[0.16em] text-brass uppercase">{facet.group}</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <h2 className="font-display text-4xl text-paper">{title}</h2>
-        {inProgress ? <WikiLink title={wikiTitle} /> : null}
+        {sourced && wikiTitle ? <WikiLink title={wikiTitle} /> : null}
       </div>
-      <p className="mt-3 text-sm text-fog">Why it surfaced</p>
+      <p className="mt-3 text-sm text-fog">
+        {isCollection ? "Collection evidence" : "Why it surfaced"}
+      </p>
       <p className="text-paper">{details?.why ?? facet.summary}</p>
-      <p className="mt-3 text-sm text-fog">What remains</p>
+      <p className="mt-3 text-sm text-fog">{isCollection ? "Recorded progress" : "What remains"}</p>
       <p className="text-paper">{details?.remains ?? "Unknown"}</p>
-      <p className="mt-3 text-sm text-fog">Next action</p>
+      <p className="mt-3 text-sm text-fog">{isCollection ? "Next objective" : "Next action"}</p>
       <p className="flex flex-wrap items-center gap-3 text-paper">
         <span>{details?.next ?? facet.next}</span>
         {inProgress ? <WikiLink title={details?.next ?? facet.next} /> : null}
@@ -126,37 +132,60 @@ export function ExploreCard({
       <p className="text-paper">{details?.benefits ?? facet.benefit}</p>
       {blocked ? <p className="mt-3 text-sm text-bad">{blocked}</p> : null}
       {error ? <p className="mt-3 text-sm text-bad">{error}</p> : null}
-      <div className="mt-4 flex flex-wrap gap-2">
-        {goal ? (
-          <p className="rounded-md border border-line px-3 py-2 text-sm text-fog">On Today</p>
-        ) : (
-          <button
-            type="button"
-            disabled={pending !== null}
-            onClick={() => void save(false)}
-            className="rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
-          >
-            {pending === "add" ? "Adding…" : "Add to Hit List"}
-          </button>
-        )}
-        {goal?.isActive ? (
-          <p className="rounded-md border border-brass px-3 py-2 text-sm text-brass">
-            Current focus
+      {details?.progress !== "done" && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {goal ? (
+            <p className="rounded-md border border-line px-3 py-2 text-sm text-fog">On Today</p>
+          ) : (
+            <button
+              type="button"
+              disabled={pending !== null}
+              onClick={() => void save(false)}
+              className="rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
+            >
+              {pending === "add" ? "Adding…" : "Add to Hit List"}
+            </button>
+          )}
+          {goal?.isActive ? (
+            <p className="rounded-md border border-brass px-3 py-2 text-sm text-brass">
+              Current focus
+            </p>
+          ) : (
+            <button
+              type="button"
+              disabled={pending !== null}
+              onClick={() => void save(true)}
+              className="rounded-md border border-brass px-3 py-2 text-sm text-brass disabled:opacity-60"
+            >
+              {pending === "focus" ? "Updating…" : "Make current focus"}
+            </button>
+          )}
+        </div>
+      )}
+      {isCollection && details?.progress !== "done" ? (
+        <div className="mt-5 border-t border-line pt-4">
+          <p className="text-xs font-semibold tracking-[0.15em] text-brass uppercase">
+            Objective checklist
           </p>
-        ) : (
-          <button
-            type="button"
-            disabled={pending !== null}
-            onClick={() => void save(true)}
-            className="rounded-md border border-brass px-3 py-2 text-sm text-brass disabled:opacity-60"
-          >
-            {pending === "focus" ? "Updating…" : "Make current focus"}
-          </button>
-        )}
-      </div>
-      <ol className="mt-5 border-t border-line">
+          <p className="mt-1 text-sm text-mute">
+            Each row is one catalog objective. Account credit is verified separately after sync.
+          </p>
+        </div>
+      ) : null}
+      {liveChecklist && goal && (
+        <Link className="text-sm text-brass underline" href={`/goals/${goal.id}`}>
+          Saved checklist and history
+        </Link>
+      )}
+      <ol className={isCollection ? "mt-2" : "mt-5 border-t border-line"}>
         {planned.map((step, index) => {
           const saved = "id" in step ? step : null;
+          const group =
+            "group" in step
+              ? step.group
+              : isCollection
+                ? `Objective ${index + 1} of ${planned.length}`
+                : null;
           return (
             <li
               key={saved?.id ?? `${step.title}-${index}`}
@@ -180,6 +209,11 @@ export function ExploreCard({
                   </button>
                 ) : null}
                 <div className="min-w-0 flex-1">
+                  {group ? (
+                    <span className="mb-1 block text-[0.68rem] font-semibold tracking-[0.12em] text-brass uppercase">
+                      {group}
+                    </span>
+                  ) : null}
                   <span
                     className={`block text-paper ${saved?.done ? "line-through opacity-70" : ""}`}
                   >
@@ -191,12 +225,36 @@ export function ExploreCard({
                     <span className="mt-1 block text-sm text-mute">{step.detail}</span>
                   ) : null}
                 </div>
-                {inProgress ? <WikiLink title={step.title} /> : null}
+                {inProgress && sourced && linkSteps ? <WikiLink title={step.title} /> : null}
               </div>
             </li>
           );
         })}
       </ol>
     </article>
+  );
+}
+
+function wikiTitleForFacet(facetId: string, fallback: string): string | null {
+  if (facetId.startsWith("collection-")) return fallback;
+  return (
+    (
+      {
+        "craft-armorsmith-400": "Armorsmith",
+        "mastery-note": "Mastery",
+        "mounts-note": "Mount",
+        "achievement-note": "Achievement",
+        "legendary-note": "Legendary equipment",
+        "fractal-note": "Fractals of the Mists",
+        "strike-note": "Raid",
+        "raid-note": "Raid",
+        "dungeon-note": "Dungeon",
+        "pvp-note": "Structured PvP",
+        "wvw-note": "World versus World",
+        "vault-note": "Wizard's Vault",
+        "event-note": "World boss",
+        "economy-note": "Trading Post",
+      } as Record<string, string>
+    )[facetId] ?? null
   );
 }

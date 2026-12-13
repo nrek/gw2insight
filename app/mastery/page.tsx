@@ -5,7 +5,15 @@ import { CopyButton, PinButton, Reveal } from "@/components/insight-controls";
 import { QuerySelect } from "@/components/query-select";
 import { getDb } from "@/lib/db";
 import { EVENT_CATALOG } from "@/lib/insight/events";
-import { scoreMastery, type AccountAchievement } from "@/lib/insight/mastery";
+import {
+  masteryGameMode,
+  scoreMastery,
+  type AccountAchievement,
+  type Activity,
+  type MasteryStatus,
+  type Party,
+  type Timing,
+} from "@/lib/insight/mastery";
 import {
   listMasteryRegions,
   masteryCatalogDue,
@@ -91,7 +99,29 @@ export default async function MasteryPage({
             : null;
           return (
             <li key={row.achievementId} className="rounded-xl border border-line bg-panel p-4">
-              <p className="text-xs tracking-wide text-brass uppercase">{row.status}</p>
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tracking-wide uppercase ${statusBadgeTone(row.status)}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 rounded-full ${statusDotTone(row.status)}`}
+                  />
+                  {statusLabel(row.status)}
+                </span>
+                <span className="rounded-full border border-selection/40 bg-selection/5 px-2.5 py-1 text-xs font-medium text-selection">
+                  {masteryGameMode(row.activity)}
+                </span>
+                <span className="rounded-full border border-line px-2.5 py-1 text-xs text-fog">
+                  {partyLabel(row.party)}
+                </span>
+                <span className="rounded-full border border-line px-2.5 py-1 text-xs text-fog">
+                  {timingLabel(row.timing)}
+                </span>
+                <span className="rounded-full border border-line px-2.5 py-1 text-xs text-fog">
+                  {activityLabel(row.activity)}
+                </span>
+              </div>
               <h2 className="text-lg text-paper">{row.name}</h2>
               <p className="text-sm text-mute">
                 {row.points} {masteryRegionLabel(row.region)} mastery point
@@ -174,4 +204,67 @@ function isActivity(
     value === "boss" ||
     value === "other"
   );
+}
+
+function statusLabel(status: MasteryStatus) {
+  if (status === "in-progress") return "In progress";
+  return status.charAt(0).toUpperCase() + status.slice(1);
+}
+
+function statusBadgeTone(status: MasteryStatus) {
+  switch (status) {
+    case "eligible":
+      return "border-selection/50 text-selection";
+    case "in-progress":
+      return "border-brass/50 text-brass";
+    case "complete":
+      return "border-action/50 text-action";
+    case "gated":
+      return "border-bad/50 text-bad";
+    default:
+      return "border-line text-mute";
+  }
+}
+
+function statusDotTone(status: MasteryStatus) {
+  switch (status) {
+    case "eligible":
+      return "bg-selection";
+    case "in-progress":
+      return "bg-brass";
+    case "complete":
+      return "bg-action";
+    case "gated":
+      return "bg-bad";
+    default:
+      return "bg-mute";
+  }
+}
+
+function partyLabel(party: Party) {
+  if (party === "either") return "Solo or group";
+  return party === "solo" ? "Solo" : "Group";
+}
+
+function timingLabel(timing: Timing) {
+  return timing === "timed" ? "Timed" : "Anytime";
+}
+
+function activityLabel(activity: Activity) {
+  switch (activity) {
+    case "puzzle":
+      return "Puzzle";
+    case "story":
+      return "Story";
+    case "fractal":
+      return "Fractal";
+    case "dive":
+      return "Diving";
+    case "dungeon":
+      return "Dungeon";
+    case "boss":
+      return "World boss";
+    default:
+      return "Other";
+  }
 }

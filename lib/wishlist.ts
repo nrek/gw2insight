@@ -104,9 +104,9 @@ export function readWalletState(
     }
     return true;
   };
-  const accountSourcesComplete = (["bank", "materials", "shared"] as const).every((resource) =>
-    addSlots(snapshots.get(resource)?.payload),
-  );
+  const accountSourcesComplete = (["bank", "materials", "shared"] as const)
+    .map((resource) => addSlots(snapshots.get(resource)?.payload))
+    .every(Boolean);
   const characters = snapshots.get("characters")?.payload;
   let charactersComplete = Array.isArray(characters);
   if (Array.isArray(characters)) {

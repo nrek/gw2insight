@@ -329,3 +329,85 @@ test("Hit List recommendations follow the selected character and leave saved goa
   assert.equal(suggestions()[0]?.facetId, first.facetId);
   db.close();
 });
+
+test("Explore turns synchronized account domains into concrete progression goals", () => {
+  const board = exploreRecommendations({
+    characterName: "Enwrek",
+    armorsmith: { value: 400, reason: null },
+    recipeIds: [],
+    owned: missingOwned,
+    vaultDaily: null,
+    vaultWeekly: null,
+    permissions: ["account", "progression", "unlocks", "pvp", "wallet"],
+    snapshots: new Map<string, unknown>([
+      ["account", { fractal_level: 24, wvw_rank: 311 }],
+      [
+        "account_masteries",
+        [
+          { id: 1, level: 2 },
+          { id: 2, level: 1 },
+        ],
+      ],
+      ["mastery_points", { totals: [{ region: "Tyria", spent: 10, earned: 13 }] }],
+      ["mount_types", ["raptor", "springer", "skimmer"]],
+      [
+        "achievements",
+        [
+          { id: 1, done: true, current: 4, max: 4 },
+          { id: 2, done: false, current: 3, max: 5, bits: [0, 2, 3] },
+        ],
+      ],
+      ["raid_events", ["vale_guardian", "gorseval"]],
+      ["dungeon_paths", ["ac_story"]],
+      ["pvp_stats", { pvp_rank: 42, pvp_rank_points: 12000 }],
+      ["worldbosses", ["shadow-behemoth"]],
+      ["legendaryarmory", [{ id: 30684, count: 2 }]],
+      [
+        "wallet",
+        [
+          { id: 1, value: 40000 },
+          { id: 4, value: 0 },
+        ],
+      ],
+    ]),
+  });
+  const items = [...board.inProgress, ...board.worthStarting, ...board.browse];
+  const item = (facetId: string) => items.find((entry) => entry.facetId === facetId);
+
+  assert.match(item("mastery-note")?.why ?? "", /2 mastery tracks/);
+  assert.match(item("mastery-note")?.why ?? "", /3 earned mastery points/);
+  assert.equal(item("mounts-note")?.name, "Unlock Jackal");
+  assert.match(item("achievement-note")?.why ?? "", /1 recorded achievements are complete/);
+  assert.equal(item("fractal-note")?.name, "Advance to fractal level 25");
+  assert.match(item("raid-note")?.why ?? "", /2 supported raid events/);
+  assert.match(item("dungeon-note")?.why ?? "", /1 dungeon path/);
+  assert.match(item("pvp-note")?.why ?? "", /lifetime PvP rank is 42/);
+  assert.match(item("wvw-note")?.why ?? "", /WvW rank is 311/);
+  assert.match(item("event-note")?.why ?? "", /1 world-boss event/);
+  assert.match(item("legendary-note")?.why ?? "", /2 legendary copies/);
+  assert.match(item("economy-note")?.why ?? "", /1 synchronized wallet currencies/);
+  assert.equal(item("loose-ends-note")?.name, "Review unsupported account gaps");
+  assert.equal(item("loose-ends-note")?.blocked, false);
+});
+
+test("Explore reports missing synchronized domains without turning them into zero progress", () => {
+  const board = exploreRecommendations({
+    characterName: "Enwrek",
+    armorsmith: { value: null, reason: "Characters unavailable." },
+    recipeIds: [],
+    owned: missingOwned,
+    vaultDaily: null,
+    vaultWeekly: null,
+    permissions: ["account"],
+    snapshots: new Map([["account", { fractal_level: 7 }]]),
+  });
+  const items = [...board.inProgress, ...board.worthStarting, ...board.browse];
+  const mastery = items.find((entry) => entry.facetId === "mastery-note");
+  const looseEnds = items.find((entry) => entry.facetId === "loose-ends-note");
+
+  assert.equal(mastery?.progress, "unknown");
+  assert.equal(mastery?.blocked, true);
+  assert.match(mastery?.why ?? "", /not available/);
+  assert.equal(looseEnds?.name, "Reconnect incomplete account progress");
+  assert.equal(looseEnds?.remainingWork, 6);
+});

@@ -18,11 +18,13 @@ export default async function InventoryRedirect({
   const values = inventory ? await inventoryValues(db, inventory.items) : new Map();
 
   return (
-    <section className="mx-auto max-w-5xl">
+    <section>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs tracking-[0.18em] text-brass uppercase">Workshop</p>
-          <h1 className="mt-2 font-display text-4xl text-paper">Bags, Bank &amp; Materials</h1>
+          <h1 className="mt-2 font-display text-4xl text-paper md:hidden">
+            Bags, Bank &amp; Materials
+          </h1>
           <p className="mt-2 text-sm text-mute">
             Exact synced stacks across character bags, bank, material storage, and shared slots.
           </p>

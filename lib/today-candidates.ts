@@ -1,4 +1,4 @@
-import type { ActivityRequirement } from "@/lib/activities";
+import { facetActivity, vaultActivity } from "@/lib/activities";
 import type { GoalView } from "@/lib/goals";
 import type { InsightGoalRow } from "@/lib/insight/goals";
 import type { Recommendation } from "@/lib/recommendations";
@@ -16,17 +16,37 @@ export function todayCandidates(input: {
   now: Date;
 }): TodayCandidate[] {
   return [
-    ...input.goals.flatMap(goalCandidate),
+    ...input.goals.flatMap((goal) => goalCandidate(goal, input.now)),
     ...input.wishlist.flatMap(wishlistCandidate),
     ...input.pinned.flatMap(pinnedCandidate),
     ...input.recommendations.flatMap((item) => recommendationCandidate(item, input.now)),
   ];
 }
 
-function goalCandidate(goal: GoalView): TodayCandidate[] {
+function goalCandidate(goal: GoalView, now: Date): TodayCandidate[] {
+  if (goal.pauseReason) return [];
+  if (goal.liveAdvice) {
+    const [item] = recommendationCandidate(goal.liveAdvice, now);
+    if (!item) return [];
+    return [
+      {
+        ...item,
+        goalId: goal.id,
+        source: "Hit List",
+        tracking: null,
+        kind: item.window ? "timely" : "tracked",
+        intent: {
+          ...item.intent,
+          tracked: true,
+          active: goal.isActive,
+          directGoalConnection: true,
+        },
+      },
+    ];
+  }
   const remaining = goal.steps.filter((step) => !step.done);
   const next = remaining[0];
-  if (!next) return [];
+  if (!next || next.group === "Blocked") return [];
   return [
     {
       goalId: goal.id,
@@ -38,13 +58,13 @@ function goalCandidate(goal: GoalView): TodayCandidate[] {
       scope: goal.characterName ? "character" : "account",
       characterName: goal.characterName,
       destination: { href: `/goals/${goal.id}`, label: "Open goal" },
-      activity: unrestricted,
+      activity: facetActivity(goal.facetId),
       eligibility: "eligible",
       progress: { completed: goal.steps.length - remaining.length, total: goal.steps.length },
       remaining: {
         effort: remaining.length,
         unit: "steps",
-        gates: next.group === "Blocked" ? 1 : 0,
+        gates: 0,
         resourceCostKnown: false,
       },
       evidence: [
@@ -132,7 +152,7 @@ function pinnedCandidate(goal: InsightGoalRow): TodayCandidate[] {
       action: summary,
       scope: "account",
       destination: { href, label: "Open pinned goal" },
-      activity: unrestricted,
+      activity: goal.kind === "event" ? facetActivity("event-note") : unrestricted,
       eligibility: "eligible",
       progress: null,
       remaining: { effort: null, unit: "unknown", gates: 0, resourceCostKnown: false },
@@ -165,67 +185,59 @@ function pinnedCandidate(goal: InsightGoalRow): TodayCandidate[] {
 }
 
 function recommendationCandidate(item: Recommendation, now: Date): TodayCandidate[] {
-  if (!item.checked || item.progress === "done" || item.next === "Unknown") return [];
-  const partial = item.progress === "partial";
+  if (
+    !item.checked ||
+    item.progress === "done" ||
+    item.progress === "unknown" ||
+    item.next === "Unknown"
+  )
+    return [];
+  if (item.blocked && !item.prerequisite) return [];
+  const partial = item.progress === "partial" && !["pvp-note", "wvw-note"].includes(item.facetId);
+  const vault = item.vaultObjective;
+  const deadline = vault ? nextVaultReset(vault.period, now).toISOString() : null;
   return [
     {
       goalId: `explore:${item.facetId}`,
-      actionId: `explore-action:${item.facetId}:${item.next}`,
+      actionId: vault
+        ? `explore-action:vault:${vault.period}:${vault.id}:${deadline}`
+        : `explore-action:${item.facetId}:${item.next}`,
       kind: item.facetId === "vault-note" ? "timely" : "within-reach",
       source: "Explore",
       title: item.name,
-      action: item.next,
+      action: item.prerequisite ?? item.next,
       scope: item.scope === "character" ? "character" : "account",
       destination: { href: `/explore/${item.facetId}`, label: "Open recommendation" },
       tracking: { facetId: item.facetId },
-      activity: recommendationActivity(item),
+      activity: vault ? vaultActivity(vault.track) : facetActivity(item.facetId),
       eligibility: item.blocked ? "blocked" : "eligible",
-      blocker: item.blocked
-        ? { verified: item.progress !== "unknown", resolution: item.next }
-        : null,
+      blocker: item.blocked ? { verified: true, resolution: item.prerequisite! } : null,
       progress: null,
       remaining: {
         effort: item.remainingWork,
-        unit: "steps",
+        unit: item.effortUnit ?? (item.facetId.startsWith("collection-") ? "objectives" : "steps"),
         gates: item.blocked ? 1 : 0,
         resourceCostKnown: item.remains !== "Unknown",
       },
-      window:
-        item.facetId === "vault-note"
-          ? { endsAt: nextVaultReset("daily", now).toISOString() }
-          : null,
+      window: deadline ? { endsAt: deadline } : null,
       evidence: [
         {
           id: "explore-progress",
           label: "Progress",
-          state: item.progress === "unknown" ? "unknown" : "verified",
+          state: "verified",
           detail: item.why,
         },
       ],
-      confidence: item.progress === "unknown" ? "low" : "high",
+      confidence: "high",
       intent: {
         active: false,
         tracked: false,
         pinned: false,
         workStarted: partial,
-        valuableOwned: false,
+        valuableOwned: item.ownedUncredited === true,
         directGoalConnection: false,
       },
-      nextActionVerified: item.progress !== "unknown",
+      nextActionVerified: true,
     },
   ];
-}
-
-function recommendationActivity(item: Recommendation): ActivityRequirement {
-  if (item.facetId !== "vault-note") return unrestricted;
-  const detail = item.steps[0]?.detail ?? "";
-  if (/\bWvW\b/i.test(detail)) return { verified: true, anyOf: ["wvw"] };
-  if (/\bPvP\b/i.test(detail)) return { verified: true, anyOf: ["pvp"] };
-  if (/\bPvE\b/i.test(detail)) {
-    return {
-      verified: true,
-      anyOf: ["open-world", "fractals", "raids", "strikes", "dungeons"],
-    };
-  }
-  return { verified: false };
 }

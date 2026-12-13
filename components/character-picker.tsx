@@ -20,16 +20,22 @@ export function CharacterPicker({
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
+  const [error, setError] = useState(false);
+
   async function choose(name: string) {
     if (!name || name === characterName) return;
+    setError(false);
     setPending(true);
     try {
-      await fetch("/api/character", {
+      const response = await fetch("/api/character", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ name }),
       });
+      if (!response.ok) throw new Error("Switch failed");
       router.refresh();
+    } catch {
+      setError(true);
     } finally {
       setPending(false);
     }
@@ -44,12 +50,19 @@ export function CharacterPicker({
         }));
 
   return (
-    <MenuSelect
-      label="Character"
-      value={characterName ?? ""}
-      options={options}
-      disabled={pending || roster.length === 0}
-      onChange={(name) => void choose(name)}
-    />
+    <>
+      <MenuSelect
+        label="Character"
+        value={characterName ?? ""}
+        options={options}
+        disabled={pending || roster.length === 0}
+        onChange={(name) => void choose(name)}
+      />
+      {error && (
+        <span role="alert" className="text-xs text-bad">
+          Could not switch. Try again.
+        </span>
+      )}
+    </>
   );
 }

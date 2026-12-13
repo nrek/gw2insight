@@ -10,6 +10,7 @@ export type ListedGoal = {
   title: string;
   prompt: string;
   isActive: boolean;
+  pauseReason?: string | null;
   doneCount: number;
   stepCount: number;
 };
@@ -43,13 +44,17 @@ export function GoalList({ goals }: { goals: ListedGoal[] }) {
           <h2 className="font-display text-2xl">{goal.title}</h2>
           <p className="mt-1 text-sm text-mute">
             {goal.doneCount} of {goal.stepCount} checked
-            {goal.isActive ? " · Current focus" : ""}
+            {goal.pauseReason
+              ? ` · Paused · ${goal.pauseReason}`
+              : goal.isActive
+                ? " · Current focus"
+                : ""}
           </p>
           <div className="mt-3 flex flex-wrap gap-4 text-sm">
             <Link href={`/goals/${goal.id}`} className="text-brass underline underline-offset-4">
               Open plan
             </Link>
-            {goal.isActive ? null : (
+            {goal.isActive || goal.pauseReason ? null : (
               <button
                 type="button"
                 disabled={pending !== null}

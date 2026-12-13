@@ -474,10 +474,10 @@ export function AppShell({
       type="button"
       disabled={pendingId !== null}
       onClick={() => void leaveProfile()}
-      className="flex items-center gap-3 rounded-full border border-line bg-ink py-1 pr-4 pl-1 text-sm text-paper disabled:opacity-60"
+      className="flex items-center gap-3 rounded-full border border-line bg-ink py-1 pr-1 pl-1 sm:pr-4 text-sm text-paper disabled:opacity-60"
     >
       <ProfileMark name={active.name} className="h-9 w-9" />
-      <span>{active.name.toUpperCase()}</span>
+      <span className="hidden max-w-36 truncate sm:block">{active.name.toUpperCase()}</span>
     </button>
   ) : null;
   const mobileMenuCurrent =
@@ -486,9 +486,9 @@ export function AppShell({
       navCurrent(pathname, SETTINGS_NAV.href));
 
   return (
-    <div className="min-h-dvh bg-ink pt-px text-paper md:flex">
+    <div className="min-h-dvh bg-ink pt-px text-paper xl:flex">
       <SyncBar running={sync.running} done={sync.done} total={sync.total} />
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-line bg-sidebar px-3 py-6 md:flex">
+      <aside className="hidden w-56 shrink-0 flex-col border-r border-line bg-sidebar px-3 py-6 xl:flex">
         <Link href="/" prefetch={false} className="flex justify-center px-3">
           <BrandLogo className="h-44 w-auto" />
         </Link>
@@ -553,7 +553,15 @@ export function AppShell({
           <img src={background.src} alt="" decoding="async" fetchPriority="low" />
           <div className="scene-scrim" />
         </div>
-        <div className="relative flex min-w-0 flex-1 flex-col">
+        <div
+          className="relative mx-auto flex w-full min-w-0 flex-1 flex-col"
+          style={{
+            maxWidth:
+              pathname === "/marketplace" || pathname === "/events" || pathname === "/inventory"
+                ? "114rem"
+                : "94rem",
+          }}
+        >
           <header className="flex h-16 items-center justify-between px-4 md:hidden">
             <Link href="/" prefetch={false} className="flex w-[42%] min-w-0 shrink-0 items-center">
               <BrandLogo className="h-auto max-h-14 w-full object-contain object-left" />
@@ -566,7 +574,7 @@ export function AppShell({
           <div className="relative z-20 px-4 pb-2 md:hidden">
             <ActivityControls activeId={activeId} entered={entered} />
           </div>
-          <header className="hidden flex-wrap items-center justify-between gap-3 px-4 py-4 md:flex md:px-8 md:py-5">
+          <header className="hidden flex-wrap items-center justify-between gap-3 px-4 py-4 md:flex xl:px-8 xl:py-5">
             <h1 className="font-display text-4xl leading-tight">{pageTitle(pathname)}</h1>
             <div className="flex flex-wrap items-center gap-2">
               <ActivityControls activeId={activeId} entered={entered} />
@@ -574,7 +582,7 @@ export function AppShell({
               {profileButton}
             </div>
           </header>
-          <main className="flex-1 px-4 pb-24 md:px-8 md:pb-10">
+          <main className="@container/workspace flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] xl:px-8 xl:pb-10">
             {needsFirstToday ? (
               <FirstTodayPreparation
                 stage={firstTodayStage}
@@ -591,7 +599,7 @@ export function AppShell({
       {mobileMenuOpen ? (
         <div
           id="mobile-navigation-menu"
-          className="fixed inset-x-3 bottom-20 z-20 max-h-[65dvh] overflow-y-auto rounded-xl border border-line bg-panel p-4 shadow-2xl md:hidden"
+          className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 max-h-[min(65dvh,calc(100dvh-6rem-env(safe-area-inset-bottom)))] overflow-y-auto rounded-xl border border-line bg-panel p-4 shadow-2xl xl:hidden"
         >
           {NAV_GROUPS.map((group) => (
             <section key={group.id} className="mb-4 last:mb-0">
@@ -618,7 +626,7 @@ export function AppShell({
       ) : null}
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] xl:hidden"
         aria-label="Mobile navigation"
       >
         <div className="flex">

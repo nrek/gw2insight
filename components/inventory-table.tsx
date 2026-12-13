@@ -39,9 +39,17 @@ export function InventoryTable({
   const [query, setQuery] = useState(initialQuery);
   const [sortKey, setSortKey] = useState<InventorySortKey>("name");
   const [direction, setDirection] = useState<"asc" | "desc">("asc");
+  const [location, setLocation] = useState<"all" | "bags" | "bank" | "materials" | "shared">("all");
   const visible = useMemo(
-    () => sortItems(filterByName(items, query), sortKey, direction),
-    [items, query, sortKey, direction],
+    () =>
+      sortItems(
+        filterByName(items, query).filter(
+          (item) => location === "all" || (item[location] ?? 0) > 0,
+        ),
+        sortKey,
+        direction,
+      ),
+    [items, query, location, sortKey, direction],
   );
   const total = items.reduce((sum, item) => sum + (item.value ?? 0) * holdingTotal(item), 0);
   const priced = items.some((item) => item.value !== null);
@@ -61,24 +69,39 @@ export function InventoryTable({
 
   return (
     <>
-      <input
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search items..."
-        aria-label="Item search"
-        className="mt-6 w-full max-w-md rounded-md border border-line bg-ink px-3 py-2 text-paper outline-none focus:border-brass"
-      />
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search items..."
+          aria-label="Item search"
+          className="w-full max-w-md rounded-md border border-line bg-ink px-3 py-2 text-paper outline-none focus:border-brass"
+        />
+        <div className="flex flex-wrap gap-1" aria-label="Inventory location filter">
+          {(["all", "bags", "bank", "materials", "shared"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={location === value}
+              onClick={() => setLocation(value)}
+              className={`rounded-md border px-2.5 py-2 text-sm capitalize ${location === value ? "border-brass bg-canopy text-brass" : "border-line text-fog"}`}
+            >
+              {value === "all" ? "All locations" : value}
+            </button>
+          ))}
+        </div>
+      </div>
       <p className="mt-3 text-sm text-mute">
         {visible.length} item{visible.length === 1 ? "" : "s"}. A dash means that location was not
         available. Equipped gear is not counted.
       </p>
       <div className="mt-4 overflow-hidden rounded-xl border border-line">
         {priced ? (
-          <p className="hidden items-center gap-2 border-b border-line bg-panel px-3 py-2 text-sm text-paper md:flex">
+          <p className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-3 py-2 text-sm text-paper">
             Inventory value <Coins copper={total} />
           </p>
         ) : null}
-        <div className="max-h-[36rem] overflow-auto">
+        <div className="hidden max-h-[36rem] overflow-auto @min-[52rem]/workspace:block">
           <table className="w-full border-collapse text-left text-sm">
             <thead className="sticky top-0 bg-panel text-mute">
               <tr>
@@ -164,6 +187,66 @@ export function InventoryTable({
             </tbody>
           </table>
         </div>
+        <ul className="divide-y divide-line @min-[52rem]/workspace:hidden">
+          {visible.map((item) => {
+            const count = holdingTotal(item);
+            const locations = (
+              [
+                ["Bags", item.bags],
+                ["Bank", item.bank],
+                ["Materials", item.materials],
+                ["Shared", item.shared],
+              ] as Array<[string, number | null]>
+            ).filter(
+              (entry): entry is [string, number] => typeof entry[1] === "number" && entry[1] > 0,
+            );
+            return (
+              <li key={item.id} className="bg-panel/70 p-3">
+                <ItemTip
+                  seed={{
+                    id: item.id,
+                    name: item.name,
+                    icon: item.icon,
+                    rarity: item.rarity,
+                    description: item.description,
+                    itemType: item.itemType,
+                    value: item.value,
+                    count,
+                  }}
+                >
+                  <span className="flex items-center gap-3">
+                    {item.icon ? (
+                      <img
+                        src={item.icon}
+                        alt=""
+                        width={40}
+                        height={40}
+                        style={rarityFrame(item.rarity)}
+                        className="h-10 w-10 rounded-sm"
+                      />
+                    ) : null}
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold" style={rarityText(item.rarity)}>
+                        {item.name}
+                      </span>
+                      <span className="block text-xs text-mute">
+                        {locations.map(([name, value]) => `${name} ${value}`).join(" · ") ||
+                          "Location unavailable"}
+                      </span>
+                    </span>
+                    <span className="text-paper">×{count}</span>
+                  </span>
+                </ItemTip>
+                {item.value !== null ? (
+                  <p className="mt-2 flex justify-end text-xs text-mute">
+                    Stack value&nbsp;
+                    <Coins copper={item.value * count} />
+                  </p>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
       </div>
       {visible.length === 0 ? (
         <p className="mt-4 text-lg text-mute">No items match “{query.trim()}”.</p>

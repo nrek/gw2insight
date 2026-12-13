@@ -7,12 +7,19 @@ export type AchievementBit = {
   type: string;
   id: number | null;
   text: string | null;
+  name?: string | null;
+  icon?: string | null;
 };
 
 export type AchievementDef = {
   id: number;
   name: string;
   bits: AchievementBit[];
+  icon?: string | null;
+  description?: string | null;
+  requirement?: string | null;
+  sourceUrl?: string | null;
+  categories?: string[];
 };
 
 export type AchievementProgress = {
@@ -22,6 +29,27 @@ export type AchievementProgress = {
   max: number | null;
   bits: number[] | null;
 };
+
+export function achievementBitTitle(
+  bit: AchievementBit,
+  itemNames: ReadonlyMap<number, string> = new Map(),
+) {
+  if (bit.name?.trim()) return bit.name.trim();
+  if (bit.type === "Item" && bit.id !== null) {
+    const cachedName = itemNames.get(bit.id)?.trim();
+    if (cachedName) return cachedName;
+  }
+  if (bit.text?.trim()) return bit.text.trim();
+  const kind =
+    bit.type === "Minipet"
+      ? "Miniature"
+      : bit.type === "Unknown"
+        ? "Undocumented collection"
+        : bit.type && bit.type !== "undefined"
+          ? bit.type
+          : "Collection";
+  return bit.id === null ? `${kind} objective` : `${kind} objective #${bit.id}`;
+}
 
 export function parseAchievementProgress(payload: unknown): AchievementProgress[] | null {
   if (!Array.isArray(payload)) return null;
@@ -51,17 +79,31 @@ export function parseAchievementDef(entry: unknown): AchievementDef | null {
     ? row.bits.flatMap((bit) => {
         if (!bit || typeof bit !== "object") return [];
         const record = bit as Record<string, unknown>;
-        if (typeof record.type !== "string") return [];
         return [
           {
-            type: record.type,
+            // ArenaNet currently publishes a small number of empty bit objects.
+            // Preserve their position so account bit indexes never shift.
+            type: typeof record.type === "string" ? record.type : "Unknown",
             id: typeof record.id === "number" ? record.id : null,
             text: typeof record.text === "string" ? record.text : null,
+            name: typeof record.name === "string" ? record.name : null,
+            icon: typeof record.icon === "string" ? record.icon : null,
           },
         ];
       })
     : [];
-  return { id: row.id, name: row.name, bits };
+  return {
+    id: row.id,
+    name: row.name,
+    bits,
+    icon: typeof row.icon === "string" ? row.icon : null,
+    description: typeof row.description === "string" ? row.description : null,
+    requirement: typeof row.requirement === "string" ? row.requirement : null,
+    sourceUrl: typeof row.sourceUrl === "string" ? row.sourceUrl : null,
+    categories: Array.isArray(row.categories)
+      ? row.categories.filter((value): value is string => typeof value === "string")
+      : [],
+  };
 }
 
 export function nearCompleteAchievementIds(payload: unknown) {
@@ -91,6 +133,9 @@ export function discoverCollections(input: {
   for (const row of rows) {
     if (row.done) continue;
     const definition = defs.get(row.id) ?? null;
+    // Account achievements include every achievement family. Only rows that
+    // joined the public collection catalog belong on this collection surface.
+    if (!definition) continue;
     const card = collectionCard(row, definition, input);
     if (card) found.push(card);
   }
@@ -99,7 +144,7 @@ export function discoverCollections(input: {
     .slice(0, 5);
 }
 
-function collectionCard(
+export function collectionCard(
   row: AchievementProgress,
   definition: AchievementDef | null,
   input: {
@@ -107,18 +152,25 @@ function collectionCard(
     owned: Map<number, number>;
     inventory: "known" | "partial" | "missing";
   },
+  limit = NEAR_COMPLETE,
 ) {
   const namedBits = definition && definition.bits.length > 0 && row.bits !== null;
   if (namedBits && definition) {
     const missing = definition.bits
       .map((bit, index) => ({ bit, index }))
       .filter((entry) => !row.bits!.includes(entry.index));
-    if (missing.length === 0 || missing.length > NEAR_COMPLETE) return null;
+    if (missing.length === 0 || missing.length > limit) return null;
+    const inStorage = ({ bit }: (typeof missing)[number]) =>
+      input.inventory === "known" &&
+      bit.type === "Item" &&
+      bit.id !== null &&
+      (input.owned.get(bit.id) ?? 0) > 0;
+    missing.sort((a, b) => Number(inStorage(b)) - Number(inStorage(a)));
     const steps = missing
       .slice(0, CHECKLIST_LIMIT)
       .map((entry, index) => bitStep(entry.bit, input, index === 0));
-    const first = missing[0];
-    return card(
+    const ownedUncredited = inStorage(missing[0]);
+    const result = card(
       row.id,
       definition.name,
       missing.length,
@@ -126,9 +178,16 @@ function collectionCard(
       steps,
       row.bits!.length === 0,
     );
+    return {
+      ...result,
+      ownedUncredited,
+      why: ownedUncredited
+        ? result.why + " The next item is in storage but still needs credit."
+        : result.why,
+    };
   }
   const remaining = remainingCount(row, definition);
-  if (remaining === null || remaining <= 0 || remaining > NEAR_COMPLETE) return null;
+  if (remaining === null || remaining <= 0 || remaining > limit) return null;
   const current = row.current ?? 0;
   const max = row.max ?? current + remaining;
   return card(
@@ -184,10 +243,7 @@ function bitStep(
   },
   first: boolean,
 ): ExploreStep {
-  const title =
-    bit.type === "Item" && bit.id !== null
-      ? (input.itemNames.get(bit.id) ?? `Item ${bit.id}`)
-      : (bit.text ?? "Unknown");
+  const title = achievementBitTitle(bit, input.itemNames);
   let detail = "";
   if (bit.type === "Item" && bit.id !== null) {
     if (input.inventory !== "known")
@@ -195,6 +251,7 @@ function bitStep(
     else if ((input.owned.get(bit.id) ?? 0) > 0)
       detail = "This item is in storage and is not credited yet.";
     else detail = "This item is not in the synced storage.";
+    if (bit.text) detail = `${bit.text} ${detail}`;
   }
   return { group: first ? "Do now" : "Get next", title, detail };
 }
