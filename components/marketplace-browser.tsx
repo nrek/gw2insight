@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AddToWishlist } from "@/components/wishlist-actions";
+import { ItemTip } from "@/components/item-tip";
 import { Coins } from "@/components/coins";
 import type {
   MarketplaceCategory,
@@ -121,6 +122,7 @@ export function MarketplaceBrowser({
     Number(filters.activities === "all");
   const [query, setQuery] = useState(filters.query);
   const [details, setDetails] = useState<MarketplaceReward | null>(null);
+  const itemId = details?.offers.find((offer) => offer.reward.itemId)?.reward.itemId;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pageSize = columns * 5;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -528,7 +530,35 @@ export function MarketplaceBrowser({
         {details ? (
           <div className="p-5 md:p-7">
             <div className="flex items-start gap-4">
-              <RewardIcon icon={details.icon} />
+              <button
+                type="button"
+                onClick={() => setDetails(null)}
+                aria-label="Close details"
+                className="order-last shrink-0 rounded border border-line px-3 py-1 text-xl"
+              >
+                ×
+              </button>
+              {itemId ? (
+                <ItemTip
+                  key={itemId}
+                  view="traits"
+                  label={`View item details and stats for ${details.name}`}
+                  seed={{
+                    id: itemId,
+                    name: details.name,
+                    icon: details.icon,
+                    rarity: details.rarity,
+                    itemType: details.category,
+                  }}
+                >
+                  <span className="flex flex-col items-center gap-1 text-xs text-brass underline underline-offset-2 hover:text-paper">
+                    <RewardIcon icon={details.icon} />
+                    Item details
+                  </span>
+                </ItemTip>
+              ) : (
+                <RewardIcon icon={details.icon} />
+              )}
               <div className="min-w-0 flex-1">
                 <p className="text-xs tracking-[0.15em] text-brass uppercase">
                   {marketplaceHeading(details.category, details.type)}
@@ -540,14 +570,6 @@ export function MarketplaceBrowser({
                   {details.name}
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => setDetails(null)}
-                aria-label="Close details"
-                className="rounded border border-line px-3 py-1 text-xl"
-              >
-                ×
-              </button>
             </div>
             <div className="mt-6 grid gap-3">
               {details.offers.map((offer) => (

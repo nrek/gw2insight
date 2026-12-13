@@ -17,6 +17,7 @@ export type TipSeed = {
   value?: number | null;
   count?: number | null;
   method?: ItemMethod | null;
+  traits?: string[];
   attributes?: Record<string, number> | null;
 };
 
@@ -27,14 +28,17 @@ type CardBody = TipSeed & {
 
 export function ItemTip({
   seed,
+  view,
   label,
   children,
 }: {
   seed: TipSeed;
+  view?: "traits";
   label?: string;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [card, setCard] = useState<CardBody | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const tipRef = useRef<HTMLSpanElement>(null);
@@ -54,6 +58,7 @@ export function ItemTip({
     }
     function dismiss(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
+      if (trigger.current?.closest("dialog")) event.preventDefault();
       dismissed.current = true;
       setOpen(false);
     }
@@ -103,7 +108,8 @@ export function ItemTip({
   useEffect(() => {
     if (!open || card?.id === seed.id) return;
     let cancelled = false;
-    void fetch(`/api/items/${seed.id}`)
+    setFailed(false);
+    void fetch(`/api/items/${seed.id}${view === "traits" ? "?view=traits" : ""}`)
       .then((response) => (response.ok ? response.json() : null))
       .then((body: { card?: CardBody } | null) => {
         if (!cancelled && body?.card) {
@@ -112,15 +118,17 @@ export function ItemTip({
             description: body.card.description || seed.description,
             value: seed.value,
             count: seed.count,
-            attributes: seed.attributes,
+            attributes: seed.attributes ?? body.card.attributes,
           });
-        }
+        } else if (!cancelled) setFailed(true);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [open, seed.id, seed.value, seed.count, card?.id]);
+  }, [open, view, seed.id, seed.value, seed.count, card?.id]);
 
   function show() {
     window.clearTimeout(closeTimer.current);
@@ -218,6 +226,20 @@ export function ItemTip({
                 ))}
               </span>
             ) : null}
+            {shown.traits?.map((trait, index) => (
+              <span key={index} className="mt-1 block text-sm text-fog">
+                {trait.split("\n").map((line, i) => (
+                  <span key={i} className="block">
+                    {plainDescription(line)}
+                  </span>
+                ))}
+              </span>
+            ))}
+            {view === "traits" && card?.id !== seed.id ? (
+              <span role="status" className="mt-2 block text-sm text-fog">
+                {failed ? "Item details unavailable. Reopen to retry." : "Loading item details…"}
+              </span>
+            ) : null}
             {seed.value !== null && seed.value !== undefined ? (
               <span className="mt-2 block text-sm text-paper">
                 <Coins copper={seed.value} />
@@ -243,7 +265,7 @@ export function ItemTip({
               </span>
             ) : null}
           </span>,
-          document.body,
+          trigger.current?.closest("dialog") ?? document.body,
         )}
     </span>
   );

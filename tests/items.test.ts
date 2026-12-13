@@ -6,6 +6,53 @@ import { itemMethod } from "../lib/needs";
 import { unitCost, unitWorth } from "../lib/prices";
 import { gatheredPages, limitedRegions, regionsInGuide, wikitextOf } from "../lib/regions";
 
+import { loadItemTraits } from "../lib/loadout";
+
+test("Marketplace reads fixed item stats and effects without owned gear", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json([
+      {
+        id: 37109,
+        name: "Seal of the Khan-Ur (Infused)",
+        type: "Trinket",
+        level: 80,
+        details: {
+          type: "Ring",
+          infusion_slots: [{}, {}],
+          infix_upgrade: {
+            attributes: [{ attribute: "Precision", modifier: 67 }],
+            buff: { description: "+5 Agony Resistance" },
+          },
+        },
+      },
+    ]),
+  );
+  const card = await loadItemTraits(37109);
+  assert.equal(card?.itemType, "Ring");
+  assert.deepEqual(card?.attributes, { Precision: 67 });
+  assert.deepEqual(card?.traits, ["Required level 80", "2 infusion slots", "+5 Agony Resistance"]);
+  assert.equal(await loadItemTraits(42), null);
+});
+
+test("Marketplace distinguishes selectable stats and unavailable items", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json([
+      {
+        id: 1,
+        name: "Selectable",
+        type: "Armor",
+        details: { stat_choices: [1, 2] },
+      },
+    ]),
+  );
+  const card = await loadItemTraits(1);
+  assert.deepEqual(card?.attributes, {});
+  assert.match(card?.traits.join(" ") ?? "", /Selectable attributes/);
+  t.mock.restoreAll();
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  assert.equal(await loadItemTraits(1), null);
+});
+
 const COPPER_GUIDE = `;[[Ascalon]]\n;[[Kryta]]\n;[[Maguuma Jungle]]\n;[[World versus World]]\n`;
 const LIMITED_GUIDE = `;[[Crystal Desert]]\n* [[Domain of Vabbi]]\n;[[Crystal Desert|Desert]]\n`;
 

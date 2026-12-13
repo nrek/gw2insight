@@ -414,6 +414,49 @@ function parseRecord(value: string) {
   }
 }
 
+// Marketplace items need not have appeared in this account's inventory.
+export async function loadItemTraits(id: number) {
+  const item = (await fetchItems([id])).find((row) => row.id === id);
+  if (!item) return null;
+  const details = item.details as {
+    stat_choices?: unknown;
+    infix_upgrade?: { buff?: { description?: unknown } };
+    bonuses?: unknown;
+    infusion_slots?: unknown;
+    min_power?: unknown;
+    max_power?: unknown;
+    weight_class?: unknown;
+  } | null;
+  const gear = readGearDetails(details);
+  const traits: string[] = [];
+  if (item.level) traits.push(`Required level ${item.level}`);
+  if (typeof details?.weight_class === "string") traits.push(`${details.weight_class} armor`);
+  if (gear.defense) traits.push(`${gear.defense} defense`);
+  if (typeof details?.min_power === "number" && typeof details.max_power === "number")
+    traits.push(`Strength ${details.min_power}–${details.max_power}`);
+  if (Array.isArray(details?.stat_choices) && details.stat_choices.length)
+    traits.push("Selectable attributes · values depend on your selection");
+  if (Array.isArray(details?.infusion_slots) && details.infusion_slots.length) {
+    const count = details.infusion_slots.length;
+    traits.push(`${count} infusion slot${count === 1 ? "" : "s"}`);
+  }
+  const buff = details?.infix_upgrade?.buff?.description;
+  if (typeof buff === "string" && buff !== item.description) traits.push(buff);
+  if (Array.isArray(details?.bonuses))
+    for (const bonus of details.bonuses) if (typeof bonus === "string") traits.push(bonus);
+  return {
+    id,
+    name: item.name,
+    icon: item.icon,
+    rarity: item.rarity,
+    description: item.description,
+    itemType: gear.detailType ?? item.itemType,
+    attributes: infixAttributes(item.details),
+    traits,
+    regions: [],
+  };
+}
+
 async function fetchItems(ids: number[]) {
   const items: Array<{
     id: number;
@@ -425,6 +468,7 @@ async function fetchItems(ids: number[]) {
     vendorValue: number;
     flags: string[];
     details: unknown;
+    level: number | null;
   }> = [];
   try {
     for (let index = 0; index < ids.length; index += 100) {
@@ -452,6 +496,7 @@ async function fetchItems(ids: number[]) {
             ? row.flags.filter((flag): flag is string => typeof flag === "string")
             : [],
           details: row.details ?? null,
+          level: typeof row.level === "number" ? row.level : null,
         });
       }
     }
