@@ -275,14 +275,9 @@ export default async function WorkshopPage({
       <h1 className="font-display text-4xl text-paper md:hidden">Workshop</h1>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p className="text-fog">Recipes{recipeCount != null ? ` (${recipeCount})` : ""}</p>
-        <div className="flex flex-wrap gap-3 text-sm">
-          <Link href="/inventory" className="text-brass underline">
-            Bags, Bank &amp; Materials
-          </Link>
-          <Link href="/crafting" className="text-brass underline">
-            Crafting Plans
-          </Link>
-        </div>
+        <Link href="/inventory" className="text-sm text-brass underline">
+          Bags, Bank &amp; Materials
+        </Link>
       </div>
       <nav className="mt-4 flex flex-wrap gap-2">
         {VIEWS.map((entry) => (

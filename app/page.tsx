@@ -47,7 +47,9 @@ export default async function HomePage() {
   const initialNow = Date.now();
   const vault = freshness ? vaultView(freshness.rows, new Date(initialNow)) : null;
   const goals = active ? listGoals(db, active.id) : [];
-  const pinned = active ? listInsightGoals(db, active.id).filter((goal) => goal.pinned) : [];
+  const pinned = active
+    ? listInsightGoals(db, active.id).filter((goal) => goal.pinned && goal.kind !== "craft-plan")
+    : [];
   const craft = pinned.filter(readCraftPin);
   const otherPins = pinned.filter((goal) => !readCraftPin(goal));
   const recommendations = active ? hitListSuggestions(db, active.id, goals) : [];

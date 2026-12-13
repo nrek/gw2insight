@@ -65,7 +65,6 @@ const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/workshop", label: "Workshop Overview" },
       { href: "/inventory", label: "Bags, Bank & Materials" },
       { href: "/disciplines", label: "Disciplines" },
-      { href: "/crafting", label: "Crafting Plans" },
       { href: "/forge", label: "Mystic Forge" },
     ],
   },
@@ -107,7 +106,6 @@ function pageTitle(pathname: string) {
   if (pathname.startsWith("/marketplace")) return "Marketplace";
   if (pathname.startsWith("/wishlist")) return "Wishlist";
   if (pathname.startsWith("/disciplines")) return "Disciplines";
-  if (pathname.startsWith("/crafting")) return "Crafting Plans";
   if (pathname.startsWith("/mastery")) return "Masteries";
   if (pathname.startsWith("/forge")) return "Mystic Forge";
   if (pathname.startsWith("/events")) return "World Events";
