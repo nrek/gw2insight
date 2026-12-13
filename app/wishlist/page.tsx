@@ -102,7 +102,7 @@ export default async function WishlistPage() {
                         </p>
                         {component.kind === "item" ? (
                           <Link
-                            href={`/find-item?q=${encodeURIComponent(component.label)}`}
+                            href={`/inventory?q=${encodeURIComponent(component.label)}`}
                             className="mt-2 inline-block text-sm text-brass underline underline-offset-4"
                           >
                             Find this item

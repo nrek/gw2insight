@@ -11,6 +11,7 @@ const LIMITED_GUIDE = `;[[Crystal Desert]]\n* [[Domain of Vabbi]]\n;[[Crystal De
 
 test("coins split gold, silver, and copper", () => {
   assert.deepEqual(splitCoins(1000203), { gold: 100, silver: 2, copper: 3 });
+  assert.deepEqual(splitCoins(-10105), { gold: 1, silver: 1, copper: 5 });
   assert.equal(stackValue(21, 4), 84);
   assert.equal(stackValue(null, 4), null);
 });

@@ -1,5 +1,5 @@
 export function splitCoins(copper: number) {
-  const whole = Math.max(0, Math.floor(copper));
+  const whole = Math.abs(Math.trunc(copper));
   return {
     gold: Math.floor(whole / 10000),
     silver: Math.floor(whole / 100) % 100,

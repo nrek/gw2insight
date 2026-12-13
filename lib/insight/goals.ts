@@ -72,6 +72,14 @@ export function setInsightPinned(db: DatabaseSync, profileId: string, id: string
   ).run(pinned ? 1 : 0, new Date().toISOString(), id, profileId);
 }
 
+export function getInsightGoal(db: DatabaseSync, profileId: string, id: string) {
+  return listInsightGoals(db, profileId).find((goal) => goal.id === id) ?? null;
+}
+
+export function deleteInsightGoal(db: DatabaseSync, profileId: string, id: string) {
+  return db.prepare("DELETE FROM insight_goals WHERE id = ? AND profile_id = ?").run(id, profileId);
+}
+
 function parsePayload(raw: string): unknown {
   try {
     return JSON.parse(raw) as unknown;

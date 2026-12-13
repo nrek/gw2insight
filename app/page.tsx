@@ -171,8 +171,7 @@ export default async function HomePage() {
         <div className="flex flex-col gap-4">
           <section className="rounded-xl border border-line bg-panel p-5">
             <h2 className="text-lg font-semibold text-paper">Item search</h2>
-            <form action="/workshop" className="mt-4 grid gap-2 text-sm text-mute">
-              <input type="hidden" name="view" value="bags" />
+            <form action="/inventory" className="mt-4 grid gap-2 text-sm text-mute">
               <label>
                 <span className="sr-only">Item search</span>
                 <input

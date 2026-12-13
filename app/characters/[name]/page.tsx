@@ -103,7 +103,7 @@ export default async function CharacterGearPage({ params }: { params: Promise<{ 
                   <span className="text-paper">{itemName}</span>
                   <span className="flex gap-3">
                     <Link
-                      href={`/find-item?q=${encodeURIComponent(itemName)}`}
+                      href={`/inventory?q=${encodeURIComponent(itemName)}`}
                       className="text-brass underline"
                     >
                       Find Item

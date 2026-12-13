@@ -23,7 +23,7 @@ type NavItem = {
 };
 
 type NavGroup = {
-  id: "progression" | "world" | "game-modes" | "workshop" | "wallets";
+  id: "progression" | "world" | "workshop" | "wallets";
   label: string;
   icon: NavIconName;
   children: readonly NavItem[];
@@ -44,6 +44,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/progression", label: "Progression Overview" },
       { href: "/explore", label: "Explore Goals" },
       { href: "/mastery", label: "Masteries" },
+      { href: "/progression#modes", label: "Mode Progress" },
       { href: "/hall", label: "Hall of Monuments" },
     ],
   },
@@ -57,21 +58,14 @@ const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
   {
-    id: "game-modes",
-    label: "Game Modes",
-    icon: "list",
-    children: [{ href: "/game-modes", label: "Modes Overview" }],
-  },
-  {
     id: "workshop",
     label: "Workshop",
     icon: "bag",
     children: [
       { href: "/workshop", label: "Workshop Overview" },
       { href: "/inventory", label: "Bags, Bank & Materials" },
-      { href: "/find-item", label: "Find Item" },
       { href: "/disciplines", label: "Disciplines" },
-      { href: "/crafting", label: "Crafting Planner" },
+      { href: "/crafting", label: "Crafting Plans" },
       { href: "/forge", label: "Mystic Forge" },
     ],
   },
@@ -101,7 +95,6 @@ function pageTitle(pathname: string) {
   if (pathname.startsWith("/explore")) return "Explore Goals";
   if (pathname.startsWith("/progression")) return "Progression";
   if (pathname.startsWith("/world")) return "World";
-  if (pathname.startsWith("/game-modes")) return "Game Modes";
   if (pathname.startsWith("/characters/")) {
     const name = decodeURIComponent(pathname.slice("/characters/".length).split("/")[0] ?? "");
     return name || "Characters";
@@ -109,13 +102,12 @@ function pageTitle(pathname: string) {
   if (pathname.startsWith("/characters")) return "Characters";
   if (pathname.startsWith("/workshop")) return "Workshop";
   if (pathname.startsWith("/inventory")) return "Bags, Bank & Materials";
-  if (pathname.startsWith("/find-item")) return "Find Item";
   if (pathname.startsWith("/lists") || pathname.startsWith("/goals")) return "Hit List";
   if (pathname.startsWith("/wallets")) return "Wallets";
   if (pathname.startsWith("/marketplace")) return "Marketplace";
   if (pathname.startsWith("/wishlist")) return "Wishlist";
   if (pathname.startsWith("/disciplines")) return "Disciplines";
-  if (pathname.startsWith("/crafting")) return "Crafting Planner";
+  if (pathname.startsWith("/crafting")) return "Crafting Plans";
   if (pathname.startsWith("/mastery")) return "Masteries";
   if (pathname.startsWith("/forge")) return "Mystic Forge";
   if (pathname.startsWith("/events")) return "World Events";

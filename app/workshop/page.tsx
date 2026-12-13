@@ -1,7 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { IngredientTree } from "@/components/ingredient-tree";
-import { InventoryTable } from "@/components/inventory-table";
 import { ItemChip } from "@/components/item-chip";
 import { RawMaterialsBoard } from "@/components/raw-materials";
 import { WikiLink } from "@/components/wiki-link";
@@ -11,7 +11,6 @@ import { ingredientTrees, treeItemIds } from "@/lib/ingredient-tree";
 import { goalCatalogDue, refreshGoalCatalog } from "@/lib/insight/discipline-goals";
 import { matchForge, FORGE_CATALOG } from "@/lib/insight/forge";
 import { listInsightGoals } from "@/lib/insight/goals";
-import { inventoryValues } from "@/lib/item-card";
 import { rawMaterialRows } from "@/lib/raw-materials";
 import { ensureItems, loadRefinements } from "@/lib/recipes";
 import type { CatalogItem } from "@/lib/snapshots";
@@ -39,12 +38,9 @@ import {
 } from "@/lib/workshop-craftables";
 
 const VIEWS = [
-  { id: "within", label: "Within reach" },
-  { id: "make", label: "Can make now" },
-  { id: "discover", label: "Discovery" },
-  { id: "uses", label: "Raw Materials" },
-  { id: "bags", label: "Bank & Bags" },
-  { id: "pinned", label: "Pinned projects" },
+  { id: "make", label: "Useful Now" },
+  { id: "uses", label: "Valuable Now" },
+  { id: "within", label: "Within Reach" },
 ] as const;
 
 const PREFS = [
@@ -66,13 +62,21 @@ export default async function WorkshopPage({
 }) {
   const active = await getActiveProfile();
   const {
-    view: viewQuery = "within",
+    view: viewQuery = "make",
     q = "",
     pref: prefQuery = "own",
     discipline: disciplineQuery,
     rating: ratingQuery,
   } = await searchParams;
-  const view = VIEWS.some((entry) => entry.id === viewQuery) ? viewQuery : "within";
+  if (viewQuery === "bags") {
+    redirect(q ? `/inventory?q=${encodeURIComponent(q)}` : "/inventory");
+  }
+  const view =
+    VIEWS.some((entry) => entry.id === viewQuery) ||
+    viewQuery === "discover" ||
+    viewQuery === "pinned"
+      ? viewQuery
+      : "make";
   const pref: WorkshopPreference =
     prefQuery === "gold" || prefQuery === "steps" ? prefQuery : "own";
   const db = getDb();
@@ -99,7 +103,6 @@ export default async function WorkshopPage({
     characterName: context?.characterName ?? null,
   });
   const inventory = active ? inventoryView(db, rows, "") : null;
-  const values = inventory ? await inventoryValues(db, inventory.items) : null;
   const refinements =
     inventory && inventory.items.length > 0
       ? await loadRefinements(db, inventory.items, eligible.counts)
@@ -270,7 +273,17 @@ export default async function WorkshopPage({
   return (
     <section className="mx-auto max-w-3xl">
       <h1 className="font-display text-4xl text-paper md:hidden">Workshop</h1>
-      <p className="mt-3 text-fog">Recipes{recipeCount != null ? ` (${recipeCount})` : ""}</p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-fog">Recipes{recipeCount != null ? ` (${recipeCount})` : ""}</p>
+        <div className="flex flex-wrap gap-3 text-sm">
+          <Link href="/inventory" className="text-brass underline">
+            Bags, Bank &amp; Materials
+          </Link>
+          <Link href="/crafting" className="text-brass underline">
+            Crafting Plans
+          </Link>
+        </div>
+      </div>
       <nav className="mt-4 flex flex-wrap gap-2">
         {VIEWS.map((entry) => (
           <Link
@@ -283,6 +296,22 @@ export default async function WorkshopPage({
           </Link>
         ))}
       </nav>
+      {view === "make" ? (
+        <div className="mt-3 flex flex-wrap gap-3 text-sm text-mute">
+          <span>Actions that can begin with current eligible stock.</span>
+          <Link href="/workshop?view=discover" className="text-brass underline">
+            Review discoveries
+          </Link>
+        </div>
+      ) : view === "uses" ? (
+        <p className="mt-3 text-sm text-mute">
+          Compare verified uses and value without treating owned tradable stock as free.
+        </p>
+      ) : view === "within" ? (
+        <p className="mt-3 text-sm text-mute">
+          Known gaps with a concrete next step, ranked from the current snapshot.
+        </p>
+      ) : null}
       {view === "within" ? (
         <div className="mt-4 flex flex-wrap gap-2 text-sm">
           {PREFS.map((entry) => (
@@ -323,7 +352,6 @@ export default async function WorkshopPage({
           catalog={usesCatalog}
         />
       ) : null}
-      {view === "bags" ? bags(inventory, values, q) : null}
       {view === "pinned" ? (
         <div className="mt-4 flex flex-col gap-3">
           {pinned.length === 0 ? (
@@ -688,33 +716,6 @@ export default async function WorkshopPage({
         </div>
       ) : null}
     </section>
-  );
-}
-
-function bags(
-  inventory: ReturnType<typeof inventoryView> | null,
-  values: Map<number, number | null> | null,
-  q: string,
-) {
-  if (!inventory || inventory.items.length === 0)
-    return <p className="mt-4 text-mute">Nothing in bags, bank, materials, or shared inventory.</p>;
-  return (
-    <InventoryTable
-      initialQuery={q}
-      items={inventory.items.map((item) => ({
-        id: item.id,
-        name: item.name,
-        icon: item.icon,
-        rarity: item.rarity,
-        description: item.description,
-        itemType: item.itemType,
-        bags: item.bags,
-        bank: item.bank,
-        materials: item.materials,
-        shared: item.shared,
-        value: values?.get(item.id) ?? null,
-      }))}
-    />
   );
 }
 

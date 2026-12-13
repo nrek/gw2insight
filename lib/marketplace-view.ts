@@ -47,6 +47,12 @@ export type MarketplaceResults = {
   categoryCounts: Record<MarketplaceCategory, number>;
 };
 
+export function marketplaceHeading(category: string, type: string) {
+  return category.trim().toLocaleLowerCase() === type.trim().toLocaleLowerCase()
+    ? category
+    : `${category} · ${type}`;
+}
+
 export function marketplaceCategory(offer: VendorOffer): MarketplaceCategory {
   switch (offer.reward.type) {
     case "gear":

@@ -40,7 +40,14 @@ export type CharacterDomainSupport = {
 };
 
 export type PublicCatalogSupport = {
-  domain: "currencies" | "items" | "market-prices" | "acquisition-relationships";
+  domain:
+    | "currencies"
+    | "items"
+    | "market-prices"
+    | "acquisition-relationships"
+    | "mount-types"
+    | "collections"
+    | "fractal-progression";
   source: CatalogProvenance["source"];
   endpoint: string;
   implemented: boolean;
@@ -71,6 +78,28 @@ export const ACCOUNT_DOMAIN_SUPPORT: readonly AccountDomainSupport[] = [
   domain("worldbosses", "/v2/account/worldbosses", ["account", "progression"], "full", true),
   domain("legendaryarmory", "/v2/account/legendaryarmory", ["inventories"], "full", true),
   domain("minis", "/v2/account/minis", ["unlocks"], "full", true),
+  domain("mount_types", "/v2/account/mounts/types", ["account", "unlocks"], "full", true),
+  domain(
+    "account_masteries",
+    "/v2/account/masteries",
+    ["account", "progression"],
+    "partial",
+    true,
+    ["Mastery definitions are resolved from the separate public catalog."],
+  ),
+  domain("mastery_points", "/v2/account/mastery/points", ["account", "progression"], "full", true),
+  domain("raid_events", "/v2/account/raids", ["account", "progression"], "partial", true, [
+    "An event flag does not prove challenge difficulty or permanent mastery.",
+  ]),
+  domain("dungeon_paths", "/v2/account/dungeons", ["account", "progression"], "partial", true, [
+    "The endpoint represents its documented current period, not lifetime path history.",
+  ]),
+  domain("pvp_stats", "/v2/pvp/stats", ["pvp"], "partial", false, [
+    "Lifetime stats do not prove current-season rating or placement.",
+  ]),
+  domain("pvp_standings", "/v2/pvp/standings", ["pvp"], "partial", true, [
+    "Expired seasons remain separate from current standings.",
+  ]),
   domain("wallet", "/v2/account/wallet", ["wallet"], "full", true),
   domain("recipes", "/v2/account/recipes", ["account", "unlocks"], "full", true),
 ];
@@ -124,6 +153,22 @@ export const PUBLIC_CATALOG_SUPPORT: readonly PublicCatalogSupport[] = [
   publicCatalog("market-prices", "trading-post", "/v2/commerce/prices", true, "partial", [
     "Trading Post prices do not establish vendor prices or availability.",
   ]),
+  publicCatalog("mount-types", "arenanet", "/v2/mounts/types", true, "full", [
+    "Acquisition guidance is enriched from versioned Guild Wars 2 Wiki references.",
+  ]),
+  publicCatalog("collections", "arenanet", "/v2/achievements", true, "partial", [
+    "The public definition catalog is complete for imported ItemSet and collection-category achievements; account completion still depends on the achievements permission.",
+  ]),
+  publicCatalog(
+    "fractal-progression",
+    "gw2-wiki",
+    "https://wiki.guildwars2.com/wiki/Fractals_of_the_Mists",
+    true,
+    "partial",
+    [
+      "Tier and scale progression are cached; rotating instabilities and daily schedules are not inferred from static data.",
+    ],
+  ),
   publicCatalog(
     "acquisition-relationships",
     "gw2-wiki",

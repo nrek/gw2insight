@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-13T00:24:17.571Z",
+  "workOrder": "GW2-Insight-Sol-5.6-Detail-Pass",
+  "families": {
+    "mountBranches": {
+      "upstreamCount": 9,
+      "importedDistinctCount": 9,
+      "renderedCountWithFiltersCleared": 9,
+      "fullyGuidedCount": 0,
+      "partialCount": 9,
+      "unresolvedIds": [
+        "griffon",
+        "jackal",
+        "raptor",
+        "roller_beetle",
+        "siege_turtle",
+        "skimmer",
+        "skyscale",
+        "springer",
+        "warclaw"
+      ],
+      "reasons": [
+        "Route choices and first actions are sourced, but step-level achievement, cost, NPC, and reset records are not yet imported."
+      ]
+    },
+    "marketplaceRewards": {
+      "upstreamCount": null,
+      "importedDistinctCount": 12689,
+      "renderedCountWithFiltersCleared": 12689,
+      "fullyGuidedCount": 12689,
+      "partialCount": 0,
+      "unresolvedIds": [],
+      "reasons": [
+        "Upstream total is not asserted because the generated catalog combines multiple source families."
+      ]
+    },
+    "currencies": {
+      "upstreamCount": 79,
+      "importedDistinctCount": 79,
+      "renderedCountWithFiltersCleared": 79,
+      "fullyGuidedCount": 4,
+      "partialCount": 75,
+      "unresolvedIds": [
+        4,
+        23,
+        3,
+        16,
+        18,
+        61,
+        68,
+        62,
+        66,
+        64,
+        63,
+        74,
+        76,
+        77,
+        83,
+        81,
+        30,
+        33,
+        46,
+        26,
+        31,
+        36,
+        65,
+        82,
+        25,
+        43,
+        27,
+        40,
+        19,
+        41,
+        22,
+        37,
+        20,
+        42,
+        38,
+        29,
+        28,
+        32,
+        34,
+        44,
+        39,
+        47,
+        49,
+        50,
+        51,
+        58,
+        60,
+        67,
+        71,
+        57,
+        54,
+        53,
+        55,
+        52,
+        56,
+        70,
+        7,
+        24,
+        69,
+        5,
+        9,
+        11,
+        10,
+        13,
+        12,
+        14,
+        6,
+        59,
+        84,
+        72,
+        73,
+        75,
+        78,
+        80,
+        79
+      ],
+      "reasons": [
+        "Currencies without curated earning rows use the versioned Guild Wars 2 Wiki fallback."
+      ]
+    },
+    "achievements": {
+      "upstreamCount": 795,
+      "importedDistinctCount": 795,
+      "renderedCountWithFiltersCleared": null,
+      "fullyGuidedCount": 0,
+      "partialCount": 795,
+      "unresolvedIds": [],
+      "reasons": [
+        "Collection definitions and objectives are cached; rendered near-complete results depend on the signed-in account snapshot."
+      ]
+    },
+    "fractalScales": {
+      "upstreamCount": 100,
+      "importedDistinctCount": 100,
+      "renderedCountWithFiltersCleared": 100,
+      "fullyGuidedCount": 100,
+      "partialCount": 0,
+      "unresolvedIds": [],
+      "reasons": [
+        "Static tier and scale progression is cached from the versioned Wiki source; rotating instabilities are intentionally separate."
+      ]
+    },
+    "supportedRecipes": {
+      "upstreamCount": null,
+      "importedDistinctCount": null,
+      "renderedCountWithFiltersCleared": null,
+      "fullyGuidedCount": null,
+      "partialCount": null,
+      "unresolvedIds": [],
+      "reasons": [
+        "Recipe counts depend on the active versioned local catalog and were not opened by this offline report."
+      ]
+    }
+  }
+}

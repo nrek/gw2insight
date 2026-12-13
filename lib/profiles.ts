@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { ProfileError } from "@/lib/errors";
+import { ensureBundledProgressionCatalog } from "@/lib/progression-catalog";
 import { clearProfileSnapshots } from "@/lib/snapshots";
 
 export type ProfilePublic = {
@@ -270,6 +271,31 @@ export function migrate(db: DatabaseSync) {
 
     CREATE INDEX IF NOT EXISTS wishlist_goals_profile
       ON wishlist_goals (profile_id, acquired, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS progression_catalog_entries (
+      family TEXT NOT NULL,
+      id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      source TEXT NOT NULL,
+      source_url TEXT NOT NULL,
+      fetched_at TEXT NOT NULL,
+      PRIMARY KEY (family, id)
+    );
+
+    CREATE INDEX IF NOT EXISTS progression_catalog_browse
+      ON progression_catalog_entries (family, name, id);
+
+    CREATE TABLE IF NOT EXISTS progression_catalog_state (
+      family TEXT PRIMARY KEY,
+      source TEXT NOT NULL,
+      source_url TEXT NOT NULL,
+      revision TEXT NOT NULL,
+      checked_at TEXT NOT NULL,
+      refreshed_at TEXT NOT NULL,
+      row_count INTEGER NOT NULL,
+      error TEXT
+    );
   `);
   addColumn(db, "catalog_items", "description", "TEXT");
   addColumn(db, "catalog_items", "item_type", "TEXT");
@@ -283,6 +309,7 @@ export function migrate(db: DatabaseSync) {
   db.exec(
     "CREATE UNIQUE INDEX IF NOT EXISTS goals_one_facet ON goals(profile_id, facet_id) WHERE facet_id IS NOT NULL",
   );
+  ensureBundledProgressionCatalog(db);
 }
 
 function addColumn(db: DatabaseSync, table: string, column: string, type: string) {

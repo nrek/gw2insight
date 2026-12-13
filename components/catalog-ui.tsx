@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Coins } from "@/components/coins";
 import { activityLabel, type ActivityMatch } from "@/lib/activities";
 import { currencyLabelForAmount } from "@/lib/currency-format";
 import {
@@ -64,7 +65,13 @@ export function CostList({
         const label = currencyLabelForAmount(baseLabel, amount);
         return (
           <li key={`${cost.kind}-${index}`}>
-            {amount.toLocaleString()} {label}
+            {cost.kind === "coin" ? (
+              <Coins copper={amount} />
+            ) : (
+              <>
+                {amount.toLocaleString()} {label}
+              </>
+            )}
           </li>
         );
       })}

@@ -6,11 +6,13 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AddToWishlist } from "@/components/wishlist-actions";
+import { Coins } from "@/components/coins";
 import type {
   MarketplaceCategory,
   MarketplaceFilters,
   MarketplaceReward,
 } from "@/lib/marketplace-view";
+import { marketplaceHeading } from "@/lib/marketplace-view";
 import { rarityFrame, rarityText } from "@/lib/rarity";
 
 type WalletSummary = { id: number; name: string; amount: number | null; icon: string | null };
@@ -58,12 +60,16 @@ function CostList({
     <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-paper">
       {costs.map((cost, index) => (
         <li key={`${cost.kind}-${index}`}>
-          {cost.amount.toLocaleString()}{" "}
-          {cost.kind === "coin"
-            ? "copper"
-            : cost.kind === "item"
-              ? cost.name
-              : (names[cost.currencyId] ?? `Currency ${cost.currencyId}`)}
+          {cost.kind === "coin" ? (
+            <Coins copper={cost.amount} />
+          ) : (
+            <>
+              {cost.amount.toLocaleString()}{" "}
+              {cost.kind === "item"
+                ? cost.name
+                : (names[cost.currencyId] ?? `Currency ${cost.currencyId}`)}
+            </>
+          )}
         </li>
       ))}
     </ul>
@@ -501,7 +507,7 @@ export function MarketplaceBrowser({
               <RewardIcon icon={details.icon} />
               <div className="min-w-0 flex-1">
                 <p className="text-xs tracking-[0.15em] text-brass uppercase">
-                  {details.category} · {details.type}
+                  {marketplaceHeading(details.category, details.type)}
                 </p>
                 <h2
                   className="mt-1 font-display text-3xl text-paper"

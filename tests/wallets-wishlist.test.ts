@@ -20,6 +20,7 @@ import {
 } from "../lib/marketplace-catalog";
 import {
   buildMarketplaceResults,
+  marketplaceHeading,
   marketplacePageForResize,
   offerIsAffordable,
   type MarketplaceFilters,
@@ -27,6 +28,7 @@ import {
 import { createProfile } from "../lib/profiles";
 import { saveSnapshot } from "../lib/snapshots";
 import { formatWalletBalance, hideEmptyWalletBalance } from "../lib/wallet-view";
+import { normalizeWalletShow, walletRowMatches } from "../lib/wallet-filters";
 import { WIKI_CURRENCY_SOURCES, wikiCurrencyFallbackFor } from "../lib/wallet-currency-sources";
 import {
   createWishlistGoal,
@@ -274,6 +276,69 @@ test("marketplace constraints stay on the same offer and affordability requires 
 test("marketplace resize keeps the prior first reward in view", () => {
   assert.equal(marketplacePageForResize(2, 15, 20, 49), 1);
   assert.equal(marketplacePageForResize(3, 20, 10, 49), 5);
+});
+
+test("marketplace detail heading does not repeat identical category and type", () => {
+  assert.equal(marketplaceHeading("Gear", "gear"), "Gear");
+  assert.equal(marketplaceHeading("Crafting", "recipe"), "Crafting · recipe");
+});
+
+test("wallet Show, location, and empty filters compose without hiding unknown balances", () => {
+  const rows = [
+    {
+      id: 1,
+      balance: 4,
+      personalized: true,
+      wishlist: false,
+      tracked: false,
+      earnLocations: ["map:x"],
+      spendLocations: [],
+    },
+    {
+      id: 2,
+      balance: 0,
+      personalized: true,
+      wishlist: true,
+      tracked: true,
+      earnLocations: ["map:x"],
+      spendLocations: [],
+    },
+    {
+      id: 3,
+      balance: 2,
+      personalized: true,
+      wishlist: false,
+      tracked: false,
+      earnLocations: ["map:y"],
+      spendLocations: ["map:x"],
+    },
+    {
+      id: 4,
+      balance: null,
+      personalized: true,
+      wishlist: false,
+      tracked: false,
+      earnLocations: ["map:x"],
+      spendLocations: [],
+    },
+  ];
+  const select = (show: string[], locationMode: "earn" | "spend" | "either", hideEmpty: boolean) =>
+    rows
+      .filter((row) =>
+        walletRowMatches(row, {
+          show: normalizeWalletShow(show, "personalized"),
+          locations: ["map:x"],
+          locationMode,
+          hideEmpty,
+        }),
+      )
+      .map((row) => row.id);
+
+  assert.deepEqual(select(["held", "wishlist"], "earn", false), [1, 2]);
+  assert.deepEqual(select(["held", "wishlist"], "earn", true), [1]);
+  assert.deepEqual(select(["held", "wishlist"], "either", false), [1, 2, 3]);
+  assert.deepEqual(select(["full"], "earn", true), [1, 4]);
+  assert.deepEqual(normalizeWalletShow(["full", "held"], "personalized"), ["full"]);
 });
 
 test("published catalog contains the complete public currencies and production-scale offers", () => {

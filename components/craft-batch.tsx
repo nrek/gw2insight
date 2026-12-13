@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { faArrowUp, faCaretRight } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CraftConfirmation } from "@/components/craft-confirmation";
+import { Coins } from "@/components/coins";
 import { CraftMaterials, RatingProgress } from "@/components/craft-progress";
 import { PinButton } from "@/components/insight-controls";
 import { ItemChip } from "@/components/item-chip";
@@ -229,7 +230,13 @@ export async function CraftBatchCard({
           </p>
           <p className="text-sm text-mute">
             {plan.message}{" "}
-            {batch.copper ? `${batch.copper} copper at observed prices.` : "No coin required."}
+            {batch.copper ? (
+              <>
+                <Coins copper={batch.copper} /> at observed prices.
+              </>
+            ) : (
+              "No coin required."
+            )}
             {batch.costs
               .filter(([currency]) => currency !== 1)
               .map(([currency, cost]) => ` ${cost} of currency ${currency}.`)}

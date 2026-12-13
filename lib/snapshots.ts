@@ -15,7 +15,14 @@ export type SnapshotResource =
   | "minis"
   | "wallet"
   | "recipes"
-  | "craft_characters";
+  | "craft_characters"
+  | "mount_types"
+  | "account_masteries"
+  | "mastery_points"
+  | "raid_events"
+  | "dungeon_paths"
+  | "pvp_stats"
+  | "pvp_standings";
 
 export type SnapshotRow = {
   resource: SnapshotResource;

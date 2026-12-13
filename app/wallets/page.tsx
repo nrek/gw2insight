@@ -2,6 +2,8 @@ import Link from "next/link";
 import { faCaretDown } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CurrencyIcon } from "@/components/catalog-ui";
+import { PinButton } from "@/components/insight-controls";
+import { evaluateActivityRequirement, readActivityPreferences } from "@/lib/activities";
 import { PUBLIC_CATALOG_SUPPORT } from "@/lib/data-contracts";
 import {
   CATALOG_META,
@@ -10,14 +12,27 @@ import {
   VENDOR_OFFERS,
 } from "@/lib/marketplace-catalog";
 import { getDb } from "@/lib/db";
+import { listInsightGoals } from "@/lib/insight/goals";
 import { getActiveProfile } from "@/lib/session";
-import { formatWalletBalance, hideEmptyWalletBalance } from "@/lib/wallet-view";
+import { formatWalletBalance } from "@/lib/wallet-view";
 import { wikiCurrencyFallbackFor } from "@/lib/wallet-currency-sources";
+import {
+  normalizeWalletShow,
+  walletLocationKeys,
+  walletRowMatches,
+  type WalletLocationMode,
+} from "@/lib/wallet-filters";
 import { listWishlistGoals, readWalletState, wishlistCurrencyIds } from "@/lib/wishlist";
 
 const EARNING_ROUTES_PROVIDED_BY_API = PUBLIC_CATALOG_SUPPORT.some(
   (support) => support.domain === "acquisition-relationships" && support.source === "arenanet",
 );
+
+function paramList(value: string | string[] | undefined) {
+  return (Array.isArray(value) ? value : typeof value === "string" ? [value] : []).flatMap(
+    (entry) => entry.split(","),
+  );
+}
 
 export default async function WalletsPage({
   searchParams,
@@ -39,27 +54,77 @@ export default async function WalletsPage({
       };
   const goals = profile ? listWishlistGoals(db, profile.id) : [];
   const used = wishlistCurrencyIds(goals.filter((goal) => !goal.acquired));
-  const query = typeof params.q === "string" ? params.q.trim().toLowerCase() : "";
-  const filter =
-    params.filter === "held" || params.filter === "wishlist" || params.filter === "all"
-      ? params.filter
-      : "personalized";
+  const selectedActivities = profile ? readActivityPreferences(db, profile.id) : [];
+  const trackedGoals = profile ? listInsightGoals(db, profile.id) : [];
+  const tracked = new Set(
+    trackedGoals.flatMap((goal) => {
+      if (goal.kind !== "currency") return [];
+      const currencyId = (goal.payload as { currencyId?: unknown } | null)?.currencyId;
+      return typeof currencyId === "number" ? [currencyId] : [];
+    }),
+  );
+  const legacyShow =
+    params.filter === "held"
+      ? ["held"]
+      : params.filter === "wishlist"
+        ? ["wishlist"]
+        : params.filter === "all"
+          ? ["full"]
+          : [];
+  const show = normalizeWalletShow([...legacyShow, ...paramList(params.show)], "personalized");
+  const locations = [...new Set(paramList(params.location))];
+  const locationMode: WalletLocationMode =
+    params.locationMode === "spend" || params.locationMode === "either"
+      ? params.locationMode
+      : "earn";
   const hideEmpty = params.hideEmpty === "1";
+  const earningByCurrency = new Map<number, typeof EARNING_SOURCES>();
+  for (const source of EARNING_SOURCES) {
+    const rows = earningByCurrency.get(source.currencyId) ?? [];
+    rows.push(source);
+    earningByCurrency.set(source.currencyId, rows);
+  }
+  const offersByCurrency = new Map<number, typeof VENDOR_OFFERS>();
+  for (const offer of VENDOR_OFFERS) {
+    for (const cost of offer.costs) {
+      if (cost.kind !== "currency") continue;
+      const rows = offersByCurrency.get(cost.currencyId) ?? [];
+      rows.push(offer);
+      offersByCurrency.set(cost.currencyId, rows);
+    }
+  }
+  const locationLabels = new Map<string, string>([["unmapped", "Account-wide or unmapped"]]);
+  for (const location of [
+    ...EARNING_SOURCES.map((source) => source.location),
+    ...VENDOR_OFFERS.map((offer) => offer.location),
+  ]) {
+    if (!location) continue;
+    locationLabels.set(`region:${location.region}`, location.region);
+    locationLabels.set(`map:${location.mapSlug}`, `${location.map} — ${location.region}`);
+  }
   const currencies = NON_COIN_CURRENCIES.filter((currency) => {
-    const balance = wallet.balances.get(currency.id);
-    const discoverable =
-      wallet.balances.has(currency.id) ||
-      EARNING_SOURCES.some((source) => source.currencyId === currency.id) ||
-      VENDOR_OFFERS.some((offer) =>
-        offer.costs.some((cost) => cost.kind === "currency" && cost.currencyId === currency.id),
-      );
-    if (query && !(currency.name || `Currency ${currency.id}`).toLowerCase().includes(query))
-      return false;
-    if (filter === "all") return true;
-    if (filter === "held") return (balance ?? 0) > 0;
-    if (filter === "wishlist") return used.has(currency.id);
-    return discoverable;
-  }).filter((currency) => !hideEmptyWalletBalance(wallet.balances.get(currency.id), hideEmpty));
+    const sources = earningByCurrency.get(currency.id) ?? [];
+    const offers = offersByCurrency.get(currency.id) ?? [];
+    const balance = wallet.balances.has(currency.id)
+      ? (wallet.balances.get(currency.id) ?? 0)
+      : null;
+    const personalized = [...sources, ...offers].some(
+      (entry) =>
+        evaluateActivityRequirement(entry.requirement, selectedActivities, "mine").included,
+    );
+    return walletRowMatches(
+      {
+        id: currency.id,
+        balance,
+        personalized,
+        wishlist: used.has(currency.id),
+        tracked: tracked.has(currency.id),
+        earnLocations: sources.flatMap((source) => walletLocationKeys(source.location)),
+        spendLocations: offers.flatMap((offer) => walletLocationKeys(offer.location)),
+      },
+      { show, locations, locationMode, hideEmpty },
+    );
+  });
   return (
     <div className="mx-auto max-w-5xl py-4 md:py-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -77,23 +142,73 @@ export default async function WalletsPage({
           Browse Marketplace
         </Link>
       </div>
-      <form className="mt-5 flex flex-wrap gap-3 rounded-xl border border-line bg-panel p-4">
-        <input
-          name="q"
-          defaultValue={typeof params.q === "string" ? params.q : ""}
-          placeholder="Search currencies"
-          className="min-w-56 flex-1 rounded-md border border-line bg-ink px-3 py-2 text-paper"
-        />
-        <select
-          name="filter"
-          defaultValue={filter}
-          className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
-        >
-          <option value="personalized">Personalized</option>
-          <option value="all">Full public catalog</option>
-          <option value="held">Held</option>
-          <option value="wishlist">Used by Wishlist</option>
-        </select>
+      <form className="mt-5 grid gap-4 rounded-xl border border-line bg-panel p-4">
+        <div className="grid gap-3 md:grid-cols-2">
+          <fieldset className="rounded-lg border border-line p-3">
+            <legend className="px-1 text-sm font-semibold text-paper">Show</legend>
+            <div className="mt-1 grid gap-2 text-sm text-paper sm:grid-cols-2">
+              {[
+                ["personalized", "Personalized"],
+                ["full", "Full public catalog"],
+                ["held", "Held"],
+                ["wishlist", "Used by Wishlist"],
+                ["tracked", "Tracked"],
+              ].map(([value, label]) => (
+                <label key={value} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    name="show"
+                    value={value}
+                    defaultChecked={show.includes(value as (typeof show)[number])}
+                    className="h-4 w-4 accent-brass"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="rounded-lg border border-line p-3">
+            <legend className="px-1 text-sm font-semibold text-paper">Locations</legend>
+            <div className="flex flex-wrap gap-3 text-xs text-mute">
+              {[
+                ["earn", "Earn here"],
+                ["spend", "Spend here"],
+                ["either", "Either"],
+              ].map(([value, label]) => (
+                <label key={value} className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="locationMode"
+                    value={value}
+                    defaultChecked={locationMode === value}
+                    className="accent-brass"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <div className="mt-3 max-h-44 overflow-y-auto pr-2 text-sm text-paper">
+              {[...locationLabels]
+                .sort(
+                  ([aKey, a], [bKey, b]) =>
+                    Number(bKey.startsWith("region:")) - Number(aKey.startsWith("region:")) ||
+                    a.localeCompare(b),
+                )
+                .map(([value, label]) => (
+                  <label key={value} className="flex items-center gap-2 py-1">
+                    <input
+                      type="checkbox"
+                      name="location"
+                      value={value}
+                      defaultChecked={locations.includes(value)}
+                      className="h-4 w-4 accent-brass"
+                    />
+                    {label}
+                  </label>
+                ))}
+            </div>
+          </fieldset>
+        </div>
         <label className="flex items-center gap-2 rounded-md border border-line px-3 py-2 text-sm text-paper">
           <input
             type="checkbox"
@@ -104,7 +219,16 @@ export default async function WalletsPage({
           />
           Hide empty balances
         </label>
-        <button className="rounded-md bg-brass px-4 py-2 font-semibold text-ink">Apply</button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="rounded-md bg-brass px-4 py-2 font-semibold text-ink">Apply</button>
+          <Link href="/wallets" className="text-sm text-brass underline">
+            Clear filters
+          </Link>
+          <span className="text-xs text-mute">
+            {show.length} Show filter{show.length === 1 ? "" : "s"} · {locations.length} location
+            {locations.length === 1 ? "" : "s"} selected
+          </span>
+        </div>
       </form>
       <p className="mt-3 text-xs text-mute">
         Showing {currencies.length.toLocaleString()} of{" "}
@@ -120,11 +244,9 @@ export default async function WalletsPage({
       <div className="mt-5 overflow-hidden rounded-xl border border-line bg-panel">
         {currencies.map((currency) => {
           const balance = wallet.balances.get(currency.id);
-          const sources = EARNING_SOURCES.filter((source) => source.currencyId === currency.id);
+          const sources = earningByCurrency.get(currency.id) ?? [];
           const wikiFallback = wikiCurrencyFallbackFor(currency.id, EARNING_SOURCES);
-          const offers = VENDOR_OFFERS.filter((offer) =>
-            offer.costs.some((cost) => cost.kind === "currency" && cost.currencyId === currency.id),
-          );
+          const offers = offersByCurrency.get(currency.id) ?? [];
           return (
             <details key={currency.id} className="group border-t border-line first:border-t-0">
               <summary className="flex cursor-pointer list-none items-center gap-4 px-4 py-4 hover:bg-canopy [&::-webkit-details-marker]:hidden">
@@ -230,6 +352,22 @@ export default async function WalletsPage({
                     >
                       Browse matching Marketplace offers
                     </Link>
+                    {profile ? (
+                      <div className="mt-4">
+                        <PinButton
+                          kind="currency"
+                          title={`Earn ${currency.name || `Currency ${currency.id}`}`}
+                          profileId={profile.id}
+                          payload={{
+                            currencyId: currency.id,
+                            summary:
+                              sources[0]?.name ??
+                              `Open the earning routes for ${currency.name || `Currency ${currency.id}`}.`,
+                            href: `/wallets/${currency.id}`,
+                          }}
+                        />
+                      </div>
+                    ) : null}
                   </section>
                 </div>
               </div>
