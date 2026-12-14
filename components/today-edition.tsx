@@ -124,7 +124,9 @@ export function TodayEdition({
             <p role="status" className="text-warn">
               Some data is unavailable.{" "}
               {freshness && <>Last usable evidence {formatTimestamp(freshness)}. </>}
-              <Link href="/settings">Review sync</Link>
+              <Link href="/settings" className="inline-flex min-h-11 items-center underline">
+                Review sync
+              </Link>
             </p>
           )}
         </>
@@ -375,7 +377,7 @@ function TodayCard({
           </p>
         ) : null}
         {item.tracking && !item.intent.tracked && (
-          <Link href={item.destination.href} className="text-sm underline">
+          <Link href={item.destination.href} className="inline-flex min-h-11 items-center text-sm underline">
             View evidence
           </Link>
         )}
@@ -404,7 +406,7 @@ function TodayCard({
         ) : (
           <Link
             href={routeHref}
-            className="rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink no-underline"
+            className="inline-flex min-h-11 items-center rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink no-underline"
           >
             {primaryLabel}
           </Link>

@@ -69,7 +69,7 @@ export function ExploreBoard({
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search goals, weapons or ingredients"
+            placeholder="Search goals or items"
             className="w-full rounded-md border border-line bg-ink px-3 py-2 text-base text-paper outline-none focus:border-brass"
           />
         </label>
@@ -99,7 +99,7 @@ export function ExploreBoard({
                       </button>
                       <Link
                         href={`/explore/${item.facetId}`}
-                        className="block px-2 py-2 text-sm text-paper @min-[52rem]/workspace:hidden"
+                        className="block min-h-11 px-2 py-3 text-sm text-paper @min-[52rem]/workspace:hidden"
                       >
                         {item.name}
                         {item.facetId.startsWith("weapon-") && (

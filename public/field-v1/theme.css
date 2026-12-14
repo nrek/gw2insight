@@ -574,7 +574,8 @@ body[data-field] {
     padding-block: 0.5rem;
   }
   .field-bar h1 {
-    max-width: calc(100% - 95px);
+    max-width: calc(100% - 100px);
+    overflow-wrap: anywhere;
     font-size: 28px;
   }
   .field-character {
@@ -594,6 +595,15 @@ body[data-field] {
   .field-bar h1::after {
     bottom: -12px;
     width: 90px;
+  }
+  .field-links {
+    gap: 0 1rem;
+  }
+  .field-links .fg-action {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
   .field-toggle {
     display: block;
@@ -620,6 +630,11 @@ body[data-field] {
   .field-activities button {
     padding: 4px;
     line-height: 1.25;
+  }
+  .field-activities > div > div.absolute,
+  .field-character ul {
+    max-height: min(50dvh, 20rem);
+    overscroll-behavior: contain;
   }
   .field-route,
   .field-lead,

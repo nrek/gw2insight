@@ -179,6 +179,45 @@ select:disabled {
   }
 }
 
+html:has(#mobile-navigation-menu[open]) {
+  overflow: hidden;
+}
+
+#mobile-navigation-menu {
+  scroll-padding-top: 3.5rem;
+}
+
+@media (max-width: 1099px) {
+  /* Leave room for the bottom bar when a field or jump target receives focus. */
+  html:has(.field-shell) {
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+
+  .field-shell :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]), select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    font-size: max(16px, 1rem);
+  }
+
+  .field-shell main :is(h1, h2, h3, p, label, li) {
+    overflow-wrap: anywhere;
+  }
+
+  /* Standalone actions only. Preserve inline links in sentences. */
+  .field-shell main :is(div, section, article, li, nav) > a.underline:not(.hidden),
+  .field-shell main .field-edition a.underline,
+  .field-shell main nav > a.rounded-md,
+  .field-shell main a.rounded-full,
+  .field-shell main a.font-display.underline {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* Artwork sits behind the column. An img with object-fit avoids Firefox resampling
    background-size:cover on a position:fixed box, which locks the tab on scroll. */
 .scene {

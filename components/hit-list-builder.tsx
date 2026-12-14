@@ -53,7 +53,7 @@ export function HitListBuilder({ heading = "Build hit list" }: { heading?: strin
             name="prompt"
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
-            placeholder="Enter a goal or legendary weapon name"
+            placeholder="Goal or legendary weapon"
             maxLength={160}
             aria-label="What are you working on?"
             className="w-full rounded-md border border-line bg-ink px-3 py-2 text-base text-paper outline-none placeholder:text-mute focus:border-brass"
@@ -62,7 +62,7 @@ export function HitListBuilder({ heading = "Build hit list" }: { heading?: strin
         <button
           type="submit"
           disabled={pending || !prompt.trim()}
-          className="w-fit rounded-md bg-brass px-4 py-2 text-sm font-semibold text-ink disabled:opacity-60"
+          className="w-full sm:w-fit rounded-md bg-brass px-4 py-2 text-sm font-semibold text-ink disabled:opacity-60"
         >
           {pending ? "Adding…" : "Add to Hit List"}
         </button>

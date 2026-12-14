@@ -168,10 +168,10 @@ export function TodayScreen({
           name="prompt"
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
-          placeholder="Enter a goal or legendary weapon name"
+          placeholder="Goal or legendary weapon"
           maxLength={160}
           aria-label="What are you working on?"
-          className="rounded-md border border-brass/40 bg-transparent px-3 py-3 text-base text-paper outline-none placeholder:text-fog focus:border-brass"
+          className="min-w-0 rounded-md border border-brass/40 bg-transparent px-3 py-3 text-base text-paper outline-none placeholder:text-fog focus:border-brass"
         />
         <button
           type="submit"

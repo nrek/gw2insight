@@ -129,14 +129,22 @@ function FieldHeader({
         <button
           ref={toggle}
           type="button"
-          aria-label="Search inventory"
+          aria-label={search ? "Close inventory search" : "Search inventory"}
+          aria-controls="inventory-search"
           className="field-toggle"
           aria-expanded={search}
           onClick={() => setSearch(!search)}
         >
-          <FieldIcon name="search" />
+          {search ? (
+            <span aria-hidden className="text-2xl">
+              ×
+            </span>
+          ) : (
+            <FieldIcon name="search" />
+          )}
         </button>
         <form
+          id="inventory-search"
           className="field-search"
           data-open={search}
           action={(process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/inventory"}
@@ -155,6 +163,7 @@ function FieldHeader({
             ref={input}
             type="search"
             name="q"
+            enterKeyHint="search"
             aria-label="Item search"
             placeholder="Search items…"
           />
@@ -351,7 +360,7 @@ function NavChildren({
   onNavigate?: () => void;
 }) {
   return (
-    <div className="mt-1 grid gap-1 pl-7">
+    <div className="mt-1 grid gap-1 xl:pl-7">
       {children.map((item) => {
         const current =
           children.some((c) => c.href === pathname + hash) && hash
@@ -363,7 +372,7 @@ function NavChildren({
             href={item.href}
             prefetch={false}
             onClick={onNavigate}
-            className={`rounded-md px-3 py-1.5 text-sm ${current ? "bg-canopy text-selection" : "text-fog hover:bg-canopy hover:text-paper"}`}
+            className={`flex min-h-11 items-center rounded-md px-3 py-1.5 text-sm xl:min-h-0 ${current ? "bg-canopy text-selection" : "text-fog hover:bg-canopy hover:text-paper"}`}
             aria-current={current ? "page" : undefined}
           >
             {item.label}
@@ -842,18 +851,29 @@ function ProfileShell({
           aria-label="Navigation"
           onCancel={() => setMobileMenuOpen(false)}
           onClick={(e) => {
-            if (e.target === drawer.current) setMobileMenuOpen(false);
+            if (e.target !== e.currentTarget) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            if (
+              e.clientX < rect.left ||
+              e.clientX > rect.right ||
+              e.clientY < rect.top ||
+              e.clientY > rect.bottom
+            )
+              setMobileMenuOpen(false);
           }}
           id="mobile-navigation-menu"
-          className="fixed top-auto text-paper m-auto w-[calc(100%-1.5rem)] inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 max-h-[min(65dvh,calc(100dvh-6rem-env(safe-area-inset-bottom)))] overflow-y-auto rounded-xl border border-line bg-panel p-4 shadow-2xl xl:hidden"
+          className="fixed top-auto text-paper m-auto w-[calc(100%-1.5rem)] inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 max-h-[min(80dvh,calc(100dvh-6rem-env(safe-area-inset-bottom)))] overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel px-4 pb-4 shadow-2xl xl:hidden"
         >
-          <button
-            className="float-right min-h-11 px-3"
-            type="button"
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            Close
-          </button>
+          <div className="sticky top-0 z-10 mb-3 flex items-center justify-between border-b border-line bg-panel">
+            <span className="font-display text-2xl">Menu</span>
+            <button
+              className="min-h-11 px-3"
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              Close
+            </button>
+          </div>
           {NAV_GROUPS.map((group) => (
             <section key={group.id} className="mb-4 last:mb-0">
               <h2 className="px-2 text-xs font-semibold tracking-[0.16em] text-brass uppercase">
