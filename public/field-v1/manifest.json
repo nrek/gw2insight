@@ -1,0 +1,322 @@
+{
+  "art/crystal": {
+    "file": "art/crystal.webp",
+    "group": "art",
+    "bytes": 100134,
+    "small": "art/crystal-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/dragon": {
+    "file": "art/dragon.webp",
+    "group": "art",
+    "bytes": 98572,
+    "small": "art/dragon-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/festival": {
+    "file": "art/festival.webp",
+    "group": "art",
+    "bytes": 85696,
+    "small": "art/festival-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/forest-road": {
+    "file": "art/forest-road.webp",
+    "group": "art",
+    "bytes": 114874,
+    "small": "art/forest-road-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/forge": {
+    "file": "art/forge.webp",
+    "group": "art",
+    "bytes": 87440,
+    "small": "art/forge-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/fractals": {
+    "file": "art/fractals.webp",
+    "group": "art",
+    "bytes": 83664,
+    "small": "art/fractals-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/harbor": {
+    "file": "art/harbor.webp",
+    "group": "art",
+    "bytes": 97300,
+    "small": "art/harbor-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/journal": {
+    "file": "art/journal.webp",
+    "group": "art",
+    "bytes": 91220,
+    "small": "art/journal-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/market": {
+    "file": "art/market.webp",
+    "group": "art",
+    "bytes": 95816,
+    "small": "art/market-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/mount": {
+    "file": "art/mount.webp",
+    "group": "art",
+    "bytes": 99212,
+    "small": "art/mount-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/party": {
+    "file": "art/party.webp",
+    "group": "art",
+    "bytes": 103660,
+    "small": "art/party-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/shrine": {
+    "file": "art/shrine.webp",
+    "group": "art",
+    "bytes": 101982,
+    "small": "art/shrine-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/totem": {
+    "file": "art/totem.webp",
+    "group": "art",
+    "bytes": 81404,
+    "small": "art/totem-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/traveler": {
+    "file": "art/traveler.webp",
+    "group": "art",
+    "bytes": 98674,
+    "small": "art/traveler-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/treasure": {
+    "file": "art/treasure.webp",
+    "group": "art",
+    "bytes": 89614,
+    "small": "art/treasure-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/waterfall": {
+    "file": "art/waterfall.webp",
+    "group": "art",
+    "bytes": 106792,
+    "small": "art/waterfall-sm.webp",
+    "size": [
+      768,
+      512
+    ]
+  },
+  "art/coast": {
+    "file": "art/coast.webp",
+    "group": "panorama",
+    "bytes": 167460,
+    "small": "art/coast-sm.webp",
+    "size": [
+      1774,
+      260
+    ]
+  },
+  "art/peaks": {
+    "file": "art/peaks.webp",
+    "group": "panorama",
+    "bytes": 198328,
+    "small": "art/peaks-sm.webp",
+    "size": [
+      1774,
+      260
+    ]
+  },
+  "art/pines": {
+    "file": "art/pines.webp",
+    "group": "panorama",
+    "bytes": 200600,
+    "small": "art/pines-sm.webp",
+    "size": [
+      1774,
+      265
+    ]
+  },
+  "icons/add": {
+    "file": "icons/add.svg",
+    "group": "icons",
+    "bytes": 190
+  },
+  "icons/arrow": {
+    "file": "icons/arrow.svg",
+    "group": "icons",
+    "bytes": 199
+  },
+  "icons/characters": {
+    "file": "icons/characters.svg",
+    "group": "icons",
+    "bytes": 282
+  },
+  "icons/chevron": {
+    "file": "icons/chevron.svg",
+    "group": "icons",
+    "bytes": 189
+  },
+  "icons/collections": {
+    "file": "icons/collections.svg",
+    "group": "icons",
+    "bytes": 214
+  },
+  "icons/compass": {
+    "file": "icons/compass.svg",
+    "group": "icons",
+    "bytes": 284
+  },
+  "icons/craft": {
+    "file": "icons/craft.svg",
+    "group": "icons",
+    "bytes": 235
+  },
+  "icons/done": {
+    "file": "icons/done.svg",
+    "group": "icons",
+    "bytes": 189
+  },
+  "icons/fractal": {
+    "file": "icons/fractal.svg",
+    "group": "icons",
+    "bytes": 218
+  },
+  "icons/hit-list": {
+    "file": "icons/hit-list.svg",
+    "group": "icons",
+    "bytes": 242
+  },
+  "icons/market": {
+    "file": "icons/market.svg",
+    "group": "icons",
+    "bytes": 254
+  },
+  "icons/mastery": {
+    "file": "icons/mastery.svg",
+    "group": "icons",
+    "bytes": 228
+  },
+  "icons/progression": {
+    "file": "icons/progression.svg",
+    "group": "icons",
+    "bytes": 206
+  },
+  "icons/search": {
+    "file": "icons/search.svg",
+    "group": "icons",
+    "bytes": 222
+  },
+  "icons/settings": {
+    "file": "icons/settings.svg",
+    "group": "icons",
+    "bytes": 317
+  },
+  "icons/today": {
+    "file": "icons/today.svg",
+    "group": "icons",
+    "bytes": 214
+  },
+  "icons/wallets": {
+    "file": "icons/wallets.svg",
+    "group": "icons",
+    "bytes": 240
+  },
+  "icons/waypoint": {
+    "file": "icons/waypoint.svg",
+    "group": "icons",
+    "bytes": 220
+  },
+  "icons/workshop": {
+    "file": "icons/workshop.svg",
+    "group": "icons",
+    "bytes": 219
+  },
+  "icons/world": {
+    "file": "icons/world.svg",
+    "group": "icons",
+    "bytes": 258
+  },
+  "ui/button": {
+    "file": "ui/button.svg",
+    "group": "ui",
+    "bytes": 281
+  },
+  "ui/diamond": {
+    "file": "ui/diamond.svg",
+    "group": "ui",
+    "bytes": 178
+  },
+  "ui/frame": {
+    "file": "ui/frame.svg",
+    "group": "ui",
+    "bytes": 204
+  },
+  "ui/rule": {
+    "file": "ui/rule.svg",
+    "group": "ui",
+    "bytes": 177
+  },
+  "ui/selection": {
+    "file": "ui/selection.svg",
+    "group": "ui",
+    "bytes": 217
+  },
+  "ui/underline": {
+    "file": "ui/underline.svg",
+    "group": "ui",
+    "bytes": 212
+  }
+}

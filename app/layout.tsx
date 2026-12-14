@@ -1,3 +1,4 @@
+import { fieldEnabled, fieldRoot } from "@/lib/field";
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Instrument_Sans } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
@@ -41,13 +42,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     ready && profile.id === active?.id ? profile : concealForeignProfile(profile),
   );
   const character = active ? readCharacterContext(getDb(), active.id) : null;
-  const firstToday = active
-    ? firstTodaySnapshotState(readSnapshots(getDb(), active.id), active.hasApiKey)
-    : firstTodaySnapshotState([], false);
+  const snapshots = active ? readSnapshots(getDb(), active.id) : [];
+  const firstToday = firstTodaySnapshotState(snapshots, Boolean(active?.hasApiKey));
+  const lastSuccess =
+    snapshots
+      .map((row) => row.succeededAt)
+      .filter((time): time is string => Boolean(time))
+      .sort()
+      .at(-1) ?? null;
 
   return (
     <html lang="en" className={`${display.variable} ${sans.variable}`}>
-      <body>
+      <body data-field={fieldEnabled ? "on" : undefined}>
+        {fieldEnabled && (
+          <link rel="stylesheet" href={fieldRoot + "/theme.css"} precedence="high" />
+        )}
         <AppShell
           profiles={profiles}
           activeId={active?.id ?? null}
@@ -57,6 +66,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           characterName={character?.characterName ?? null}
           needsFirstToday={firstToday.needsPreparation}
           lastCheckedAt={firstToday.lastCheckedAt}
+          lastSuccess={lastSuccess}
         >
           {children}
         </AppShell>

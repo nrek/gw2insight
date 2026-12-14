@@ -28,7 +28,10 @@ export function MenuSelect({
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     }
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        root.current?.querySelector("button")?.focus();
+      }
     }
     document.addEventListener("mousedown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -72,6 +75,7 @@ export function MenuSelect({
                   aria-selected={selected}
                   onClick={() => {
                     setOpen(false);
+                    root.current?.querySelector("button")?.focus();
                     if (option.value !== current?.value) onChange(option.value);
                   }}
                   className={`block w-full px-4 py-2 text-left text-sm whitespace-nowrap ${

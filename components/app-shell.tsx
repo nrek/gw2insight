@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { faCaretDown, faCaretUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { fieldEnabled, routeScene } from "@/lib/field";
+import { FieldIcon, FieldArt } from "@/components/field-art";
 import background from "../.assets/background.png";
 import { BrandLogo } from "@/components/brand-logo";
 import { ActivityControls } from "@/components/activity-controls";
@@ -88,6 +90,96 @@ const MOBILE = [
   { href: "/characters", label: "Characters", icon: "profile" },
   { href: "/workshop", label: "Workshop", icon: "search" },
 ] as const;
+
+function FieldHeader({
+  title,
+  roster,
+  characterName,
+  profile,
+  lastCheckedAt,
+  controls,
+  scene,
+}: {
+  title: string;
+  roster: RosterChoice[];
+  characterName: string | null;
+  profile: React.ReactNode;
+  lastCheckedAt: string | null;
+  controls: React.ReactNode;
+  scene: ReturnType<typeof routeScene>;
+}) {
+  const [search, setSearch] = useState(false);
+  const [now, setNow] = useState(0);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const timestamp = Date.parse(lastCheckedAt ?? "");
+  useEffect(() => {
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (search) input.current?.focus();
+  }, [search]);
+  return (
+    <header className="field-header">
+      <div className="field-bar">
+        <h1>{title}</h1>
+        <button
+          ref={toggle}
+          type="button"
+          aria-label="Search inventory"
+          className="field-toggle"
+          aria-expanded={search}
+          onClick={() => setSearch(!search)}
+        >
+          <FieldIcon name="search" />
+        </button>
+        <form
+          className="field-search"
+          data-open={search}
+          action={(process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/inventory"}
+          role="search"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setSearch(false);
+              toggle.current?.focus();
+            }
+          }}
+        >
+          <button aria-label="Search items">
+            <FieldIcon name="search" />
+          </button>
+          <input
+            ref={input}
+            type="search"
+            name="q"
+            aria-label="Item search"
+            placeholder="Search items…"
+          />
+        </form>
+        <div className="field-character">
+          <CharacterPicker roster={roster} characterName={characterName} />
+        </div>
+        {profile}
+      </div>
+      <div className="field-tools">
+        {scene && <FieldArt name={scene} slot="route" />}
+        <div className="field-activities">{controls}</div>
+        <span className="field-sync" data-stale={now - timestamp > 15 * 60000}>
+          {Number.isFinite(timestamp) ? (
+            <time dateTime={lastCheckedAt!}>
+              {now - timestamp > 15 * 60000 ? "Stale · " : ""}Last sync{" "}
+              {new Date(timestamp).toISOString().slice(0, 16).replace("T", " ")} UTC
+            </time>
+          ) : (
+            "No sync yet"
+          )}
+        </span>
+      </div>
+    </header>
+  );
+}
 
 function pageTitle(pathname: string) {
   if (pathname === "/" || pathname === "/app") return "Today";
@@ -247,10 +339,12 @@ function navCurrent(pathname: string, href: string) {
 }
 
 function NavChildren({
+  hash,
   children,
   pathname,
   onNavigate,
 }: {
+  hash: string;
   children: readonly NavItem[];
   pathname: string;
   onNavigate?: () => void;
@@ -258,7 +352,10 @@ function NavChildren({
   return (
     <div className="mt-1 grid gap-1 pl-7">
       {children.map((item) => {
-        const current = navCurrent(pathname, item.href);
+        const current =
+          children.some((c) => c.href === pathname + hash) && hash
+            ? item.href === pathname + hash
+            : navCurrent(pathname, item.href);
         return (
           <Link
             key={item.href}
@@ -284,6 +381,7 @@ export function AppShell({
   roster,
   characterName,
   needsFirstToday = false,
+  lastSuccess = null,
   lastCheckedAt = null,
   children,
 }: {
@@ -294,6 +392,7 @@ export function AppShell({
   roster: RosterChoice[];
   characterName: string | null;
   needsFirstToday?: boolean;
+  lastSuccess?: string | null;
   lastCheckedAt?: string | null;
   children: React.ReactNode;
 }) {
@@ -307,6 +406,50 @@ export function AppShell({
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [openGroups, setOpenGroups] = useState<Partial<Record<NavGroup["id"], boolean>>>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const update = () => setHash(window.location.hash);
+    const onLink = (e: MouseEvent) => {
+      if (e.target instanceof Element && e.target.closest("a[href*='#']"))
+        window.setTimeout(update, 0);
+    };
+    document.addEventListener("click", onLink);
+    update();
+    window.addEventListener("hashchange", update);
+    window.addEventListener("popstate", update);
+    return () => {
+      document.removeEventListener("click", onLink);
+      window.removeEventListener("hashchange", update);
+      window.removeEventListener("popstate", update);
+    };
+  }, [pathname]);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const opener = document.activeElement;
+    const menu = drawer.current;
+    menu?.showModal();
+    const wide = window.matchMedia(fieldEnabled ? "(min-width:1100px)" : "(min-width:1280px)");
+    const resize = () => {
+      if (wide.matches) setMobileMenuOpen(false);
+    };
+    wide.addEventListener("change", resize);
+    return () => {
+      wide.removeEventListener("change", resize);
+      menu?.close();
+      if (opener instanceof HTMLElement) opener.focus();
+    };
+  }, [mobileMenuOpen]);
+  useEffect(() => {
+    if (!fieldEnabled) return;
+    try {
+      const prefs = JSON.parse(localStorage.getItem("gw2-nav-groups") ?? "{}") ?? {};
+      const group = NAV_GROUPS.find((g) => g.children.some((c) => navCurrent(pathname, c.href)));
+      setOpenGroups(group ? { ...prefs, [group.id]: true } : prefs);
+    } catch {
+      setOpenGroups({});
+    }
+  }, [pathname]);
   const [sync, setSync] = useState({
     running: false,
     done: 0,
@@ -470,6 +613,7 @@ export function AppShell({
   const profileButton = active ? (
     <button
       type="button"
+      aria-label={`Switch profile, current profile ${active.name}`}
       disabled={pendingId !== null}
       onClick={() => void leaveProfile()}
       className="flex items-center gap-3 rounded-full border border-line bg-ink py-1 pr-1 pl-1 sm:pr-4 text-sm text-paper disabled:opacity-60"
@@ -484,7 +628,7 @@ export function AppShell({
       navCurrent(pathname, SETTINGS_NAV.href));
 
   return (
-    <div className="min-h-dvh bg-ink pt-px text-paper xl:flex">
+    <div className="field-shell min-h-dvh bg-ink pt-px text-paper xl:flex">
       <SyncBar running={sync.running} done={sync.done} total={sync.total} />
       <aside className="hidden w-56 shrink-0 flex-col border-r border-line bg-sidebar px-3 py-6 xl:flex">
         <Link href="/" prefetch={false} className="flex justify-center px-3">
@@ -505,7 +649,19 @@ export function AppShell({
                 }`}
                 aria-current={current ? "page" : undefined}
               >
-                <NavIcon icon={item.icon ?? "home"} />
+                {fieldEnabled ? (
+                  <FieldIcon
+                    name={
+                      item.href === "/"
+                        ? "today"
+                        : item.href === "/lists"
+                          ? "hit-list"
+                          : "characters"
+                    }
+                  />
+                ) : (
+                  <NavIcon icon={item.icon ?? "home"} />
+                )}
                 {item.label}
               </Link>
             );
@@ -520,15 +676,25 @@ export function AppShell({
                   className={`flex w-full items-center gap-3 rounded-md border-l-2 px-3 py-2 text-left text-sm ${current ? "border-selection bg-canopy text-selection" : "border-transparent text-fog hover:bg-canopy hover:text-paper"}`}
                   aria-expanded={open}
                   aria-controls={`desktop-nav-${group.id}`}
-                  onClick={() => setOpenGroups((value) => ({ ...value, [group.id]: !open }))}
+                  onClick={() => {
+                    const next = { ...openGroups, [group.id]: !open };
+                    setOpenGroups(next);
+                    if (fieldEnabled) {
+                      try {
+                        localStorage.setItem("gw2-nav-groups", JSON.stringify(next));
+                      } catch {
+                        /* Session-only navigation */
+                      }
+                    }
+                  }}
                 >
-                  <NavIcon icon={group.icon} />
+                  {fieldEnabled ? <FieldIcon name={group.id} /> : <NavIcon icon={group.icon} />}
                   <span className="flex-1">{group.label}</span>
                   <NavigationCaret open={open} />
                 </button>
                 {open ? (
                   <div id={`desktop-nav-${group.id}`}>
-                    <NavChildren children={group.children} pathname={pathname} />
+                    <NavChildren hash={hash} children={group.children} pathname={pathname} />
                   </div>
                 ) : null}
               </div>
@@ -540,46 +706,68 @@ export function AppShell({
             className={`flex items-center gap-3 rounded-md border-l-2 px-3 py-2 text-sm ${navCurrent(pathname, SETTINGS_NAV.href) ? "border-selection bg-canopy text-selection" : "border-transparent text-fog hover:bg-canopy hover:text-paper"}`}
             aria-current={navCurrent(pathname, SETTINGS_NAV.href) ? "page" : undefined}
           >
-            <NavIcon icon="gear" />
+            {fieldEnabled ? <FieldIcon name="settings" /> : <NavIcon icon="gear" />}
             Settings
           </Link>
         </nav>
       </aside>
 
       <div className="relative isolate flex min-w-0 flex-1 flex-col">
-        <div className="scene scene-fixed" aria-hidden>
-          <img src={background.src} alt="" decoding="async" fetchPriority="low" />
-          <div className="scene-scrim" />
-        </div>
+        {!fieldEnabled && (
+          <div className="scene scene-fixed" aria-hidden>
+            <img src={background.src} alt="" decoding="async" fetchPriority="low" />
+            <div className="scene-scrim" />
+          </div>
+        )}
         <div
           className="relative mx-auto flex w-full min-w-0 flex-1 flex-col"
           style={{
             maxWidth:
-              pathname === "/marketplace" || pathname === "/events" || pathname === "/inventory"
+              !fieldEnabled &&
+              (pathname === "/marketplace" || pathname === "/events" || pathname === "/inventory")
                 ? "114rem"
                 : "94rem",
           }}
         >
-          <header className="flex h-16 items-center justify-between px-4 md:hidden">
-            <Link href="/" prefetch={false} className="flex w-[42%] min-w-0 shrink-0 items-center">
-              <BrandLogo className="h-auto max-h-14 w-full object-contain object-left" />
-            </Link>
-            <div className="flex min-w-0 items-center gap-2 [&>button]:shrink-0">
-              <CharacterPicker roster={roster} characterName={characterName} />
-              {profileButton}
-            </div>
-          </header>
-          <div className="relative z-20 px-4 pb-2 md:hidden">
-            <ActivityControls activeId={activeId} entered={entered} />
-          </div>
-          <header className="hidden flex-wrap items-center justify-between gap-3 px-4 py-4 md:flex xl:px-8 xl:py-5">
-            <h1 className="font-display text-4xl leading-tight">{pageTitle(pathname)}</h1>
-            <div className="flex flex-wrap items-center gap-2">
-              <ActivityControls activeId={activeId} entered={entered} />
-              <CharacterPicker roster={roster} characterName={characterName} />
-              {profileButton}
-            </div>
-          </header>
+          {fieldEnabled ? (
+            <FieldHeader
+              key={activeId}
+              title={pageTitle(pathname)}
+              scene={needsFirstToday ? undefined : routeScene(pathname, hash)}
+              roster={roster}
+              characterName={characterName}
+              lastCheckedAt={lastSuccess}
+              profile={profileButton}
+              controls={<ActivityControls activeId={activeId} entered={entered} />}
+            />
+          ) : (
+            <>
+              <header className="flex h-16 items-center justify-between px-4 md:hidden">
+                <Link
+                  href="/"
+                  prefetch={false}
+                  className="flex w-[42%] min-w-0 shrink-0 items-center"
+                >
+                  <BrandLogo className="h-auto max-h-14 w-full object-contain object-left" />
+                </Link>
+                <div className="flex min-w-0 items-center gap-2 [&>button]:shrink-0">
+                  <CharacterPicker roster={roster} characterName={characterName} />
+                  {profileButton}
+                </div>
+              </header>
+              <div className="relative z-20 px-4 pb-2 md:hidden">
+                <ActivityControls activeId={activeId} entered={entered} />
+              </div>
+              <header className="hidden flex-wrap items-center justify-between gap-3 px-4 py-4 md:flex xl:px-8 xl:py-5">
+                <h1 className="font-display text-4xl leading-tight">{pageTitle(pathname)}</h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ActivityControls activeId={activeId} entered={entered} />
+                  <CharacterPicker roster={roster} characterName={characterName} />
+                  {profileButton}
+                </div>
+              </header>
+            </>
+          )}
           <main className="@container/workspace flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] xl:px-8 xl:pb-10">
             {needsFirstToday ? (
               <FirstTodayPreparation
@@ -595,16 +783,30 @@ export function AppShell({
       </div>
 
       {mobileMenuOpen ? (
-        <div
+        <dialog
+          ref={drawer}
+          aria-label="Navigation"
+          onCancel={() => setMobileMenuOpen(false)}
+          onClick={(e) => {
+            if (e.target === drawer.current) setMobileMenuOpen(false);
+          }}
           id="mobile-navigation-menu"
-          className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 max-h-[min(65dvh,calc(100dvh-6rem-env(safe-area-inset-bottom)))] overflow-y-auto rounded-xl border border-line bg-panel p-4 shadow-2xl xl:hidden"
+          className="fixed top-auto text-paper m-auto w-[calc(100%-1.5rem)] inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 max-h-[min(65dvh,calc(100dvh-6rem-env(safe-area-inset-bottom)))] overflow-y-auto rounded-xl border border-line bg-panel p-4 shadow-2xl xl:hidden"
         >
+          <button
+            className="float-right min-h-11 px-3"
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            Close
+          </button>
           {NAV_GROUPS.map((group) => (
             <section key={group.id} className="mb-4 last:mb-0">
               <h2 className="px-2 text-xs font-semibold tracking-[0.16em] text-brass uppercase">
                 {group.label}
               </h2>
               <NavChildren
+                hash={hash}
                 children={group.children}
                 pathname={pathname}
                 onNavigate={() => setMobileMenuOpen(false)}
@@ -620,7 +822,7 @@ export function AppShell({
             <NavIcon icon="gear" />
             Settings
           </Link>
-        </div>
+        </dialog>
       ) : null}
 
       <nav
@@ -641,7 +843,21 @@ export function AppShell({
                 }`}
                 aria-current={current ? "page" : undefined}
               >
-                <MobileIcon icon={item.icon} />
+                {fieldEnabled ? (
+                  <FieldIcon
+                    name={
+                      item.icon === "profile"
+                        ? "characters"
+                        : item.icon === "lists"
+                          ? "hit-list"
+                          : item.icon === "search"
+                            ? "workshop"
+                            : "today"
+                    }
+                  />
+                ) : (
+                  <MobileIcon icon={item.icon} />
+                )}
                 {item.label}
               </Link>
             );

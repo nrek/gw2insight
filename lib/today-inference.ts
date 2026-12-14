@@ -67,6 +67,7 @@ export type TodayInferenceOptions = {
   selectedActivities: ActivityId[];
   now: Date;
   maxItems?: number;
+  includeAllWithinReach?: boolean;
 };
 
 export type TodayCacheVersions = {
@@ -109,7 +110,12 @@ export function inferToday(
   }
 
   const ranked = [...deduped.values()].sort(compareItems);
-  const limited = ranked.slice(0, options.maxItems ?? 6);
+  // Keep the ordinary edition limit for other sections. View all needs the
+  // full eligible set even when tracked goals fill the entire edition.
+  const limit = options.maxItems ?? 6;
+  const limited = options.includeAllWithinReach
+    ? ranked.filter((item, index) => index < limit || item.kind === "within-reach")
+    : ranked.slice(0, limit);
   return limited.map((item) => ({
     ...item,
     conflictsWith: conflictTitles(item, limited),
@@ -122,7 +128,12 @@ export function inferTodayCached(
   versions: TodayCacheVersions,
 ): TodayItem[] {
   const minute = Math.floor(options.now.getTime() / 60_000);
-  const key = JSON.stringify({ ...versions, minute, maxItems: options.maxItems ?? 6 });
+  const key = JSON.stringify({
+    ...versions,
+    minute,
+    maxItems: options.maxItems ?? 6,
+    includeAllWithinReach: options.includeAllWithinReach ?? false,
+  });
   const cached = CACHE.get(key);
   if (cached && cached.expiresAt > options.now.getTime()) return cached.items;
   const items = inferToday(candidates, options);

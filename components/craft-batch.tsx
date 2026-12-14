@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { DatabaseSync } from "node:sqlite";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { faArrowUp, faCaretRight } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CraftConfirmation } from "@/components/craft-confirmation";
@@ -51,6 +51,25 @@ function batchHeading({
   return "Craft now";
 }
 
+// The pursuit and the expanded batch share one request-local catalog read.
+export const batchCatalog = cache(async (db: DatabaseSync, view: CraftView) => {
+  const { input, plan } = view;
+  const { request } = input;
+  const batch = plan.primary;
+  const targetRecipe =
+    batch?.recipe ?? input.recipes.find((r) => r.id === request.recipeId) ?? null;
+  const issue = batch?.blocker ?? plan.blocked.find((b) => b.blocker)?.blocker;
+  return ensureItems(db, [
+    ...(targetRecipe ? [targetRecipe.outputItemId] : []),
+    ...(batch?.actions ?? []).flatMap((step) => (step.itemId != null ? [step.itemId] : [])),
+    ...(issue?.itemId != null ? [issue.itemId] : []),
+    ...plan.blocked.flatMap((b) => [
+      b.recipe.outputItemId,
+      ...(b.blocker?.itemId != null ? [b.blocker.itemId] : []),
+    ]),
+    ...(plan.alternative ? [plan.alternative.recipe.outputItemId] : []),
+  ]);
+});
 export async function CraftBatchCard({
   db,
   view,
@@ -81,16 +100,7 @@ export async function CraftBatchCard({
     request.intent === "level"
       ? `${request.discipline} to ${request.target}`
       : `Make or obtain ${request.quantity} × ${targetRecipe?.name ?? "item"}`;
-  const catalog = await ensureItems(db, [
-    ...(targetRecipe ? [targetRecipe.outputItemId] : []),
-    ...(batch?.actions ?? []).flatMap((step) => (step.itemId != null ? [step.itemId] : [])),
-    ...(issue?.itemId != null ? [issue.itemId] : []),
-    ...plan.blocked.flatMap((b) => [
-      b.recipe.outputItemId,
-      ...(b.blocker?.itemId != null ? [b.blocker.itemId] : []),
-    ]),
-    ...(plan.alternative ? [plan.alternative.recipe.outputItemId] : []),
-  ]);
+  const catalog = await batchCatalog(db, view);
   const freshness = view.coverage.find((c) => c.source === "Discipline rating");
   const stale =
     freshness?.state === "stale" ||
@@ -479,18 +489,13 @@ export async function PinnedCraftCard({ db, goal }: { db: DatabaseSync; goal: In
   );
 }
 
-export async function SavedCraftCard({
-  db,
-  goal,
-}: {
-  db: DatabaseSync;
-  goal: {
-    profileId: string;
-    characterName: string | null;
-    discipline: string | null;
-    targetRating: number | null;
-  };
-}) {
+type SavedGoal = {
+  profileId: string;
+  characterName: string | null;
+  discipline: string | null;
+  targetRating: number | null;
+};
+export const savedCraftView = cache(async (db: DatabaseSync, goal: SavedGoal) => {
   const request = craftRequest({
     actor: goal.characterName,
     discipline: goal.discipline,
@@ -501,6 +506,10 @@ export async function SavedCraftCard({
     protected: [],
   });
   if (!request) return null;
-  const view = await planForProfile(db, goal.profileId, request);
+  return planForProfile(db, goal.profileId, request);
+});
+export async function SavedCraftCard({ db, goal }: { db: DatabaseSync; goal: SavedGoal }) {
+  const view = await savedCraftView(db, goal);
+  if (!view) return null;
   return <CraftBatchCard db={db} view={view} profileId={goal.profileId} edit pin />;
 }

@@ -118,18 +118,29 @@ export function ActivityControls({
         return;
       }
       router.refresh();
+    } catch {
+      setError("Could not save activities. Please retry.");
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <div className="relative">
+    <div
+      className="relative"
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          setOpen(false);
+          event.currentTarget.querySelector<HTMLButtonElement>("[aria-expanded]")?.focus();
+        }
+      }}
+    >
       <div className="flex rounded-full border border-line bg-ink p-1 text-xs">
         {(["mine", "all"] as const).map((value) => (
           <button
             key={value}
             type="button"
+            aria-pressed={view === value}
             onClick={() => changeView(value)}
             className={`rounded-full px-3 py-1.5 ${view === value ? "bg-canopy text-selection" : "text-fog"}`}
           >
@@ -205,7 +216,12 @@ export function ActivityControls({
           <button
             type="button"
             className="mt-3 text-sm text-brass underline"
-            onClick={() => setOpen(false)}
+            onClick={(event) => {
+              setOpen(false);
+              event.currentTarget.parentElement?.parentElement
+                ?.querySelector<HTMLButtonElement>("[aria-expanded]")
+                ?.focus();
+            }}
           >
             Done
           </button>

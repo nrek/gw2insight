@@ -35,6 +35,14 @@ function candidate(id: string, overrides: Partial<TodayCandidate> = {}): TodayCa
   };
 }
 
+test("View all preserves the ranking and eligibility of suggestions below the edition limit", () => {
+  const items = Array.from({ length: 9 }, (_, i) => candidate(String(i)));
+  items.push(candidate("completed", { eligibility: "completed" }));
+  const options = { now: NOW, selectedActivities: [] };
+  const all = inferToday(items, { ...options, includeAllWithinReach: true });
+  assert.equal(all.length, 9);
+  assert.deepEqual(all.slice(0, 6), inferToday(items, options));
+});
 test("a generic one-step achievement is excluded without material relevance", () => {
   const generic = candidate("generic", {
     progress: { completed: 0, total: 1 },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { MenuSelect } from "@/components/menu-select";
 
 export type RosterChoice = {
@@ -18,6 +18,7 @@ export function CharacterPicker({
   characterName: string | null;
 }) {
   const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
   const [pending, setPending] = useState(false);
 
   const [error, setError] = useState(false);
@@ -33,7 +34,7 @@ export function CharacterPicker({
         body: JSON.stringify({ name }),
       });
       if (!response.ok) throw new Error("Switch failed");
-      router.refresh();
+      startRefresh(() => router.refresh());
     } catch {
       setError(true);
     } finally {
@@ -55,7 +56,7 @@ export function CharacterPicker({
         label="Character"
         value={characterName ?? ""}
         options={options}
-        disabled={pending || roster.length === 0}
+        disabled={pending || refreshing || roster.length === 0}
         onChange={(name) => void choose(name)}
       />
       {error && (

@@ -1,0 +1,678 @@
+body[data-field] {
+  --ink: #0b1817;
+  --pine: #102422;
+  --selected: #244b42;
+  --paper: #f5eddd;
+  --copy: #d8e3de;
+  --quiet: #a4bbb4;
+  --gold: #e7c27f;
+  --mint: #98d7be;
+  --line: #39524a;
+  --display: Georgia, serif;
+  --body: system-ui, sans-serif;
+}
+.fg-art {
+  display: block;
+  max-inline-size: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.fg-action {
+  position: relative;
+  isolation: isolate;
+  min-height: 48px;
+  padding: 12px 28px;
+  border: 0;
+  color: var(--ink);
+  background: linear-gradient(var(--mint), var(--mint)) center/94% 84% no-repeat;
+  font: 600 1rem var(--body);
+  cursor: pointer;
+}
+.fg-action::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(ui/button.svg) center/100% 100% no-repeat;
+}
+.fg-action:enabled:hover::before {
+  filter: brightness(1.1);
+}
+.fg-action:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.fg-action:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+.fg-nav[aria-current="page"] {
+  background: url(ui/selection.svg) center/100% 100% no-repeat;
+  color: var(--paper);
+}
+.fg-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fg-rule::before,
+.fg-rule::after {
+  content: "";
+  flex: 1;
+  height: 4px;
+  background: url(ui/rule.svg) center/100% 100%;
+}
+@media (forced-colors: active) {
+  .fg-action {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  .fg-action::before {
+    display: none;
+  }
+}
+
+body[data-field] {
+  --body: var(--font-instrument, system-ui), sans-serif;
+  --display: var(--font-cormorant, Georgia), Georgia, serif;
+  --color-ink: var(--ink);
+  --color-sidebar: var(--ink);
+  --color-overlay: var(--pine);
+  --color-paper: var(--copy);
+  --color-heading: var(--paper);
+  --color-mute: var(--quiet);
+  --color-fog: var(--quiet);
+  --color-line: var(--line);
+  --color-brass: var(--gold);
+  --color-selection: var(--mint);
+  --color-canopy: var(--selected);
+  --color-action: var(--mint);
+  --color-link: var(--mint);
+  background-color: var(--ink);
+  color: var(--copy);
+  font-variant-numeric: tabular-nums;
+}
+.field-shell {
+  background: var(--ink);
+  color: var(--copy);
+  overflow-wrap: anywhere;
+}
+.field-shell > aside {
+  background: var(--ink);
+  padding: 1.5rem 1rem;
+}
+.field-shell > aside nav {
+  margin-top: 1rem;
+  gap: 0;
+}
+.field-shell > aside nav :is(a, button),
+#mobile-navigation-menu a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.field-shell > aside nav > a,
+.field-shell > aside nav > div > button {
+  font-size: 1rem;
+  gap: 0.8rem;
+}
+.field-shell > aside nav [aria-current="page"] {
+  background: var(--selected) url(ui/selection.svg) center/100% 100% no-repeat;
+  color: var(--paper);
+  border-color: transparent;
+}
+.field-icon {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  vertical-align: middle;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+.field-shell nav .field-icon,
+.field-actor .field-icon,
+.field-card > .field-icon {
+  color: var(--gold);
+}
+.field-shell :focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 4px;
+}
+.field-header,
+.field-shell main {
+  padding-inline: clamp(16px, 2.55vw, 40px);
+  min-width: 0;
+}
+.field-shell main {
+  padding-top: 1rem;
+}
+.field-bar,
+.field-tools,
+.field-search,
+.field-actor,
+.field-heading,
+.field-step,
+.field-progress,
+.field-world,
+.field-card button,
+.field-heading button,
+.field-pursuit .fg-action {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.field-bar {
+  min-height: 60px;
+  gap: clamp(8px, 1.4vw, 24px);
+  border-bottom: 1px solid var(--line);
+}
+.field-bar h1,
+.field-world h2 {
+  margin-right: auto;
+  font: 600 clamp(28px, 2.55vw, 38px)/1.1 var(--display);
+  color: var(--paper);
+  position: relative;
+}
+.field-bar h1::after,
+.field-world h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -15px;
+  width: min(170px, 140%);
+  height: 16px;
+  background: url(ui/underline.svg) left center/contain no-repeat;
+}
+.field-search {
+  width: 35%;
+  max-width: 448px;
+  flex-shrink: 2;
+  min-width: 130px;
+  gap: 0;
+  border: 1px solid #607f77;
+  border-radius: 16px;
+}
+.field-search input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  padding-right: 10px;
+}
+.field-toggle,
+.field-search button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.field-toggle {
+  display: none;
+}
+.field-character {
+  max-width: min(28%, 280px);
+  min-width: 0;
+}
+.field-character button {
+  min-height: 44px;
+}
+.field-character ul {
+  max-width: min(90vw, 360px);
+  max-height: 55dvh;
+  overflow: auto;
+}
+.field-character li button {
+  white-space: normal;
+  text-align: left;
+}
+.field-tools {
+  justify-content: flex-end;
+  gap: 1rem;
+  min-height: 58px;
+  padding-top: 6px;
+}
+.field-sync[data-stale="true"] {
+  color: var(--gold);
+}
+.field-shell main aside > .field-route {
+  margin: 0 auto 1rem;
+}
+.field-shell .field-pursuit:not(:has(.field-lead)) {
+  grid-template-columns: 1fr;
+}
+.field-sync {
+  font-size: 14px;
+  color: var(--quiet);
+}
+.field-activities > div > div:first-child {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.field-activities button {
+  min-height: 44px;
+  font-size: 14px;
+}
+.field-activities > div > div.absolute {
+  max-height: 65dvh;
+  overflow: auto;
+}
+.field-shell main :is(article, section).rounded-xl:not(.overflow-hidden),
+.field-shell main :is(article, section) :is(section, article).rounded-xl {
+  background: transparent;
+  border-color: var(--line);
+  box-shadow: none;
+}
+.field-shell main > section.rounded-xl:not(.overflow-hidden),
+.field-shell main > div > section.rounded-xl:not(.overflow-hidden) {
+  border: 0;
+  padding-inline: 0;
+}
+.field-shell main :is(h2, h3).font-display {
+  color: var(--paper);
+  font-family: var(--display);
+}
+.field-shell main h2.font-display {
+  font-size: clamp(25px, 2.2vw, 34px);
+}
+.field-shell main h3.font-display {
+  font-size: clamp(21px, 1.85vw, 27px);
+}
+.field-shell main :where(button:not([role="switch"]), summary, a[role="button"]) {
+  min-height: 44px;
+}
+.field-shell main h1.md\:hidden {
+  display: none;
+}
+.field-shell main :is(.text-xs, .text-mute) {
+  font-size: max(14px, 0.875rem);
+}
+.field-shell main :is(th, td) {
+  font-variant-numeric: tabular-nums;
+}
+.field-art {
+  display: block;
+  pointer-events: none;
+}
+.field-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.field-route {
+  width: 150px;
+  height: 92px;
+  margin-right: auto;
+}
+.field-pursuit {
+  display: grid;
+  grid-template-columns: 48% 52%;
+  align-items: center;
+  margin-top: -1rem;
+}
+.field-pursuit > div {
+  min-width: 0;
+  padding-block: 1rem;
+}
+.field-lead {
+  width: 100%;
+  height: clamp(280px, 22vw, 360px);
+  max-width: 640px;
+  justify-self: center;
+}
+.field-actor {
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 17px;
+}
+.field-actor strong {
+  font: 600 24px var(--display);
+  color: var(--paper);
+}
+.field-kicker {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 600;
+}
+.field-kicker::after {
+  content: "";
+  flex: 1;
+  height: 3px;
+  background: url(ui/rule.svg) center/100% 100%;
+}
+.field-pursuit h2 {
+  color: var(--paper);
+  font: 600 clamp(32px, 3.45vw, 48px)/1.05 var(--display);
+  margin: 0.35rem 0 1.1rem;
+}
+.field-step {
+  max-width: 40ch;
+  font-size: clamp(16px, 1.32vw, 20px);
+  line-height: 1.3;
+}
+.field-frame {
+  position: relative;
+  flex: none;
+  padding: 4px;
+}
+.field-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url(ui/frame.svg) center/contain no-repeat;
+}
+.field-frame + span {
+  padding-left: 1rem;
+  border-left: 1px solid var(--gold);
+}
+.field-progress {
+  margin: 1rem 0;
+  color: var(--quiet);
+  flex-wrap: wrap;
+}
+.field-progress [role="progressbar"] {
+  position: relative;
+  display: flex;
+  flex: 0 1 280px;
+  border: 1px solid var(--quiet);
+  border-radius: 4px;
+  height: 18px;
+  overflow: hidden;
+}
+.field-progress [role="progressbar"] > span {
+  background: var(--mint);
+}
+.field-progress i {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px solid #56776c;
+}
+.field-pursuit .fg-action {
+  display: inline-flex;
+  gap: 1rem;
+  color: var(--ink);
+  font: 600 18px var(--body);
+  margin-top: 1rem;
+  border-radius: 18px;
+  text-decoration: none;
+  min-height: 48px;
+  justify-content: center;
+  min-width: 190px;
+}
+.field-pursuit .fg-action:hover {
+  filter: brightness(1.1);
+}
+.field-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+}
+.field-links .fg-action {
+  margin-top: 0;
+}
+.field-links details[open] {
+  flex-basis: 100%;
+}
+.field-evidence,
+.field-facts {
+  color: var(--quiet);
+  font-size: 14px;
+}
+.field-shell summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 1.5;
+  padding-block: 11px;
+}
+.field-evidence {
+  max-width: 70ch;
+}
+.field-heading {
+  margin: 1rem 0 0.5rem;
+}
+.field-heading h2 {
+  color: var(--paper);
+  font: 600 clamp(25px, 2.35vw, 34px)/1.12 var(--display);
+}
+.field-heading .fg-rule {
+  flex: 1;
+}
+.field-heading i {
+  width: 14px;
+  height: 14px;
+  background: url(ui/diamond.svg) center/contain no-repeat;
+}
+.field-heading button,
+.field-card button,
+.field-card a,
+.field-world {
+  color: var(--mint);
+  gap: 0.5rem;
+  min-height: 44px;
+}
+#field-suggestions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+}
+.field-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.field-card .field-facts {
+  order: 2;
+}
+.field-card .field-facts[open] {
+  width: 100%;
+}
+.field-card picture {
+  height: 150px;
+  width: 100%;
+}
+.field-card > .field-icon {
+  margin-top: -6px;
+}
+.field-card > div:first-of-type {
+  align-self: flex-end;
+  margin-top: -22px;
+}
+.field-card h4 {
+  font: 600 clamp(21px, 1.85vw, 27px)/1.1 var(--display);
+  color: var(--paper);
+  margin: 0.25rem 0;
+}
+.field-card > p {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.field-card .mt-auto {
+  padding-top: 0;
+}
+.field-card:has(.field-facts[open]) .mt-auto {
+  margin-top: 0;
+}
+.field-card :is(button, a).bg-brass {
+  background: none;
+  color: var(--mint);
+  font-size: 16px;
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.field-world {
+  margin: 2rem 0;
+  gap: 1rem;
+}
+.field-world h2 {
+  flex: none;
+}
+.field-strip {
+  height: 130px;
+  min-width: 0;
+  flex: 1;
+}
+#mobile-navigation-menu::backdrop {
+  background: #0009;
+}
+@media (min-width: 1100px) {
+  .field-shell {
+    display: flex;
+  }
+  .field-shell > aside {
+    display: flex;
+  }
+  .field-shell > nav.fixed {
+    display: none;
+  }
+  .field-shell main {
+    padding-bottom: 3rem;
+  }
+}
+@media (max-width: 1199px) {
+  #field-suggestions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .field-header .field-bar > button span.hidden {
+    display: none;
+  }
+  .field-bar > button.rounded-full {
+    padding-right: 4px;
+  }
+  .field-route {
+    height: 74px;
+    width: 95px;
+  }
+  .field-tools {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .field-activities button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 719px) {
+  .field-header,
+  .field-shell main {
+    padding-inline: 16px;
+  }
+  .field-bar {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-block: 0.5rem;
+  }
+  .field-bar h1 {
+    max-width: calc(100% - 95px);
+    font-size: 28px;
+  }
+  .field-character {
+    order: 3;
+    max-width: 100%;
+    width: 100%;
+  }
+  .field-character ul {
+    left: 0;
+    right: auto;
+    max-width: 100%;
+  }
+  .field-character > div > button {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .field-bar h1::after {
+    bottom: -12px;
+    width: 90px;
+  }
+  .field-toggle {
+    display: block;
+  }
+  .field-search {
+    display: none;
+    order: 4;
+    width: 100%;
+    max-width: none;
+  }
+  .field-search[data-open="true"] {
+    display: flex;
+  }
+  .field-tools {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .field-activities {
+    width: 100%;
+  }
+  .field-activities > div > div:first-child {
+    justify-content: space-between;
+  }
+  .field-activities button {
+    padding: 4px;
+    line-height: 1.25;
+  }
+  .field-route,
+  .field-lead,
+  .field-strip {
+    display: none;
+  }
+  .field-pursuit {
+    display: block;
+  }
+  .field-actor {
+    font-size: 16px;
+    gap: 0.5rem;
+  }
+  .field-step {
+    font-size: 16px;
+  }
+  .field-heading {
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  #field-suggestions {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .field-card picture {
+    height: 105px;
+  }
+  .field-progress {
+    gap: 0.5rem;
+  }
+  .field-progress [role="progressbar"] {
+    flex-basis: 55%;
+  }
+  .field-world {
+    margin: 1.75rem 0;
+  }
+  .field-world h2 {
+    flex: 1;
+  }
+}
+@media (forced-colors: active) {
+  .field-icon,
+  .field-progress [role="progressbar"] > span {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  .field-shell :focus-visible {
+    outline-color: Highlight;
+  }
+  .field-art {
+    display: none;
+  }
+  .field-shell [aria-current="page"] {
+    outline: 1px solid Highlight;
+  }
+}

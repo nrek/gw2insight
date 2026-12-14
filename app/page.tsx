@@ -1,3 +1,5 @@
+import { fieldEnabled } from "@/lib/field";
+import { FieldPursuit } from "@/components/field-pursuit";
 import Link from "next/link";
 import { PinnedCraftCard, SavedCraftCard } from "@/components/craft-batch";
 import { HitListBuilder } from "@/components/hit-list-builder";
@@ -62,7 +64,11 @@ export default async function HomePage() {
           recommendations,
           now: new Date(initialNow),
         }),
-        { selectedActivities: activities, now: new Date(initialNow) },
+        {
+          selectedActivities: activities,
+          now: new Date(initialNow),
+          includeAllWithinReach: fieldEnabled,
+        },
         {
           account: active.id,
           character: character?.characterName ?? "account-wide",
@@ -103,6 +109,29 @@ export default async function HomePage() {
   const focus =
     goals.find((goal) => goal.isActive && !goal.pauseReason && !goal.liveAdvice) ?? null;
   const hit = focus ? await hitFromGoal(db, focus) : null;
+  const pursuit = fieldEnabled
+    ? (todayItems.find(
+        (item) =>
+          item.intent.active &&
+          item.intent.tracked &&
+          item.eligibility !== "completed" &&
+          (item.scope === "account" ||
+            !item.characterName ||
+            item.characterName === character?.characterName) &&
+          !(
+            focus?.id === item.goalId &&
+            focus?.targetRating != null &&
+            focus.currentRating != null &&
+            focus.currentRating >= focus.targetRating
+          ),
+      ) ??
+      todayItems.find(
+        (item) =>
+          item.intent.tracked &&
+          !item.intent.active &&
+          (!item.characterName || item.characterName === character?.characterName),
+      ))
+    : undefined;
   const craftFocus = Boolean(focus?.discipline && focus.targetRating);
   const checklist = hit && craftFocus ? { ...hit, nextStep: null } : hit;
   const tracked = goals
@@ -142,21 +171,27 @@ export default async function HomePage() {
   );
   return (
     <>
-      <h1 className="mb-2 font-display text-3xl md:hidden">Today</h1>
-      <form action="/inventory" role="search" className="mb-4 flex items-center gap-3">
-        <label htmlFor="today-item" className="hidden font-semibold sm:block">
-          Item search
-        </label>
-        <input
-          id="today-item"
-          name="q"
-          type="search"
-          aria-label="Item search"
-          placeholder="Search inventory…"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-ink px-3 text-base text-paper focus:border-brass"
-        />
-        <button className="min-h-11 rounded-lg border border-brass px-3 text-brass">Search</button>
-      </form>
+      {!fieldEnabled && (
+        <>
+          <h1 className="mb-2 font-display text-3xl md:hidden">Today</h1>
+          <form action="/inventory" role="search" className="mb-4 flex items-center gap-3">
+            <label htmlFor="today-item" className="hidden font-semibold sm:block">
+              Item search
+            </label>
+            <input
+              id="today-item"
+              name="q"
+              type="search"
+              aria-label="Item search"
+              placeholder="Search inventory…"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-ink px-3 text-base text-paper focus:border-brass"
+            />
+            <button className="min-h-11 rounded-lg border border-brass px-3 text-brass">
+              Search
+            </button>
+          </form>
+        </>
+      )}
       {active ? (
         <div className="mb-4">
           {character?.selectionNotice && (
@@ -169,8 +204,18 @@ export default async function HomePage() {
               Review paused goals
             </a>
           )}
+          {fieldEnabled && (
+            <FieldPursuit
+              db={db}
+              task={pursuit}
+              goal={focus}
+              character={character?.roster.find((c) => c.name === character.characterName)}
+            />
+          )}
           <TodayEdition
+            key={editionKey}
             items={todayItems}
+            featuredId={pursuit?.actionId}
             editionKey={editionKey}
             profileName={active.name}
             characterName={character?.characterName ?? null}
@@ -249,7 +294,7 @@ export default async function HomePage() {
             ) : (
               <HitListCard goal={checklist} showGroups />
             )
-          ) : (
+          ) : fieldEnabled ? null : (
             <section className="rounded-xl border border-line bg-panel p-5">
               <h2 className="text-lg font-semibold text-paper">To-do</h2>
               <p className="mt-3 text-mute">
