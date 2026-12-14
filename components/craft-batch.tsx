@@ -78,6 +78,7 @@ export async function CraftBatchCard({
   goalId,
   edit = false,
   pin = false,
+  openRecipe = false,
 }: {
   db: DatabaseSync;
   view: CraftView;
@@ -86,6 +87,7 @@ export async function CraftBatchCard({
   goalId?: string;
   edit?: boolean;
   pin?: boolean;
+  openRecipe?: boolean;
 }) {
   const { input, plan } = view;
   const { request } = input;
@@ -125,7 +127,7 @@ export async function CraftBatchCard({
     fulfilled: Boolean(batch?.fulfilled),
   });
   return (
-    <article className="min-w-0 space-y-3 rounded-xl border border-line bg-panel p-4">
+    <article className="min-w-0 space-y-2 rounded-xl border border-line bg-panel p-4">
       <header>
         <p className="text-xs tracking-wide text-brass uppercase">{heading}</p>
         <h2 className="font-display text-2xl text-paper">
@@ -295,7 +297,7 @@ export async function CraftBatchCard({
         </div>
       )}
       {materialsBatch ? (
-        <details className="[&[open]>summary_.craft-caret]:rotate-90">
+        <details open={openRecipe} className="[&[open]>summary_.craft-caret]:rotate-90">
           <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-brass [&::-webkit-details-marker]:hidden">
             <FontAwesomeIcon
               icon={faCaretRight}
@@ -463,7 +465,15 @@ export async function CraftBatchCard({
   );
 }
 
-export async function PinnedCraftCard({ db, goal }: { db: DatabaseSync; goal: InsightGoalRow }) {
+export async function PinnedCraftCard({
+  db,
+  goal,
+  openRecipe,
+}: {
+  db: DatabaseSync;
+  goal: InsightGoalRow;
+  openRecipe?: boolean;
+}) {
   const pin = readCraftPin(goal);
   if (!pin) return null;
   const view = await planForProfile(db, goal.profileId, pin.request);
@@ -490,6 +500,7 @@ export async function PinnedCraftCard({ db, goal }: { db: DatabaseSync; goal: In
       profileId={goal.profileId}
       goalId={goal.id}
       history={history}
+      openRecipe={openRecipe}
       edit
     />
   );
@@ -514,8 +525,25 @@ export const savedCraftView = cache(async (db: DatabaseSync, goal: SavedGoal) =>
   if (!request) return null;
   return planForProfile(db, goal.profileId, request);
 });
-export async function SavedCraftCard({ db, goal }: { db: DatabaseSync; goal: SavedGoal }) {
+export async function SavedCraftCard({
+  db,
+  goal,
+  openRecipe,
+}: {
+  db: DatabaseSync;
+  goal: SavedGoal;
+  openRecipe?: boolean;
+}) {
   const view = await savedCraftView(db, goal);
   if (!view) return null;
-  return <CraftBatchCard db={db} view={view} profileId={goal.profileId} edit pin />;
+  return (
+    <CraftBatchCard
+      db={db}
+      view={view}
+      profileId={goal.profileId}
+      openRecipe={openRecipe}
+      edit
+      pin
+    />
+  );
 }

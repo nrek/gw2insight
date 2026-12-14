@@ -1,4 +1,5 @@
 import { fieldEnabled } from "@/lib/field";
+import { PursuitGallery } from "@/components/pursuit-gallery";
 import { FieldPursuit } from "@/components/field-pursuit";
 import Link from "next/link";
 import { PinnedCraftCard, SavedCraftCard } from "@/components/craft-batch";
@@ -63,11 +64,19 @@ export default async function HomePage() {
           pinned: otherPins,
           recommendations,
           now: new Date(initialNow),
-        }).filter((task) => !vault || task.destination.href !== "/explore/vault-note"),
+        }).filter(
+          (task) =>
+            !vault ||
+            (task.destination.href !== "/explore/vault-note" &&
+              !goals.some((g) => g.id === task.goalId && g.facetId === "vault-note")),
+        ),
         {
           selectedActivities: activities,
           now: new Date(initialNow),
           includeAllWithinReach: fieldEnabled,
+          maxItems: fieldEnabled
+            ? 6 + goals.filter((goal) => goal.isActive && !goal.pauseReason).length
+            : 6,
         },
         {
           account: active.id,
@@ -112,40 +121,18 @@ export default async function HomePage() {
   const focus =
     goals.find((goal) => goal.isActive && !goal.pauseReason && !goal.liveAdvice) ?? null;
   const hit = focus ? await hitFromGoal(db, focus) : null;
-  const pursuit = fieldEnabled
-    ? (todayItems.find(
-        (item) =>
-          item.intent.active &&
-          item.intent.tracked &&
-          item.eligibility !== "completed" &&
-          (item.scope === "account" ||
-            !item.characterName ||
-            item.characterName === character?.characterName) &&
-          !(
-            focus?.id === item.goalId &&
-            focus?.targetRating != null &&
-            focus.currentRating != null &&
-            focus.currentRating >= focus.targetRating
-          ),
-      ) ??
-      todayItems.find(
-        (item) =>
-          item.intent.tracked &&
-          !item.intent.active &&
-          (!item.characterName || item.characterName === character?.characterName),
-      ))
-    : undefined;
+  const pursuits = goals.filter((goal) => goal.isActive);
   const craftFocus = Boolean(focus?.discipline && focus.targetRating);
   const checklist = hit && craftFocus ? { ...hit, nextStep: null } : hit;
   const tracked = goals
-    .filter((goal) => goal.id !== focus?.id && !goal.pauseReason && !goal.liveAdvice)
+    .filter((goal) => !goal.isActive && !goal.pauseReason && !goal.liveAdvice)
     .map((goal) => ({
       id: goal.id,
       title: goal.title,
       doneCount: goal.steps.filter((step) => step.done).length,
       stepCount: goal.steps.length,
     }));
-  const featuredFocus = focus != null && pursuit?.goalId === focus.id;
+  const featuredFocus = fieldEnabled && focus != null;
   const focusPin =
     focus && craftFocus && focus.characterName
       ? craft.find((goal) => {
@@ -219,6 +206,28 @@ export default async function HomePage() {
     ),
     tracked.length > 0 && <TrackedGoals key="tracked" goals={tracked} />,
   ];
+  const mobilePanels = (
+    <div className="grid gap-4 @min-[52rem]/workspace:hidden">
+      <TodayScreen
+        key={editionKey}
+        goal={checklist}
+        tracked={tracked}
+        craftFocus={craftFocus}
+        featuredFocus={featuredFocus}
+      />
+      {hasCrafting ? crafting : null}
+      {vault ? (
+        <div className="mx-auto w-full max-w-lg">
+          <VaultBoard
+            daily={vault.daily}
+            weekly={vault.weekly}
+            hasApiKey={Boolean(active?.hasApiKey)}
+            initialNow={initialNow}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
   return (
     <>
       {!fieldEnabled && (
@@ -254,24 +263,27 @@ export default async function HomePage() {
               Review paused goals
             </a>
           )}
-          {fieldEnabled && pursuit && <FieldPursuit db={db} task={pursuit} goal={focus} />}
-          {featuredCraft && (
-            <details className="mb-4">
-              <summary className="cursor-pointer py-3 text-sm text-brass">
-                Full crafting plan
-              </summary>
-              {focusPin ? (
-                <PinnedCraftCard db={db} goal={focusPin} />
-              ) : (
-                <SavedCraftCard db={db} goal={focus} />
-              )}
-            </details>
+          {fieldEnabled && pursuits.length > 0 && (
+            <PursuitGallery key={pursuits.map((g) => g.id).join("|")}>
+              {pursuits.map((goal) => (
+                <FieldPursuit
+                  key={goal.id}
+                  db={db}
+                  goal={goal}
+                  task={todayItems.find((item) => item.goalId === goal.id)}
+                />
+              ))}
+            </PursuitGallery>
           )}
           <TodayEdition
             key={editionKey}
-            items={todayItems}
+            items={
+              fieldEnabled
+                ? todayItems.filter((item) => !pursuits.some((g) => g.id === item.goalId))
+                : todayItems
+            }
             panels={panels}
-            featuredId={pursuit?.actionId}
+            mobilePanels={mobilePanels}
             editionKey={editionKey}
             profileName={active.name}
             characterName={character?.characterName ?? null}
@@ -285,26 +297,7 @@ export default async function HomePage() {
           <HitListBuilder />
         </div>
       )}
-      <div className="grid gap-4 @min-[52rem]/workspace:hidden">
-        <TodayScreen
-          key={editionKey}
-          goal={checklist}
-          tracked={tracked}
-          craftFocus={craftFocus}
-          featuredFocus={featuredFocus}
-        />
-        {hasCrafting ? crafting : null}
-        {vault ? (
-          <div className="mx-auto w-full max-w-lg">
-            <VaultBoard
-              daily={vault.daily}
-              weekly={vault.weekly}
-              hasApiKey={Boolean(active?.hasApiKey)}
-              initialNow={initialNow}
-            />
-          </div>
-        ) : null}
-      </div>
+      {!active && mobilePanels}
     </>
   );
 }

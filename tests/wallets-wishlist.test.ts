@@ -28,7 +28,7 @@ import {
 import { createProfile } from "../lib/profiles";
 import { saveSnapshot } from "../lib/snapshots";
 import { formatWalletBalance, hideEmptyWalletBalance } from "../lib/wallet-view";
-import { normalizeWalletShow, walletRowMatches } from "../lib/wallet-filters";
+import { normalizeWalletShow, walletOrder, walletRowMatches } from "../lib/wallet-filters";
 import { WIKI_CURRENCY_SOURCES, wikiCurrencyFallbackFor } from "../lib/wallet-currency-sources";
 import {
   createWishlistGoal,
@@ -434,4 +434,22 @@ test("tracked goal pauses for excluded activities and advances when the full bun
   holdings.items.set(77302, 6);
   const ready = wishlistProgress(fixtureGoal(), holdings, ["open-world"], FIXTURE_OFFERS);
   assert.equal(wishlistHitTask(ready, ["open-world"])?.state, "vendor");
+});
+
+test("all wallet sorts keep held currencies ahead of zero and unknown balances", () => {
+  const balances = new Map([
+    [2, 50],
+    [3, 10],
+    [4, 0],
+  ]);
+  const rows = ["Amber", "Karma", "Gem", "Ancient token", "Spirit Shard"].map((name, id) => ({
+    name,
+    id,
+  }));
+  balances.set(1, 100);
+  const order = (sort: Parameters<typeof walletOrder>[1]) =>
+    [...rows].sort(walletOrder(balances, sort)).map((x) => x.id);
+  assert.deepEqual(order("amount"), [1, 2, 3, 0, 4]);
+  assert.deepEqual(order("name"), [3, 2, 1, 0, 4]);
+  assert.deepEqual(order("relevance"), [2, 1, 3, 4, 0]);
 });

@@ -511,7 +511,13 @@ export function MarketplaceBrowser({
                     ) : null}
                     <span className="truncate text-mute">{entry.name}</span>
                     <span className="ml-auto tabular-nums text-paper">
-                      {entry.amount === null ? "--" : entry.amount.toLocaleString()}
+                      {entry.amount === null ? (
+                        "--"
+                      ) : entry.id === 1 ? (
+                        <Coins copper={entry.amount} />
+                      ) : (
+                        entry.amount.toLocaleString()
+                      )}
                     </span>
                   </li>
                 ))}

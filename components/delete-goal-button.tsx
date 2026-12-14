@@ -1,7 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { faTrash } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { useId, useRef, useState } from "react";
 
 export function DeleteGoalButton({
   id,
@@ -16,8 +18,9 @@ export function DeleteGoalButton({
   const [status, setStatus] = useState<"idle" | "deleting" | "deleted">("idle");
   const [error, setError] = useState<string | null>(null);
 
+  const modal = useRef<HTMLDialogElement>(null);
+  const heading = useId();
   async function remove() {
-    if (!window.confirm(`Delete “${title}” and its checklist? This can’t be undone.`)) return;
     setError(null);
     setStatus("deleting");
 
@@ -33,6 +36,7 @@ export function DeleteGoalButton({
       return;
     }
 
+    modal.current?.close();
     setStatus("deleted");
     if (backToToday) window.location.replace("/");
     else router.refresh();
@@ -44,16 +48,52 @@ export function DeleteGoalButton({
         type="button"
         aria-label={`Delete ${title}`}
         disabled={status !== "idle"}
-        onClick={() => void remove()}
-        className="text-sm text-bad underline underline-offset-4 disabled:opacity-60"
+        onClick={() => {
+          setError(null);
+          modal.current?.showModal();
+        }}
+        className="grid size-11 place-items-center rounded-full text-bad hover:bg-bad/10 disabled:opacity-60"
       >
-        {status === "deleting" ? "Deleting…" : status === "deleted" ? "Deleted" : "Delete"}
+        <FontAwesomeIcon icon={faTrash} className="size-4" />
       </button>
-      {error ? (
-        <p role="alert" className="mt-1 text-sm text-bad">
-          {error}
+      <dialog
+        ref={modal}
+        aria-labelledby={heading}
+        onCancel={(e) => {
+          if (status === "deleting") e.preventDefault();
+        }}
+        className="m-auto w-[min(24rem,90vw)] rounded-xl border border-line bg-panel p-6 text-left text-paper shadow-xl backdrop:bg-black/70"
+      >
+        <h2 id={heading} className="font-display text-2xl break-words">
+          Delete “{title}”?
+        </h2>
+        <p className="mt-2 text-sm text-fog">
+          This removes the goal and its checklist from your Hit List. This can’t be undone.
         </p>
-      ) : null}
+        {error && (
+          <p role="alert" className="mt-2 text-bad">
+            {error}
+          </p>
+        )}
+        <div className="mt-5 flex justify-end gap-3">
+          <button
+            type="button"
+            disabled={status !== "idle"}
+            onClick={() => modal.current?.close()}
+            className="rounded-md border border-line px-4 py-2"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={status !== "idle"}
+            onClick={() => void remove()}
+            className="rounded-md bg-bad px-4 py-2 font-semibold text-ink"
+          >
+            {status === "deleting" ? "Deleting…" : "Delete"}
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }

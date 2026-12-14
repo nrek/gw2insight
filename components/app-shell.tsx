@@ -47,7 +47,6 @@ const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/progression", label: "Progression Overview" },
       { href: "/explore", label: "Explore Goals" },
       { href: "/mastery", label: "Masteries" },
-      { href: "/progression#modes", label: "Mode Progress" },
       { href: "/hall", label: "Hall of Monuments" },
     ],
   },

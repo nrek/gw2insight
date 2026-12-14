@@ -5,7 +5,7 @@ import type { TodayItem } from "@/lib/today-inference";
 import { FieldIcon, FieldArt } from "./field-art";
 import { batchCatalog, savedCraftView } from "./craft-batch";
 
-import { craftHref } from "@/lib/insight/craft-goals";
+import { hitListDestination } from "@/lib/today-candidates";
 import { stepPercent } from "@/lib/field";
 
 function StepProgress({ completed, total }: { completed: number; total: number }) {
@@ -40,43 +40,46 @@ export async function FieldPursuit({
   goal: GoalView | null;
   task?: TodayItem;
 }) {
-  let href = task?.destination.href ?? "/explore";
-  let label = task?.destination.label ?? "Choose a pursuit";
+  const href = goal ? hitListDestination(goal.id).href : (task?.destination.href ?? "/explore");
+  const label = goal
+    ? goal.discipline
+      ? "Full crafting plan"
+      : "View on Hit List"
+    : (task?.destination.label ?? "Choose a pursuit");
   let action =
-    task?.blocker?.resolution ?? task?.action ?? "Explore goals and add one to your Hit List.";
+    goal?.pauseReason ??
+    task?.blocker?.resolution ??
+    task?.action ??
+    goal?.liveAdvice?.next ??
+    goal?.steps.find((s) => !s.done)?.title ??
+    (goal ? "Review your saved goal." : null) ??
+    "Explore goals and add one to your Hit List.";
   let icon: string | null = null;
-  const active = goal && task?.goalId === goal.id ? goal : null;
-  if (active?.discipline && active.targetRating && active.characterName) {
+  const active = goal;
+  const titleId = "pursuit-" + (goal?.id ?? "title");
+  if (!active?.pauseReason && active?.discipline && active.targetRating && active.characterName) {
     const view = await savedCraftView(db, active);
     const batch = view?.plan.primary;
     const issue = batch ? batch.blocker : view?.plan.blocked.find((b) => b.blocker)?.blocker;
     const step = batch?.actions.find((a) => a.tag !== "Owned");
     if (view?.changed || !view || view.coverage.some((c) => c.state === "stale")) {
       action = "Refresh your crafting data to verify the next step.";
-      href = "/settings";
-      label = "Review sync";
     } else if (issue && !batch?.fulfilled) {
       action = `Needed: ${issue.count} × ${issue.name}`;
-      href = craftHref(view.input.request);
-      label = "Review materials";
       if (issue.itemId) icon = (await batchCatalog(db, view)).get(issue.itemId)?.icon ?? null;
     } else if (!batch || batch.fulfilled) {
       action = "Review the current discipline rating and available recipes.";
-      href = craftHref(view.input.request);
-      label = "Open Disciplines";
     } else if (step) {
       action = `${step.tag} ${step.count} × ${step.name}`;
       if (step.itemId) icon = (await batchCatalog(db, view)).get(step.itemId)?.icon ?? null;
     }
   }
-  const explanation = task?.destination.href.startsWith("/explore/weapon-")
-    ? ""
-    : task?.explanation;
+  const explanation = goal?.facetId?.startsWith("weapon-") ? "" : task?.explanation;
   return (
-    <section className="field-pursuit" aria-labelledby="pursuit-title">
+    <section className="field-pursuit" aria-labelledby={titleId}>
       <div>
-        <p className="field-kicker">{task ? "Active pursuit" : "Your Hit List"}</p>
-        <h2 id="pursuit-title">{task?.title ?? "Choose your next goal"}</h2>
+        <p className="field-kicker">{goal ? "Active Pursuit" : "Your Hit List"}</p>
+        <h2 id={titleId}>{goal?.title ?? task?.title ?? "Choose your next goal"}</h2>
         <div className="field-step">
           {icon && (
             <span className="field-frame">
@@ -95,8 +98,8 @@ export async function FieldPursuit({
             {task.progress.completed} of {task.progress.total} {task.remaining.unit}
           </p>
         ) : null}
-        {task?.destination.href.startsWith("/explore/weapon-") && (
-          <p>{task.evidence.find((e) => e.id === "explore-progress")?.detail}</p>
+        {goal?.facetId?.startsWith("weapon-") && (
+          <p>{task?.evidence.find((e) => e.id === "explore-progress")?.detail}</p>
         )}
         {task?.scope === "account" && <small>Account-wide</small>}
         {task?.uncertainty && <p>{task.uncertainty}</p>}
@@ -105,9 +108,7 @@ export async function FieldPursuit({
             {label}
             <FieldIcon name="arrow" />
           </Link>
-          <Link href="/explore?weapons=1" className="text-sm underline">
-            Choose a legendary weapon
-          </Link>
+
           {task && (explanation || task.conflictsWith.length > 0 || task.window?.endsAt) && (
             <details className="field-evidence">
               <summary>Details</summary>

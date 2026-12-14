@@ -2,11 +2,12 @@ import Link from "next/link";
 import { PinnedCraftCard, SavedCraftCard } from "@/components/craft-batch";
 import { GoalList } from "@/components/goal-list";
 import { HitListBuilder } from "@/components/hit-list-builder";
-import { InsightLines } from "@/components/hit-list-card";
+import { weaponMaterials } from "@/components/weapon-materials";
+import { InsightLines, HitListCard } from "@/components/hit-list-card";
 import { HitListSuggestions } from "@/components/hit-list-suggestions";
 import { getDb } from "@/lib/db";
 import { listGoals } from "@/lib/goals";
-import { goalListView } from "@/lib/hit-goal";
+import { goalListView, hitFromGoal } from "@/lib/hit-goal";
 import { hitListSuggestions } from "@/lib/recommendations";
 import { readCraftPin } from "@/lib/insight/craft-goals";
 import { listInsightGoals } from "@/lib/insight/goals";
@@ -44,20 +45,23 @@ export default async function HitListPage({
   const pinned = active
     ? listInsightGoals(db, active.id).filter((goal) => goal.pinned && readCraftPin(goal))
     : [];
-  const focusCraft = goals.find(
-    (goal) => goal.isActive && !goal.pauseReason && goal.discipline && goal.targetRating,
-  );
-  const showFocus =
-    focusCraft &&
-    !pinned.some((goal) => {
-      const request = readCraftPin(goal)?.request;
-      return (
-        request?.intent === "level" &&
-        request.actor === focusCraft.characterName &&
-        request.discipline === focusCraft.discipline &&
-        request.target === focusCraft.targetRating
-      );
-    });
+  const selected = goals.find((g) => g.id === goalId);
+  const matchingPin =
+    selected?.discipline && selected.targetRating
+      ? pinned.find((goal) => {
+          const request = readCraftPin(goal)?.request;
+          return (
+            request?.intent === "level" &&
+            request.actor === selected.characterName &&
+            request.discipline === selected.discipline &&
+            request.target === selected.targetRating
+          );
+        })
+      : undefined;
+  const weapon =
+    selected?.facetId?.startsWith("weapon-") && !selected.pauseReason
+      ? await weaponMaterials(db, selected.profileId, selected.facetId)
+      : null;
   const suggestions = active ? hitListSuggestions(db, active.id, goals) : [];
 
   return (
@@ -75,10 +79,11 @@ export default async function HitListPage({
           />
         </>
       ) : null}
-      {pinned.map((goal) => (
-        <PinnedCraftCard key={goal.id} db={db} goal={goal} />
-      ))}
-      {showFocus ? <SavedCraftCard db={db} goal={focusCraft} /> : null}
+      {pinned
+        .filter((pin) => pin !== matchingPin)
+        .map((goal) => (
+          <PinnedCraftCard key={goal.id} db={db} goal={goal} />
+        ))}
       {goals.length === 0 ? (
         pinned.length === 0 ? (
           <p className="text-mute">
@@ -89,6 +94,7 @@ export default async function HitListPage({
         ) : null
       ) : (
         <GoalList
+          selected={selected?.id}
           goals={goals.map((goal) => ({
             id: goal.id,
             title: goal.title,
@@ -105,7 +111,36 @@ export default async function HitListPage({
             doneCount: goal.steps.filter((step) => step.done).length,
             stepCount: goal.steps.length,
           }))}
-        />
+        >
+          {selected && (
+            <>
+              {selected.liveAdvice && <p className="mb-2 text-fog">{selected.liveAdvice.next}</p>}
+              {selected.facetId && (
+                <Link
+                  href={"/explore/" + selected.facetId}
+                  className="text-sm text-brass underline"
+                >
+                  View goal details
+                </Link>
+              )}
+              {weapon?.panel}
+              {matchingPin ? (
+                <PinnedCraftCard db={db} goal={matchingPin} openRecipe />
+              ) : selected.discipline && selected.targetRating && !selected.pauseReason ? (
+                <SavedCraftCard db={db} goal={selected} openRecipe />
+              ) : null}
+              {!selected.liveAdvice && (
+                <HitListCard
+                  key={selected.id}
+                  embedded
+                  detailPage
+                  showGroups
+                  goal={await hitFromGoal(db, selected)}
+                />
+              )}
+            </>
+          )}
+        </GoalList>
       )}
     </div>
   );

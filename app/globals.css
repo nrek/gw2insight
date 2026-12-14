@@ -27,6 +27,47 @@
   --color-bad: #e07a6a;
 }
 
+/* Rolled vellum for Today’s near-complete goals. */
+.field-edition #field-suggestions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1.75rem;
+  padding: 0.875rem 0.5rem;
+}
+#field-suggestions .quest-scroll {
+  position: relative;
+  align-items: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+  padding: 1.25rem clamp(1rem, 3vw, 2.25rem) 1.5rem;
+  border-inline: 1px solid #a68147;
+  background:
+    linear-gradient(90deg, #7e4b2138, transparent 9% 91%, #7e4b2138),
+    radial-gradient(ellipse at top, #fff3cd, #ebd7ab 65%, #d5b57f);
+  box-shadow: inset 0 0 0 5px #eddbb9, inset 0 0 0 6px #99713488, 0 8px 18px #0004;
+}
+#field-suggestions .quest-scroll::before,
+#field-suggestions .quest-scroll::after {
+  content: "";
+  position: absolute;
+  inset-inline: -0.5rem;
+  top: -0.5rem;
+  height: 1rem;
+  border-radius: 5px;
+  border: 1px solid #90632f;
+  background: linear-gradient(90deg, #694521 1%, #d5a353 1.5% 2%, transparent 2.5% 97.5%, #d5a353 98% 98.5%, #694521 99%),
+    linear-gradient(#a57034, #fff0be 30%, #dbb880 66%, #895522);
+  box-shadow: 0 3px 5px #27140044;
+}
+#field-suggestions .quest-scroll::after { top: auto; bottom: -0.5rem; }
+#field-suggestions .quest-scroll > div:first-of-type { align-self: center; margin: 0; }
+#field-suggestions .quest-scroll picture { width: 100%; height: 7rem; }
+#field-suggestions .quest-scroll > .field-icon { margin: 0.25rem auto; }
+#field-suggestions .quest-scroll :is(h4, p, dt, dd, summary, .field-icon) { color: #40331f; }
+#field-suggestions .quest-scroll :is(a, button) { color: #074d42; }
+#field-suggestions .quest-scroll :focus-visible { outline: 2px solid #074d42; }
+#field-suggestions .quest-scroll .mt-auto { margin-top: auto; justify-content: center; }
+#field-suggestions .quest-scroll .field-facts dl { grid-template-columns: 1fr; }
+
 html {
   color-scheme: dark;
   overflow-anchor: none;
@@ -185,6 +226,27 @@ html:has(#mobile-navigation-menu[open]) {
 
 #mobile-navigation-menu {
   scroll-padding-top: 3.5rem;
+}
+
+/* Inline item names should follow the surrounding text on pointer-driven screens. */
+@media (hover: hover) and (pointer: fine) {
+  .field-shell main .item-tip-trigger {
+    min-height: 1.625rem;
+  }
+
+  .field-shell main summary {
+    min-height: 2.125rem;
+    padding-block: 0.375rem;
+  }
+
+  .field-shell main .craft-recipe-trigger {
+    min-height: 2rem;
+  }
+}
+
+/* The list row already supplies the space above and below its disclosure. */
+.field-shell main summary.craft-row {
+  padding-block: 0;
 }
 
 @media (max-width: 1099px) {

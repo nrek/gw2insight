@@ -10,6 +10,7 @@ export function QuerySelect({
   value,
   options = [],
   groups,
+  resetPage = false,
   label,
 }: {
   name: string;
@@ -17,6 +18,7 @@ export function QuerySelect({
   label: string;
   options?: Option[];
   /** Optional optgroup sections, rendered instead of the flat options. */
+  resetPage?: boolean;
   groups?: { label: string; options: Option[] }[];
 }) {
   const router = useRouter();
@@ -29,6 +31,7 @@ export function QuerySelect({
         value={value}
         onChange={(event) => {
           const next = new URLSearchParams(params.toString());
+          if (resetPage) next.delete("page");
           if (event.target.value) next.set(name, event.target.value);
           else next.delete(name);
           router.push(next.size ? `${pathname}?${next}` : pathname);

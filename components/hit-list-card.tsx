@@ -59,10 +59,12 @@ export function HitListCard({
   goal,
   showGroups = false,
   detailPage = false,
+  embedded = false,
 }: {
   goal: HitGoal;
   showGroups?: boolean;
   detailPage?: boolean;
+  embedded?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState<string | null>(null);
@@ -131,9 +133,6 @@ export function HitListCard({
             goal.title
           )}
         </h2>
-        {savedId ? (
-          <DeleteGoalButton id={savedId} title={goal.title} backToToday={detailPage} />
-        ) : null}
       </div>
       <p className="mt-1 text-sm text-fog">{subtitle}</p>
       {goal.nextStep ? <p className="mt-1 text-sm text-paper">Next: {goal.nextStep}</p> : null}
@@ -212,6 +211,11 @@ export function HitListCard({
         ))}
       </div>
       {error ? <p className="mt-2 text-sm text-bad">{error}</p> : null}
+      {savedId && !embedded && (
+        <div className="flex justify-end">
+          <DeleteGoalButton id={savedId} title={goal.title} backToToday={detailPage} />
+        </div>
+      )}
     </article>
   );
 }

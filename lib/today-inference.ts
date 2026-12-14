@@ -46,6 +46,7 @@ export type TodayCandidate = {
   confidence: "high" | "medium" | "low";
   intent: {
     active: boolean;
+    pursuitIndex?: number;
     tracked: boolean;
     pinned: boolean;
     workStarted: boolean;
@@ -283,6 +284,7 @@ function parseWindow(value: string | null | undefined) {
 function compareItems(a: TodayItem, b: TodayItem) {
   return (
     Number(b.intent.active) - Number(a.intent.active) ||
+    (a.intent.pursuitIndex ?? Infinity) - (b.intent.pursuitIndex ?? Infinity) ||
     b.rankScore - a.rankScore ||
     a.goalId.localeCompare(b.goalId) ||
     a.actionId.localeCompare(b.actionId) ||

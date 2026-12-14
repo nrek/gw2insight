@@ -28,7 +28,13 @@ import { profileFreshness } from "@/lib/view";
 export default async function MasteryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ party?: string; timing?: string; activity?: string; region?: string }>;
+  searchParams: Promise<{
+    party?: string;
+    timing?: string;
+    activity?: string;
+    region?: string;
+    page?: string;
+  }>;
 }) {
   const query = await searchParams;
   const active = await getActiveProfile();
@@ -65,14 +71,26 @@ export default async function MasteryPage({
       hideComplete: true,
     },
   });
+  const pageSize = 12;
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const page = Math.min(pages, Math.max(1, Math.floor(Number(query.page) || 1)));
+  function pageHref(n: number) {
+    const params = new URLSearchParams({ region, page: String(n) });
+    for (const key of ["party", "timing", "activity"] as const) {
+      const value = query[key];
+      if (typeof value === "string") params.set(key, value);
+    }
+    return "/mastery?" + params;
+  }
   const initialNow = Date.now();
 
   return (
-    <section className="mx-auto max-w-3xl">
+    <section className="mx-auto w-full max-w-7xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="font-display text-4xl text-paper">Find my next Mastery Point</h1>
         <QuerySelect
           name="region"
+          resetPage
           value={region}
           label="Region"
           options={regions.map((value) => ({ value, label: masteryRegionLabel(value) }))}
@@ -92,8 +110,8 @@ export default async function MasteryPage({
         <Filter href={filterHref(region, "activity", "puzzle")} label="Puzzle" />
         <Filter href={filterHref(region, "activity", "boss")} label="Boss" />
       </nav>
-      <ul className="mt-4 grid gap-3">
-        {rows.map((row) => {
+      <ul className="mt-4 grid gap-4 lg:grid-cols-2">
+        {rows.slice((page - 1) * pageSize, page * pageSize).map((row) => {
           const boss = row.linkedBossId
             ? EVENT_CATALOG.find((entry) => entry.id === row.linkedBossId)
             : null;
@@ -170,6 +188,26 @@ export default async function MasteryPage({
           );
         })}
       </ul>
+      {pages > 1 && (
+        <nav
+          aria-label="Mastery pages"
+          className="mt-6 flex items-center justify-center gap-5 text-sm"
+        >
+          {page > 1 && (
+            <Link className="py-3 text-brass underline" href={pageHref(page - 1)}>
+              Previous
+            </Link>
+          )}
+          <span>
+            Page {page} of {pages} · {rows.length} points
+          </span>
+          {page < pages && (
+            <Link className="py-3 text-brass underline" href={pageHref(page + 1)}>
+              Next
+            </Link>
+          )}
+        </nav>
+      )}
       {rows.length === 0 ? (
         <p className="mt-4 text-mute">No opportunities match these filters.</p>
       ) : null}

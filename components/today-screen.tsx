@@ -88,7 +88,7 @@ export function TodayScreen({
         return;
       }
       if (body.goal.isActive === false) {
-        setNotice("Added to Today. The current focus stays.");
+        setNotice("Added to your Hit List.");
       } else {
         setNotice(null);
         setOverride(goalFromApi(body.goal));
@@ -143,7 +143,7 @@ export function TodayScreen({
           disabled={pending}
           className="min-h-11 w-fit text-left text-brass underline underline-offset-4 disabled:opacity-60"
         >
-          Change focus
+          Remove from Active Pursuit
         </button>
         {error ? <p className="text-sm text-bad">{error}</p> : null}
         {craftFocus ? (
@@ -196,7 +196,7 @@ export function TodayScreen({
           Craft an item
         </Link>
         <Link href="/explore?weapons=1" className="text-brass underline">
-          Choose a legendary weapon
+          Explore legendary weapons
         </Link>
       </div>
       {notice ? <p className="text-sm text-fog">{notice}</p> : null}

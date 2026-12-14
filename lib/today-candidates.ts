@@ -16,14 +16,18 @@ export function todayCandidates(input: {
   now: Date;
 }): TodayCandidate[] {
   return [
-    ...input.goals.flatMap((goal) => goalCandidate(goal, input.now)),
+    ...input.goals.flatMap((goal, index) => goalCandidate(goal, input.now, index)),
     ...input.wishlist.flatMap(wishlistCandidate),
     ...input.pinned.flatMap(pinnedCandidate),
     ...input.recommendations.flatMap((item) => recommendationCandidate(item, input.now)),
   ];
 }
 
-function goalCandidate(goal: GoalView, now: Date): TodayCandidate[] {
+export function hitListDestination(id: string) {
+  return { href: `/lists?goal=${id}#goal-${id}`, label: "View on Hit List" };
+}
+
+function goalCandidate(goal: GoalView, now: Date, index: number): TodayCandidate[] {
   if (goal.pauseReason) return [];
   if (goal.liveAdvice) {
     const [item] = recommendationCandidate(goal.liveAdvice, now);
@@ -33,12 +37,14 @@ function goalCandidate(goal: GoalView, now: Date): TodayCandidate[] {
         ...item,
         goalId: goal.id,
         source: "Hit List",
+        destination: hitListDestination(goal.id),
         tracking: null,
         kind: item.window ? "timely" : "tracked",
         intent: {
           ...item.intent,
           tracked: true,
           active: goal.isActive,
+          pursuitIndex: goal.isActive ? index : undefined,
           directGoalConnection: true,
         },
       },
@@ -57,7 +63,7 @@ function goalCandidate(goal: GoalView, now: Date): TodayCandidate[] {
       action: next.title,
       scope: goal.characterName ? "character" : "account",
       characterName: goal.characterName,
-      destination: { href: `/goals/${goal.id}`, label: "Open goal" },
+      destination: hitListDestination(goal.id),
       activity: facetActivity(goal.facetId),
       eligibility: "eligible",
       progress: { completed: goal.steps.length - remaining.length, total: goal.steps.length },
@@ -78,6 +84,7 @@ function goalCandidate(goal: GoalView, now: Date): TodayCandidate[] {
       confidence: "high",
       intent: {
         active: goal.isActive,
+        pursuitIndex: goal.isActive ? index : undefined,
         tracked: true,
         pinned: false,
         workStarted: remaining.length < goal.steps.length,

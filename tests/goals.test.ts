@@ -79,7 +79,7 @@ test("checks survive a focus change and stay on the owning profile", () => {
   assert.equal(saved?.steps[0].done, true);
   const promoted = setGoalActive(db, beta.id, second.id);
   assert.equal(promoted.isActive, true);
-  assert.equal(readGoal(db, first.id)?.isActive, false);
+  assert.equal(readGoal(db, first.id)?.isActive, true);
   assert.equal(readGoal(db, first.id)?.steps[0].done, true);
   clearActiveGoal(db, beta.id, second.id);
   assert.equal(listGoals(db, alpha.id).length, 0);
@@ -190,5 +190,37 @@ test("deleting the main focus leaves the other goals and their checks intact", (
     [tracked.id],
   );
   assert.equal(readGoal(db, tracked.id)?.steps[0].done, true);
+  db.close();
+});
+
+test("pursuits evict in activation order, never deleting goals or crossing profiles", () => {
+  const db = memoryDb();
+  const { id } = createProfile(db, { name: "Alpha" });
+  const beta = createProfile(db, { name: "Beta" });
+  const other = createGoalFromPrompt(db, beta.id, "Other goal");
+  const goals = Array.from({ length: 6 }, (_, i) =>
+    createGoalFromPrompt(db, id, "Goal number " + i, { focus: false }),
+  );
+  const slots = () =>
+    listGoals(db, id)
+      .filter((g) => g.isActive)
+      .map((g) => g.id);
+  for (const i of [3, 0, 2, 1, 3, 4]) setGoalActive(db, id, goals[i].id);
+  assert.deepEqual(
+    slots(),
+    [4, 1, 2, 0].map((i) => goals[i].id),
+  );
+  assert.equal(listGoals(db, id).length, 6);
+  clearActiveGoal(db, id, goals[2].id);
+  setGoalActive(db, id, goals[5].id);
+  assert.deepEqual(
+    slots(),
+    [5, 4, 1, 0].map((i) => goals[i].id),
+  );
+  deleteGoal(db, id, goals[5].id);
+  assert.equal(readActiveGoal(db, id)?.id, goals[4].id);
+  const newGoal = createGoalFromPrompt(db, id, "A new plan", { focus: true });
+  assert.deepEqual(slots(), [newGoal.id, goals[4].id, goals[1].id, goals[0].id]);
+  assert.equal(readActiveGoal(db, beta.id)?.id, other.id);
   db.close();
 });

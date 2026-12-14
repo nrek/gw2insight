@@ -6,7 +6,6 @@ import { getDb } from "@/lib/db";
 import {
   fractalProgress,
   loadCollectionDefinitions,
-  loadFractalScaleCount,
   loadFractalTiers,
   loadMountRoutes,
   unlockedMountIds,
@@ -33,7 +32,6 @@ export default async function ProgressionPage() {
   const account = asRecord(snapshots.get("account")?.payload);
   const mountRoutes = loadMountRoutes(db);
   const fractalTiers = loadFractalTiers(db);
-  const fractalScaleCount = loadFractalScaleCount(db);
   const collectionDefinitions = loadCollectionDefinitions(db);
   const collectionById = new Map(
     collectionDefinitions.map((definition) => [definition.id, definition]),
@@ -314,7 +312,6 @@ export default async function ProgressionPage() {
                   ? "At the personal level cap."
                   : "Sync the account snapshot to calculate a qualifying next scale."
             }
-            href="#fractal-catalog"
           />
           <ModeCard
             title="Raid Wings & Raid Encounters (Strikes)"
@@ -359,25 +356,6 @@ export default async function ProgressionPage() {
             href="/hall"
           />
         </div>
-        <div
-          id="fractal-catalog"
-          className="mt-4 scroll-mt-24 rounded-xl border border-line bg-panel p-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="font-display text-2xl text-paper">Fractal tier catalog</h3>
-            <p className="text-sm text-mute">{fractalScaleCount} cached scales</p>
-          </div>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {fractalTiers.map((tier) => (
-              <div key={tier.tier} className="rounded-lg border border-line/80 bg-ink/30 p-3">
-                <p className="text-sm font-semibold text-paper">Tier {tier.tier}</p>
-                <p className="mt-1 text-xs text-mute">
-                  Personal levels {tier.minLevel}–{tier.maxLevel}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
       </section>
     </section>
   );
@@ -414,16 +392,18 @@ function ModeCard({
   title: string;
   state: string;
   next: string;
-  href: string;
+  href?: string;
 }) {
   return (
     <article className="rounded-xl border border-line bg-panel p-5">
       <h3 className="font-display text-2xl text-paper">{title}</h3>
       <p className="mt-2 text-sm text-brass">{state}</p>
       <p className="mt-2 text-sm text-mute">{next}</p>
-      <Link href={href} className="mt-3 inline-block text-sm text-brass underline">
-        Track this milestone
-      </Link>
+      {href && (
+        <Link href={href} className="mt-3 inline-block text-sm text-brass underline">
+          Track this milestone
+        </Link>
+      )}
     </article>
   );
 }

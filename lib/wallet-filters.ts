@@ -26,6 +26,47 @@ export function normalizeWalletShow(values: readonly string[], fallback: WalletS
   return selected.length > 0 ? selected : [fallback];
 }
 
+export type WalletSort = "relevance" | "amount" | "name";
+// Prefer broadly available account currencies, then expansion and mode currencies.
+// Unlisted specialist currencies sort alphabetically within the last group.
+const common = [
+  "Gem",
+  "Gems",
+  "Karma",
+  "Spirit Shard",
+  "Laurel",
+  "Transmutation Charge",
+  "Mystic Coin",
+  "Research Note",
+  "Unbound Magic",
+  "Volatile Magic",
+  "Trade Contract",
+  "Fractal Relic",
+  "Badge of Honor",
+  "PvP League Ticket",
+];
+function priority(name: string) {
+  const index = common.indexOf(name);
+  return index < 0 ? common.length : index;
+}
+export function walletOrder(balances: ReadonlyMap<number, number>, sort: WalletSort) {
+  type Currency = { id: number; name: string };
+  return (a: Currency, b: Currency) => {
+    const left = balances.get(a.id) ?? 0;
+    const right = balances.get(b.id) ?? 0;
+    return (
+      Number(right > 0) - Number(left > 0) ||
+      (sort === "amount"
+        ? right - left
+        : sort === "relevance"
+          ? priority(a.name) - priority(b.name)
+          : 0) ||
+      a.name.localeCompare(b.name) ||
+      a.id - b.id
+    );
+  };
+}
+
 export function walletRowMatches(row: WalletFilterRow, filters: WalletFilters) {
   const shown =
     filters.show.includes("full") ||

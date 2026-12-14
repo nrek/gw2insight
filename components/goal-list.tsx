@@ -16,8 +16,17 @@ export type ListedGoal = {
   stepCount: number;
 };
 
-export function GoalList({ goals }: { goals: ListedGoal[] }) {
+export function GoalList({
+  goals,
+  selected,
+  children,
+}: {
+  goals: ListedGoal[];
+  selected?: string;
+  children?: React.ReactNode;
+}) {
   const router = useRouter();
+  const activeCount = goals.filter((goal) => goal.isActive).length;
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,13 +34,17 @@ export function GoalList({ goals }: { goals: ListedGoal[] }) {
     setError(null);
     setPending(goal.id);
     try {
-      const response = await fetch(`/api/goals/${goal.id}/active`, { method: "POST" });
+      const response = await fetch(`/api/goals/${goal.id}/active`, {
+        method: goal.isActive ? "DELETE" : "POST",
+      });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        setError(body?.error ?? "Could not restore that goal.");
+        setError(body?.error ?? "Could not update Active Pursuit.");
         return;
       }
       router.refresh();
+    } catch {
+      setError("Could not update Active Pursuit. Please retry.");
     } finally {
       setPending(null);
     }
@@ -39,10 +52,32 @@ export function GoalList({ goals }: { goals: ListedGoal[] }) {
 
   return (
     <div className="flex flex-col gap-3">
+      <p className="text-sm text-mute">
+        <span className="font-semibold text-brass">Active Pursuit · {activeCount}/4</span>
+        {activeCount === 4
+          ? " · Adding another replaces the oldest pursuit. Its plan stays here."
+          : " · Add up to four goals to Today."}
+      </p>
       {error ? <p className="text-sm text-bad">{error}</p> : null}
       {goals.map((goal) => (
-        <article key={goal.id} className="rounded-xl border border-line px-4 py-4">
-          <h2 className="font-display text-2xl">{goal.title}</h2>
+        <article
+          id={"goal-" + goal.id}
+          key={goal.id}
+          className="scroll-mt-24 rounded-xl border border-line px-4 pt-4 pb-2"
+        >
+          <h2 className="font-display text-2xl">
+            <Link
+              scroll={selected !== goal.id}
+              aria-expanded={selected === goal.id}
+              href={selected === goal.id ? "/lists" : "/lists?goal=" + goal.id + "#goal-" + goal.id}
+              className="flex items-center gap-3 text-paper"
+            >
+              <span aria-hidden className="text-base text-brass">
+                {selected === goal.id ? "▾" : "▸"}
+              </span>
+              {goal.title}
+            </Link>
+          </h2>
           <p className="mt-1 text-sm text-mute">
             {goal.liveProgress ??
               (goal.pauseReason === "Complete"
@@ -53,24 +88,28 @@ export function GoalList({ goals }: { goals: ListedGoal[] }) {
               : goal.pauseReason
                 ? ` · Paused · ${goal.pauseReason}`
                 : goal.isActive
-                  ? " · Current focus"
+                  ? " · Active Pursuit"
                   : ""}
           </p>
-          <div className="mt-3 flex flex-wrap gap-4 text-sm">
-            <Link href={`/goals/${goal.id}`} className="text-brass underline underline-offset-4">
-              Open plan
-            </Link>
-            {goal.isActive || goal.pauseReason ? null : (
+          {selected === goal.id && <div className="mt-4">{children}</div>}
+          <div className="mt-2 flex items-center gap-3 text-sm">
+            {!goal.isActive && goal.pauseReason ? null : (
               <button
                 type="button"
                 disabled={pending !== null}
                 onClick={() => void focus(goal)}
                 className="text-brass underline underline-offset-4 disabled:opacity-60"
               >
-                {pending === goal.id ? "Restoring…" : "Make current focus"}
+                {pending === goal.id
+                  ? "Updating…"
+                  : goal.isActive
+                    ? "Remove from Active Pursuit"
+                    : "Add to Active Pursuit"}
               </button>
             )}
-            <DeleteGoalButton id={goal.id} title={goal.title} />
+            <div className="ml-auto">
+              <DeleteGoalButton id={goal.id} title={goal.title} />
+            </div>
           </div>
         </article>
       ))}

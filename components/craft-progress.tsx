@@ -93,11 +93,12 @@ export function RatingProgress({
 
 function Chevron() {
   return (
-    <FontAwesomeIcon
-      icon={faCaretRight}
-      aria-hidden="true"
-      className="craft-caret mt-0.5 size-4 shrink-0 text-brass transition-transform"
-    />
+    <span aria-hidden="true" className="mt-0.5 grid size-4 shrink-0 place-items-center">
+      <FontAwesomeIcon
+        icon={faCaretRight}
+        className="craft-caret size-4 text-brass transition-transform"
+      />
+    </span>
   );
 }
 
@@ -140,8 +141,9 @@ export function MaterialRow({
     <span
       className={`block min-w-0 flex-1 space-y-1 break-words ${action ? "min-h-8 pr-10" : ""} ${done ? "text-bronze-muted" : "text-paper"}`}
     >
-      <span className="block font-medium">
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
         <ItemChip id={row.itemId} name={row.name} catalog={catalog} />
+        {showWiki && <WikiLink title={row.name} />}
       </span>
       <Gauge
         label={`${row.name} ${craftOutput ? "units crafted this batch" : "stock allocated"}`}
@@ -153,7 +155,7 @@ export function MaterialRow({
     </span>
   );
   const evidence = !done ? (
-    <>
+    <div className="pl-6">
       {recipe ? (
         <p className="mt-1 break-words text-xs text-mute">
           {row.partial ? "Up to " : ""}
@@ -200,7 +202,7 @@ export function MaterialRow({
           )}
         </p>
       ) : null}
-    </>
+    </div>
   ) : null;
   return (
     <li className="relative min-w-0 border-t border-line py-2">
@@ -212,7 +214,7 @@ export function MaterialRow({
           open={showWiki && depth === 0}
           className="[&[open]>summary_.craft-caret]:rotate-90"
         >
-          <summary className="flex cursor-pointer list-none items-start gap-2 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass [&::-webkit-details-marker]:hidden">
+          <summary className="craft-row flex cursor-pointer list-none items-start gap-2 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass [&::-webkit-details-marker]:hidden">
             <Chevron />
             {heading}
           </summary>
@@ -238,7 +240,6 @@ export function MaterialRow({
           {evidence}
         </>
       )}
-      {showWiki && <WikiLink title={row.name} pill={false} />}
     </li>
   );
 }
@@ -323,7 +324,7 @@ function OrderStep({
   return (
     <li className="border-t border-line pt-2">
       <details className="[&[open]>summary_.craft-caret]:rotate-90">
-        <summary className="flex cursor-pointer list-none items-start gap-2 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass [&::-webkit-details-marker]:hidden">
+        <summary className="craft-row flex cursor-pointer list-none items-start gap-2 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass [&::-webkit-details-marker]:hidden">
           <Chevron />
           {heading}
         </summary>
@@ -413,7 +414,7 @@ export async function CraftMaterials({
       <h3 className="text-sm font-medium text-paper">
         {blocked ? "Recipe paths for one craft" : "Recipe paths and material progress"}
       </h3>
-      <p className="my-2 text-xs text-mute">
+      <p className="mt-1 mb-2 text-xs text-mute">
         Select an item with an arrow to see its ingredients. Bars count observed stock set aside for
         each row, not planned crafts or purchases.
         {leveling ? " Items you already own don’t count toward crafting XP." : ""}
@@ -422,9 +423,9 @@ export async function CraftMaterials({
         <MaterialRow row={row} catalog={catalog} craftOutput={leveling} />
       </ul>
       {batch.actions.length > 0 ? (
-        <div className="mt-4">
+        <div className="mt-3">
           <h3 className="text-sm font-medium text-paper">Ordered steps and pull list</h3>
-          <p className="my-2 text-xs text-mute">
+          <p className="mt-1 mb-2 text-xs text-mute">
             Refine and Needed steps open the same ingredient tree. Completed rows stay collapsed so
             you can focus on work that remains.
           </p>

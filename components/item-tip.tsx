@@ -148,11 +148,11 @@ export function ItemTip({
     seed.value !== null && seed.value !== undefined && seed.count ? seed.value * seed.count : null;
 
   return (
-    <span className="relative inline-flex min-w-0">
+    <span className="relative inline-flex min-w-0 max-w-full align-middle">
       <button
         ref={trigger}
         type="button"
-        className="inline-flex min-w-0 max-w-full text-left"
+        className="item-tip-trigger inline-flex min-w-0 max-w-full items-center text-left"
         aria-label={label}
         aria-describedby={open ? tipId : undefined}
         onPointerEnter={(event) => {

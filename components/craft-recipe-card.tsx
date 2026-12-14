@@ -70,7 +70,7 @@ export function CraftRecipeCard({
         type="button"
         popoverTarget={id}
         aria-label={`Recipe for ${name}`}
-        className="group relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-brass/10 text-brass hover:bg-brass hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
+        className="craft-recipe-trigger group relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-brass/10 text-brass hover:bg-brass hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
       >
         <TipBubble>Recipe</TipBubble>
         {/* Font Awesome Free 6.7.2, File Lines, © Fonticons, Inc. (CC BY 4.0). */}

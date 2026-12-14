@@ -155,7 +155,7 @@ export function ExploreCard({
           )}
           {goal?.isActive ? (
             <p className="rounded-md border border-brass px-3 py-2 text-sm text-brass">
-              Current focus
+              Active Pursuit
             </p>
           ) : (
             <button
@@ -164,7 +164,7 @@ export function ExploreCard({
               onClick={() => void save(true)}
               className="rounded-md border border-brass px-3 py-2 text-sm text-brass disabled:opacity-60"
             >
-              {pending === "focus" ? "Updating…" : "Make current focus"}
+              {pending === "focus" ? "Updating…" : "Add to Active Pursuit"}
             </button>
           )}
         </div>

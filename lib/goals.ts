@@ -147,9 +147,9 @@ export function createGoalFromPrompt(
   const activate =
     options.focus === true || (options.focus !== false && !readActiveGoal(db, profileId));
 
-  db.exec("BEGIN");
+  db.exec("BEGIN IMMEDIATE");
   try {
-    if (activate) db.prepare("UPDATE goals SET is_active = 0 WHERE profile_id = ?").run(profileId);
+    if (activate) makePursuitRoom(db, profileId);
     db.prepare(
       `INSERT INTO goals (
          id, profile_id, title, prompt, kind, discipline, target_rating, current_rating, is_active, facet_id, created_at
@@ -233,9 +233,9 @@ export function createGoalFromFacet(
   const current = discipline
     ? readCharacterContext(db, profileId).discipline(discipline).value
     : null;
-  db.exec("BEGIN");
+  db.exec("BEGIN IMMEDIATE");
   try {
-    if (activate) db.prepare("UPDATE goals SET is_active = 0 WHERE profile_id = ?").run(profileId);
+    if (activate) makePursuitRoom(db, profileId);
     db.prepare(
       `INSERT INTO goals (
          id, profile_id, title, prompt, kind, discipline, target_rating, current_rating, is_active, facet_id, created_at
@@ -268,12 +268,24 @@ export function createGoalFromFacet(
   return saved;
 }
 
+// The original flag and partial unique index reserve 1 for the newest pursuit.
+// Older slots are 2–4. Repack on add so removing a middle slot never evicts early.
+function makePursuitRoom(db: DatabaseSync, profileId: string) {
+  const active = db
+    .prepare("SELECT id FROM goals WHERE profile_id = ? AND is_active > 0 ORDER BY is_active")
+    .all(profileId);
+  const move = db.prepare("UPDATE goals SET is_active = ? WHERE profile_id = ? AND id = ?");
+  active.forEach(({ id }, i) => move.run(i < 3 ? i + 2 : 0, profileId, id));
+}
+
 export function setGoalActive(db: DatabaseSync, profileId: string, goalId: string): GoalView {
-  const existing = ownedGoal(db, profileId, goalId);
-  db.exec("BEGIN");
+  db.exec("BEGIN IMMEDIATE");
   try {
-    db.prepare("UPDATE goals SET is_active = 0 WHERE profile_id = ?").run(profileId);
-    db.prepare("UPDATE goals SET is_active = 1 WHERE id = ?").run(existing.id);
+    const existing = ownedGoal(db, profileId, goalId);
+    if (!existing.is_active) {
+      makePursuitRoom(db, profileId);
+      db.prepare("UPDATE goals SET is_active = 1 WHERE id = ?").run(existing.id);
+    }
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");
@@ -319,14 +331,18 @@ export function setStepDone(
 
 export function readActiveGoal(db: DatabaseSync, profileId: string): GoalView | null {
   const row = db
-    .prepare("SELECT id FROM goals WHERE profile_id = ? AND is_active = 1")
+    .prepare(
+      "SELECT id FROM goals WHERE profile_id = ? AND is_active > 0 ORDER BY is_active LIMIT 1",
+    )
     .get(profileId) as { id: string } | undefined;
   return row ? readGoal(db, row.id) : null;
 }
 
 export function listGoals(db: DatabaseSync, profileId: string): GoalView[] {
   const rows = db
-    .prepare("SELECT id FROM goals WHERE profile_id = ? ORDER BY is_active DESC, created_at DESC")
+    .prepare(
+      "SELECT id FROM goals WHERE profile_id = ? ORDER BY (is_active > 0) DESC, is_active, created_at DESC",
+    )
     .all(profileId) as { id: string }[];
   const goals = rows
     .map((row) => readGoal(db, row.id))
@@ -405,7 +421,7 @@ export function readGoal(db: DatabaseSync, goalId: string): GoalView | null {
       : row.current_rating === null
         ? null
         : Number(row.current_rating),
-    isActive: Number(row.is_active) === 1,
+    isActive: Number(row.is_active) > 0,
     facetId: row.facet_id ?? weaponFacet(row.prompt),
     characterName: row.discipline ? context.characterName : actor || null,
     pauseReason,
@@ -425,8 +441,8 @@ export function readGoal(db: DatabaseSync, goalId: string): GoalView | null {
 }
 
 function ownedGoal(db: DatabaseSync, profileId: string, goalId: string) {
-  const row = db.prepare("SELECT id, profile_id FROM goals WHERE id = ?").get(goalId) as
-    { id: string; profile_id: string } | undefined;
+  const row = db.prepare("SELECT id, profile_id, is_active FROM goals WHERE id = ?").get(goalId) as
+    { id: string; profile_id: string; is_active: number } | undefined;
   if (!row || row.profile_id !== profileId)
     throw new ProfileError("That goal is not on this profile.", 404);
   return row;
@@ -462,7 +478,7 @@ function existingFacetGoal(
   if (facet.id.startsWith("weapon-")) {
     const manual = db
       .prepare(
-        "SELECT id,prompt FROM goals WHERE profile_id=? AND facet_id IS NULL AND kind='text' ORDER BY is_active DESC, created_at DESC",
+        "SELECT id,prompt FROM goals WHERE profile_id=? AND facet_id IS NULL AND kind='text' ORDER BY (is_active > 0) DESC, is_active, created_at DESC",
       )
       .all(profileId) as { id: string; prompt: string }[];
     return manual.find((g) => weaponFacet(g.prompt) === facet.id)?.id ?? null;
@@ -472,7 +488,7 @@ function existingFacetGoal(
     .prepare(
       `SELECT id FROM goals
        WHERE profile_id = ? AND discipline = 'Armorsmith' AND target_rating = 400
-       ORDER BY is_active DESC, created_at DESC LIMIT 1`,
+       ORDER BY (is_active > 0) DESC, is_active, created_at DESC LIMIT 1`,
     )
     .get(profileId) as { id: string } | undefined;
   return prior?.id ?? null;

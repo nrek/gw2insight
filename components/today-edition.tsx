@@ -12,7 +12,7 @@ import type { TodayItem } from "@/lib/today-inference";
 type TodayEditionProps = {
   panels: React.ReactNode[];
   items: TodayItem[];
-  featuredId?: string;
+  mobilePanels: React.ReactNode;
   editionKey: string;
   profileName: string;
   characterName: string | null;
@@ -24,7 +24,7 @@ type TodayEditionProps = {
 export function TodayEdition({
   panels,
   items,
-  featuredId,
+  mobilePanels,
   editionKey,
   profileName,
   characterName,
@@ -99,15 +99,9 @@ export function TodayEdition({
       setPending(null);
     }
   }
-  const nearby =
-    sections
-      .find((s) => s.kind === "within-reach")
-      ?.items.filter((item) => item.actionId !== featuredId) ?? [];
+  const nearby = sections.find((s) => s.kind === "within-reach")?.items ?? [];
   const rest = fieldEnabled
-    ? sections
-        .filter((s) => s.kind !== "within-reach")
-        .map((s) => ({ ...s, items: s.items.filter((i) => i.actionId !== featuredId) }))
-        .filter((s) => s.items.length)
+    ? sections.filter((s) => s.kind !== "within-reach").filter((s) => s.items.length)
     : sections;
 
   return (
@@ -164,39 +158,6 @@ export function TodayEdition({
 
       {fieldEnabled && (
         <>
-          {nearby.length > 0 && (
-            <section aria-labelledby="almost-there">
-              <div className="field-heading">
-                <h2 id="almost-there">Almost There</h2>
-                <span className="fg-rule" aria-hidden="true">
-                  <i />
-                </span>
-                {nearby.length > 3 && (
-                  <button
-                    aria-expanded={expanded}
-                    aria-controls="field-suggestions"
-                    onClick={() => setExpanded(!expanded)}
-                  >
-                    {expanded ? "Show fewer" : `View all ${nearby.length}`}{" "}
-                    <FieldIcon name="arrow" />
-                  </button>
-                )}
-              </div>
-              <ol id="field-suggestions">
-                {nearby.slice(0, expanded ? nearby.length : 3).map((item) => (
-                  <li key={item.actionId}>
-                    <TodayCard
-                      illustrated
-                      item={item}
-                      pending={pending === item.actionId}
-                      onTrack={() => void track(item)}
-                      onDismiss={() => void dismiss(item)}
-                    />
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
           <Link href="/world" className="field-world">
             <h2>Explore Tyria</h2>
             <FieldArt name="coast" slot="strip" />
@@ -263,6 +224,45 @@ export function TodayEdition({
           ) : null,
         )}
       </TodayMosaic>
+      {mobilePanels}
+      {fieldEnabled && (
+        <>
+          {" "}
+          {nearby.length > 0 && (
+            <section aria-labelledby="almost-there">
+              <div className="field-heading">
+                <h2 id="almost-there">Almost There</h2>
+                <span className="fg-rule" aria-hidden="true">
+                  <i />
+                </span>
+                {nearby.length > 3 && (
+                  <button
+                    aria-expanded={expanded}
+                    aria-controls="field-suggestions"
+                    onClick={() => setExpanded(!expanded)}
+                  >
+                    {expanded ? "Show fewer" : `View all ${nearby.length}`}{" "}
+                    <FieldIcon name="arrow" />
+                  </button>
+                )}
+              </div>
+              <ol id="field-suggestions">
+                {nearby.slice(0, expanded ? nearby.length : 3).map((item) => (
+                  <li key={item.actionId}>
+                    <TodayCard
+                      illustrated
+                      item={item}
+                      pending={pending === item.actionId}
+                      onTrack={() => void track(item)}
+                      onDismiss={() => void dismiss(item)}
+                    />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </>
+      )}
     </section>
   );
 }
@@ -335,7 +335,9 @@ function TodayCard({
   return (
     <article
       className={
-        illustrated ? "field-card" : "flex flex-col rounded-lg border border-line bg-ink/25 p-4"
+        illustrated
+          ? "field-card quest-scroll"
+          : "flex flex-col rounded-lg border border-line bg-ink/25 p-4"
       }
     >
       {illustrated && (
