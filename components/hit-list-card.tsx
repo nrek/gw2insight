@@ -103,6 +103,9 @@ export function HitListCard({
     }
   }
 
+  const suggested = steps.filter(
+    (step) => !step.done && (step.group === "Do now" || step.group === "Get next"),
+  );
   const savedId = goal.example ? undefined : goal.id;
   const subtitle = goal.ratingReason
     ? `Rating unavailable. ${goal.ratingReason}`
@@ -149,7 +152,11 @@ export function HitListCard({
       <div className="mt-3 border-t border-line">
         {steps.map((step) => (
           <div key={step.id ?? step.title} className="border-b border-line py-3 last:border-b-0">
-            {showGroups && step.group ? (
+            {showGroups && (step === suggested[0] || step === suggested[1]) ? (
+              <h3 className="mb-2 font-semibold text-brass">
+                {step === suggested[0] ? "Suggested Next" : "Suggested After"}
+              </h3>
+            ) : showGroups && step.group && step.group !== "Do now" && step.group !== "Get next" ? (
               <p className="mb-1 text-xs tracking-[0.14em] text-brass uppercase">{step.group}</p>
             ) : null}
             <div className="flex items-start gap-3">
@@ -194,7 +201,9 @@ export function HitListCard({
                   >
                     {step.detail}
                   </Link>
-                ) : step.detail ? (
+                ) : step.detail &&
+                  step.detail !== "Craft this on the supported route." &&
+                  step.detail !== "This discovery is not in the known recipes." ? (
                   <p className="text-sm text-mute">{step.detail}</p>
                 ) : null}
               </div>

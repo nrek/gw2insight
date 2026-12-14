@@ -63,7 +63,7 @@ export default async function HomePage() {
           pinned: otherPins,
           recommendations,
           now: new Date(initialNow),
-        }),
+        }).filter((task) => !vault || task.destination.href !== "/explore/vault-note"),
         {
           selectedActivities: activities,
           now: new Date(initialNow),
@@ -100,6 +100,9 @@ export default async function HomePage() {
       firstTodayObservation(firstToday, todayItems.length, active.keyCheckedAt, initialNow),
     );
   }
+  const remainingPins = otherPins.filter(
+    (pin) => !todayItems.some((item) => item.goalId === "insight:" + pin.id),
+  );
   const editionKey = [
     active?.id ?? "none",
     character?.characterName ?? "account-wide",
@@ -142,33 +145,80 @@ export default async function HomePage() {
       doneCount: goal.steps.filter((step) => step.done).length,
       stepCount: goal.steps.length,
     }));
-  const showFocusBatch =
-    focus &&
-    craftFocus &&
-    Boolean(focus.characterName) &&
-    !craft.some((goal) => {
-      const request = readCraftPin(goal)?.request;
-      return (
-        request?.intent === "level" &&
-        request.actor === focus.characterName &&
-        request.discipline === focus.discipline &&
-        request.target === focus.targetRating
-      );
-    });
-  const hasCrafting = craft.length > 0 || showFocusBatch;
+  const featuredFocus = focus != null && pursuit?.goalId === focus.id;
+  const focusPin =
+    focus && craftFocus && focus.characterName
+      ? craft.find((goal) => {
+          const request = readCraftPin(goal)?.request;
+          return (
+            request?.intent === "level" &&
+            request.actor === focus.characterName &&
+            request.discipline === focus.discipline &&
+            request.target === focus.targetRating
+          );
+        })
+      : undefined;
+  const featuredCraft = featuredFocus && craftFocus && focus.characterName;
+  const otherCraft = featuredCraft ? craft.filter((goal) => goal !== focusPin) : craft;
+  const showFocusBatch = focus && craftFocus && focus.characterName && !focusPin && !featuredCraft;
+  const hasCrafting = otherCraft.length > 0 || showFocusBatch;
   const crafting = (
     <div className="grid gap-3">
-      {craft.slice(0, 4).map((goal) => (
+      {otherCraft.slice(0, 4).map((goal) => (
         <PinnedCraftCard key={goal.id} db={db} goal={goal} />
       ))}
       {showFocusBatch ? <SavedCraftCard db={db} goal={focus} /> : null}
-      {craft.length > 4 ? (
+      {otherCraft.length > 4 ? (
         <Link href="/lists" className="text-sm text-brass underline">
           All pinned craft goals
         </Link>
       ) : null}
     </div>
   );
+  const panels = [
+    vault && (
+      <VaultBoard
+        daily={vault.daily}
+        weekly={vault.weekly}
+        hasApiKey={Boolean(active?.hasApiKey)}
+        initialNow={initialNow}
+      />
+    ),
+    checklist &&
+      (craftFocus ? (
+        <details className="rounded-xl border border-line bg-panel p-4">
+          <summary className="cursor-pointer text-sm text-brass">
+            Saved checklist and history
+          </summary>
+          <div className="mt-2">
+            <HitListCard goal={checklist} showGroups />
+          </div>
+        </details>
+      ) : (
+        <HitListCard goal={checklist} showGroups />
+      )),
+    <HitListBuilder key="builder" />,
+    hasCrafting && crafting,
+    remainingPins.length > 0 && (
+      <ul
+        aria-label="Pinned goals"
+        className="grid gap-2 rounded-xl border border-line bg-panel p-5 text-sm"
+      >
+        {remainingPins.slice(0, 4).map((goal) => {
+          const payload = goal.payload as { href?: string; summary?: string } | null;
+          return (
+            <li key={goal.id}>
+              <Link href={payload?.href || "/"} className="text-brass underline">
+                {goal.title}
+              </Link>
+              {payload?.summary ? <p className="text-mute">{payload.summary}</p> : null}
+            </li>
+          );
+        })}
+      </ul>
+    ),
+    tracked.length > 0 && <TrackedGoals key="tracked" goals={tracked} />,
+  ];
   return (
     <>
       {!fieldEnabled && (
@@ -204,17 +254,23 @@ export default async function HomePage() {
               Review paused goals
             </a>
           )}
-          {fieldEnabled && (
-            <FieldPursuit
-              db={db}
-              task={pursuit}
-              goal={focus}
-              character={character?.roster.find((c) => c.name === character.characterName)}
-            />
+          {fieldEnabled && pursuit && <FieldPursuit db={db} task={pursuit} goal={focus} />}
+          {featuredCraft && (
+            <details className="mb-4">
+              <summary className="cursor-pointer py-3 text-sm text-brass">
+                Full crafting plan
+              </summary>
+              {focusPin ? (
+                <PinnedCraftCard db={db} goal={focusPin} />
+              ) : (
+                <SavedCraftCard db={db} goal={focus} />
+              )}
+            </details>
           )}
           <TodayEdition
             key={editionKey}
             items={todayItems}
+            panels={panels}
             featuredId={pursuit?.actionId}
             editionKey={editionKey}
             profileName={active.name}
@@ -222,12 +278,21 @@ export default async function HomePage() {
             roster={character?.roster ?? []}
             freshness={freshness?.succeededAt ?? null}
             limitedEvidence={Boolean(freshness?.problems.length)}
-            hasApiKey={active.hasApiKey}
           />
         </div>
-      ) : null}
+      ) : (
+        <div className="hidden @min-[52rem]/workspace:block">
+          <HitListBuilder />
+        </div>
+      )}
       <div className="grid gap-4 @min-[52rem]/workspace:hidden">
-        <TodayScreen key={editionKey} goal={checklist} tracked={tracked} craftFocus={craftFocus} />
+        <TodayScreen
+          key={editionKey}
+          goal={checklist}
+          tracked={tracked}
+          craftFocus={craftFocus}
+          featuredFocus={featuredFocus}
+        />
         {hasCrafting ? crafting : null}
         {vault ? (
           <div className="mx-auto w-full max-w-lg">
@@ -239,97 +304,6 @@ export default async function HomePage() {
             />
           </div>
         ) : null}
-      </div>
-      <div className="hidden grid-cols-2 items-start gap-4 @min-[52rem]/workspace:grid">
-        <div className="flex flex-col gap-4">
-          {hasCrafting ? crafting : null}
-          {otherPins.length > 0 ? (
-            <ul
-              aria-label="Pinned goals"
-              className="grid gap-2 rounded-xl border border-line bg-panel p-5 text-sm"
-            >
-              {otherPins.slice(0, 4).map((goal) => {
-                const payload = goal.payload as { href?: string; summary?: string } | null;
-                return (
-                  <li key={goal.id}>
-                    <Link href={payload?.href || "/"} className="text-brass underline">
-                      {goal.title}
-                    </Link>
-                    {payload?.summary ? <p className="text-mute">{payload.summary}</p> : null}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : !hasCrafting ? (
-            <p className="text-sm text-mute">
-              Pin a step from{" "}
-              <Link href="/disciplines" className="text-brass underline">
-                Disciplines
-              </Link>
-              ,{" "}
-              <Link href="/mastery" className="text-brass underline">
-                Mastery
-              </Link>
-              ,{" "}
-              <Link href="/forge" className="text-brass underline">
-                Forge
-              </Link>
-              , or{" "}
-              <Link href="/events" className="text-brass underline">
-                Events
-              </Link>
-              .
-            </p>
-          ) : null}
-          {checklist ? (
-            craftFocus ? (
-              <details className="rounded-xl border border-line bg-panel p-4">
-                <summary className="cursor-pointer text-sm text-brass">
-                  Saved checklist and history
-                </summary>
-                <div className="mt-2">
-                  <HitListCard goal={checklist} showGroups />
-                </div>
-              </details>
-            ) : (
-              <HitListCard goal={checklist} showGroups />
-            )
-          ) : fieldEnabled ? null : (
-            <section className="rounded-xl border border-line bg-panel p-5">
-              <h2 className="text-lg font-semibold text-paper">To-do</h2>
-              <p className="mt-3 text-mute">
-                {goals.some((goal) => goal.isActive && goal.liveAdvice)
-                  ? "Your current focus is in Today above."
-                  : "No current focus. Pick one from Explore."}
-              </p>
-              <Link
-                href="/explore"
-                className="mt-3 inline-block text-brass underline underline-offset-4"
-              >
-                Open Explore
-              </Link>
-            </section>
-          )}
-          <TrackedGoals goals={tracked} />
-        </div>
-        <div className="flex flex-col gap-4">
-          <HitListBuilder />
-          {vault ? (
-            <VaultBoard
-              daily={vault.daily}
-              weekly={vault.weekly}
-              hasApiKey={Boolean(active?.hasApiKey)}
-              initialNow={initialNow}
-            />
-          ) : (
-            <section className="rounded-xl border border-line bg-panel px-4 py-4">
-              <h2 className="font-display text-3xl text-paper">Wizard&apos;s Vault</h2>
-              <p className="mt-3 text-sm text-mute">
-                Choose a profile to load dailies and weeklies.
-              </p>
-            </section>
-          )}
-        </div>
       </div>
     </>
   );

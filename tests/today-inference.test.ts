@@ -72,7 +72,23 @@ test("zero achievement progress qualifies when it directly advances a mastery go
   });
   const [item] = inferToday([mastery], { selectedActivities: ["open-world"], now: NOW });
   assert.equal(item?.goalId, "goal:mastery");
-  assert.match(item?.explanation ?? "", /directly advances a tracked need/i);
+  assert.equal(item?.explanation, "Progress is current.");
+});
+
+test("pin status and repeated instructions do not appear as reasons", () => {
+  const pin = candidate("pin", {
+    evidence: [
+      {
+        id: "pin-state",
+        label: "Pin",
+        state: "verified",
+        detail: "This action is pinned by the player",
+      },
+      { id: "step", label: "Next", state: "verified", detail: "Do pin" },
+    ],
+  });
+  const [item] = inferToday([pin], { selectedActivities: [], now: NOW });
+  assert.equal(item?.explanation, "");
 });
 
 test("a nearly resolved long collection outranks a short gated goal", () => {

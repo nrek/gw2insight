@@ -9,7 +9,9 @@ export type RosterChoice = import("@/lib/character-context").RosterEntry;
 export function CharacterPicker({
   roster,
   characterName,
+  detailed = false,
 }: {
+  detailed?: boolean;
   roster: RosterChoice[];
   characterName: string | null;
 }) {
@@ -43,7 +45,14 @@ export function CharacterPicker({
       ? [{ value: "", label: "No characters" }]
       : roster.map((character) => ({
           value: character.name,
-          label: `${character.name}${character.level === null ? "" : ` · ${character.level}`}${character.profession ? ` ${character.profession}` : ""}`,
+          detail: detailed
+            ? [character.level == null ? null : `Level ${character.level}`, character.profession]
+                .filter(Boolean)
+                .join(" · ")
+            : undefined,
+          label: detailed
+            ? character.name
+            : `${character.name}${character.level === null ? "" : ` · ${character.level}`}${character.profession ? ` ${character.profession}` : ""}`,
         }));
 
   return (

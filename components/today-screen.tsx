@@ -40,10 +40,12 @@ export function TodayScreen({
   goal,
   tracked = [],
   craftFocus = false,
+  featuredFocus = false,
 }: {
   goal: HitGoal | null;
   tracked?: TrackedGoal[];
   craftFocus?: boolean;
+  featuredFocus?: boolean;
 }) {
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
@@ -117,40 +119,44 @@ export function TodayScreen({
 
   if (shown?.id) {
     return (
-      <div className="mx-auto flex max-w-lg flex-col gap-4 pt-2">
-        <p className="text-xs tracking-[0.16em] text-brass uppercase">
-          {craftFocus ? "Checklist" : "Next"}
-        </p>
-        <h2 className="font-display text-4xl leading-tight">
-          {craftFocus
-            ? shown.title
-            : next?.group === "Blocked"
-              ? "Review the blocked step"
-              : (next?.title ?? "Everything on this list is checked")}
-        </h2>
-        <p className="text-fog">
-          {doneCount} of {shown.steps.length} checked
-        </p>
+      <div className="mx-auto flex w-full max-w-lg flex-col gap-4 pt-2">
+        {(!featuredFocus || shown.id !== goal?.id) && (
+          <>
+            <p className="text-xs tracking-[0.16em] text-brass uppercase">
+              {craftFocus ? "Checklist" : "Next"}
+            </p>
+            <h2 className="font-display text-4xl leading-tight">
+              {craftFocus
+                ? shown.title
+                : next?.group === "Blocked"
+                  ? "Review the blocked step"
+                  : (next?.title ?? "Everything on this list is checked")}
+            </h2>
+            <p className="text-fog">
+              {doneCount} of {shown.steps.length} checked
+            </p>
+          </>
+        )}
         <button
           type="button"
           onClick={() => void changeFocus()}
           disabled={pending}
-          className="w-fit text-left text-brass underline underline-offset-4 disabled:opacity-60"
+          className="min-h-11 w-fit text-left text-brass underline underline-offset-4 disabled:opacity-60"
         >
           Change focus
         </button>
         {error ? <p className="text-sm text-bad">{error}</p> : null}
         {craftFocus ? (
           <details>
-            <summary className="cursor-pointer text-sm text-brass">
+            <summary className="cursor-pointer py-3 text-sm text-brass">
               Saved checklist and history
             </summary>
             <div className="mt-2">
-              <HitListCard goal={shown} />
+              <HitListCard goal={shown} showGroups />
             </div>
           </details>
         ) : (
-          <HitListCard goal={shown} />
+          <HitListCard goal={shown} showGroups />
         )}
         {notice ? <p className="text-sm text-fog">{notice}</p> : null}
         <TrackedGoals goals={tracked} />

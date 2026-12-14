@@ -14,17 +14,26 @@ export type IngredientNode = {
   /** Lowest trading post sell listing in copper; null when the item is short but not listed. */
   sell: number | null;
   /** The maker that expanded this node, for the shared drill-down's evidence line and recipe popover. */
-  recipe: { source: string; crafts: number; yield: number; suppliedCrafts: number } | null;
+  recipe: {
+    source: string;
+    crafts: number;
+    yield: number;
+    suppliedCrafts: number;
+    note?: string;
+  } | null;
   children: IngredientNode[];
 };
 
 export type TreeRoot = {
   recipeId: number | string;
   ingredients: Array<{ itemId: number; name: string; need: number }>;
+  /** Allocate one shared stock pool and expand only deficits along this route. */
+  plan?: (itemId: number) => Maker | null;
 };
 
 type Maker = {
   id: number | string;
+  discipline?: string;
   minRating: number;
   outputCount: number;
   ingredients: Array<{ itemId: number; name: string; count: number }>;
@@ -50,18 +59,25 @@ export async function ingredientTrees(
   const lookup = new Map<number, Maker | null>();
   const trees = new Map<number | string, IngredientNode[]>();
   for (const row of rows) {
+    // Reserve final slots before expanding subrecipes (e.g. Eternity also needs dust).
+    const stock = row.plan ? new Map(counts) : counts;
+    const reserved = row.ingredients.map(({ itemId, need }) =>
+      row.plan ? take(stock, itemId, need) : undefined,
+    );
     trees.set(
       row.recipeId,
-      row.ingredients.map((ingredient) =>
+      row.ingredients.map((ingredient, index) =>
         node(
           db,
           lookup,
-          counts,
+          stock,
           ingredient.itemId,
           ingredient.name,
           ingredient.need,
           new Set([row.recipeId]),
           1,
+          row.plan,
+          reserved[index],
         ),
       ),
     );
@@ -81,6 +97,13 @@ export async function ingredientTrees(
   return trees;
 }
 
+function take(stock: Map<number, number>, id: number, need: number) {
+  const available = stock.get(id) ?? 0;
+  const used = Math.min(available, need);
+  stock.set(id, available - used);
+  return used;
+}
+
 function node(
   db: DatabaseSync,
   lookup: Map<number, Maker | null>,
@@ -90,8 +113,10 @@ function node(
   need: number,
   ancestors: Set<number | string>,
   depth: number,
+  plan?: TreeRoot["plan"],
+  reserved?: number,
 ): IngredientNode {
-  const have = counts.get(itemId) ?? 0;
+  const have = reserved ?? (plan ? take(counts, itemId, need) : (counts.get(itemId) ?? 0));
   const base: IngredientNode = {
     itemId,
     name,
@@ -102,10 +127,12 @@ function node(
     recipe: null,
     children: [],
   };
-  if (depth >= MAX_DEPTH) return base;
-  const recipe = recipeForOutput(db, lookup, itemId);
+  if (depth >= MAX_DEPTH || (plan && !base.short)) return base;
+  const recipe = plan?.(itemId) ?? recipeForOutput(db, lookup, itemId);
   if (!recipe || ancestors.has(recipe.id)) return base;
-  const crafts = Math.ceil(need / Math.max(1, recipe.outputCount));
+  // Promotion recipes consume their own output and cannot guarantee a yield.
+  if (plan && recipe.ingredients.some((part) => part.itemId === itemId)) return base;
+  const crafts = Math.ceil((plan ? base.short : need) / Math.max(1, recipe.outputCount));
   const path = new Set(ancestors).add(recipe.id);
   base.children = recipe.ingredients.map((ingredient) =>
     node(
@@ -117,10 +144,18 @@ function node(
       ingredient.count * crafts,
       path,
       depth + 1,
+      plan,
     ),
   );
   base.recipe = {
     source: recipe.source,
+    ...(plan
+      ? {
+          note: recipe.discipline
+            ? `${recipe.discipline} · Rating ${recipe.minRating}`
+            : "Mystic Forge",
+        }
+      : {}),
     crafts,
     yield: recipe.outputCount,
     suppliedCrafts: base.children.length
@@ -186,7 +221,7 @@ export function toMaterialProgress(node: IngredientNode): MaterialProgress {
     have: Math.min(node.have, node.need),
     need: node.need,
     partial: false,
-    ...(node.recipe ? { recipe: { ...node.recipe, note: null } } : {}),
+    ...(node.recipe ? { recipe: { ...node.recipe, note: node.recipe.note ?? null } } : {}),
     ...(node.short > 0 ? { shortfall: { count: node.short, sell: node.sell } } : {}),
     children: node.children.map(toMaterialProgress),
   };

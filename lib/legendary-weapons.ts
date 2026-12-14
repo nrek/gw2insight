@@ -1,4 +1,6 @@
 import catalog from "./legendary-catalog.json";
+import type { TreeRoot } from "./ingredient-tree";
+import { wikiPageUrl } from "./wiki";
 import type { Recommendation } from "./recommendations";
 
 // ArenaNet /v2/legendaryarmory + /v2/items, 2026-12-14. Recipe alternatives
@@ -27,6 +29,39 @@ for (const weapon of weapons)
   }
 export const weaponInputs = new Set(uses.keys());
 
+function bestRoute(routes: Ingredient[][], covered: (part: Ingredient) => boolean) {
+  return routes.reduce((a, b) => (b.filter(covered).length > a.filter(covered).length ? b : a));
+}
+
+export function weaponTree(facetId: string, counts: Map<number, number>): TreeRoot | null {
+  const weapon = weapons.find((w) => facetId === "weapon-" + w.id);
+  if (!weapon) return null;
+  const covered = (part: Ingredient) => (counts.get(part.id) ?? 0) >= part.count;
+  return {
+    recipeId: facetId,
+    ingredients: bestRoute(weapon.recipes, covered).map(({ id, count }) => ({
+      itemId: id,
+      name: names[id],
+      need: count,
+    })),
+    plan(itemId) {
+      const routes = components[itemId];
+      if (!routes) return null;
+      return {
+        id: "weapon-" + itemId,
+        minRating: 0,
+        outputCount: 1,
+        source: wikiPageUrl(names[itemId])!,
+        ingredients: bestRoute(routes, covered).map(({ id, count }) => ({
+          itemId: id,
+          name: names[id],
+          count,
+        })),
+      };
+    },
+  };
+}
+
 export function weaponCards(
   owned: { counts: Map<number, number>; inventory: "known" | "partial" | "missing" },
   armory: unknown,
@@ -36,8 +71,7 @@ export function weaponCards(
   );
   const have = (id: number) => owned.counts.get(id) ?? 0;
   const covered = (part: Ingredient) => have(part.id) >= part.count;
-  const best = (routes: Ingredient[][]) =>
-    routes.reduce((a, b) => (b.filter(covered).length > a.filter(covered).length ? b : a));
+  const best = (routes: Ingredient[][]) => bestRoute(routes, covered);
   const limited = owned.inventory !== "known";
   const describe = (p: Ingredient) =>
     names[p.id] +

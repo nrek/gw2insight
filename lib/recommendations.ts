@@ -919,8 +919,8 @@ function checkArmorsmith(input: Parameters<typeof exploreRecommendations>[0]): R
     group: index === 0 ? "Do now" : "Get next",
     title: row.discover ? `Discover ${row.name}` : row.name,
     detail: row.discover
-      ? "This discovery is not in the known recipes."
-      : "Craft this on the supported route.",
+      ? "Use the Discovery tab at the crafting station."
+      : `Craft × ${row.crafts}`,
   }));
   return {
     ...base,

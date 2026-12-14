@@ -135,7 +135,7 @@ export function ActivityControls({
         }
       }}
     >
-      <div className="flex rounded-full border border-line bg-ink p-1 text-xs">
+      <div className="activity-switch flex rounded-full border border-line bg-ink p-1 text-xs">
         {(["mine", "all"] as const).map((value) => (
           <button
             key={value}
@@ -150,10 +150,11 @@ export function ActivityControls({
         <button
           type="button"
           className="rounded-full px-3 py-1.5 text-brass"
+          aria-label="Edit Activities"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
         >
-          Edit Activities
+          Edit<span className="activity-suffix"> Activities</span>
         </button>
       </div>
       {open ? (

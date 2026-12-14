@@ -24,7 +24,9 @@ export function ExploreCard({
   goal,
   blocked,
   details,
+  children,
 }: {
+  children?: React.ReactNode;
   facet: ExploreFacet;
   goal: ExploreGoal | null;
   blocked: string | null;
@@ -182,62 +184,64 @@ export function ExploreCard({
           Saved checklist and history
         </Link>
       )}
-      <ol className={isCollection ? "mt-2" : "mt-5 border-t border-line"}>
-        {planned.map((step, index) => {
-          const saved = "id" in step ? step : null;
-          const group =
-            "group" in step
-              ? step.group
-              : isCollection
-                ? `Objective ${index + 1} of ${planned.length}`
-                : null;
-          return (
-            <li
-              key={saved?.id ?? `${step.title}-${index}`}
-              className="border-b border-line py-3 last:border-b-0"
-            >
-              <div className="flex items-start gap-3">
-                {saved && goal ? (
-                  <button
-                    type="button"
-                    disabled={pending !== null}
-                    aria-pressed={saved.done}
-                    aria-label={
-                      saved.done ? `Mark not done: ${step.title}` : `Mark done: ${step.title}`
-                    }
-                    onClick={() => void toggle(saved)}
-                    className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-[3px] border border-brass text-xs disabled:opacity-60 ${
-                      saved.done ? "bg-brass text-ink" : "bg-transparent text-transparent"
-                    }`}
-                  >
-                    ✓
-                  </button>
-                ) : null}
-                <div className="min-w-0 flex-1">
-                  {group ? (
-                    <span className="mb-1 block text-[0.68rem] font-semibold tracking-[0.12em] text-brass uppercase">
-                      {group}
-                    </span>
+      {children ?? (
+        <ol className={isCollection ? "mt-2" : "mt-5 border-t border-line"}>
+          {planned.map((step, index) => {
+            const saved = "id" in step ? step : null;
+            const group =
+              "group" in step
+                ? step.group
+                : isCollection
+                  ? `Objective ${index + 1} of ${planned.length}`
+                  : null;
+            return (
+              <li
+                key={saved?.id ?? `${step.title}-${index}`}
+                className="border-b border-line py-3 last:border-b-0"
+              >
+                <div className="flex items-start gap-3">
+                  {saved && goal ? (
+                    <button
+                      type="button"
+                      disabled={pending !== null}
+                      aria-pressed={saved.done}
+                      aria-label={
+                        saved.done ? `Mark not done: ${step.title}` : `Mark done: ${step.title}`
+                      }
+                      onClick={() => void toggle(saved)}
+                      className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-[3px] border border-brass text-xs disabled:opacity-60 ${
+                        saved.done ? "bg-brass text-ink" : "bg-transparent text-transparent"
+                      }`}
+                    >
+                      ✓
+                    </button>
                   ) : null}
-                  <span
-                    className={`block text-paper ${saved?.done ? "line-through opacity-70" : ""}`}
-                  >
-                    {step.title}
-                  </span>
-                  {saved?.insight ? (
-                    <StepInsightPanel label={step.detail} insight={saved.insight} />
-                  ) : step.detail ? (
-                    <span className="mt-1 block text-sm text-mute">{step.detail}</span>
+                  <div className="min-w-0 flex-1">
+                    {group ? (
+                      <span className="mb-1 block text-[0.68rem] font-semibold tracking-[0.12em] text-brass uppercase">
+                        {group}
+                      </span>
+                    ) : null}
+                    <span
+                      className={`block text-paper ${saved?.done ? "line-through opacity-70" : ""}`}
+                    >
+                      {step.title}
+                    </span>
+                    {saved?.insight ? (
+                      <StepInsightPanel label={step.detail} insight={saved.insight} />
+                    ) : step.detail ? (
+                      <span className="mt-1 block text-sm text-mute">{step.detail}</span>
+                    ) : null}
+                  </div>
+                  {weapon || (inProgress && sourced && linkSteps) ? (
+                    <WikiLink title={step.title} />
                   ) : null}
                 </div>
-                {weapon || (inProgress && sourced && linkSteps) ? (
-                  <WikiLink title={step.title} />
-                ) : null}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </article>
   );
 }

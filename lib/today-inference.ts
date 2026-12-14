@@ -243,27 +243,19 @@ function materialize(
 }
 
 function explanationFor(candidate: TodayCandidate) {
-  const reasons: string[] = [];
-  if (candidate.intent.active) reasons.push("This is your current focus");
-  else if (candidate.intent.tracked) reasons.push("You chose to track this goal");
-  else if (candidate.intent.pinned) reasons.push("You pinned this action");
-  if (candidate.intent.workStarted && candidate.progress) {
-    reasons.push(
-      `${candidate.progress.completed} of ${candidate.progress.total} verified steps are complete`,
-    );
-  } else if (candidate.intent.workStarted) reasons.push("Verified progress is already underway");
-  if (candidate.intent.valuableOwned) reasons.push("A valuable required resource is already owned");
-  if (candidate.intent.directGoalConnection) reasons.push("This directly advances a tracked need");
-  if (candidate.destination.map) reasons.push(`The action is in ${candidate.destination.map}`);
-  if (candidate.eligibility === "blocked" && candidate.blocker) {
-    reasons.push(`The verified blocker is actionable: ${candidate.blocker.resolution}`);
-  }
-  const verified = candidate.evidence
-    .filter((entry) => entry.state === "verified")
+  const reasons = candidate.evidence
+    .filter(
+      (entry) =>
+        entry.state === "verified" && entry.id !== "pin-state" && entry.detail !== candidate.action,
+    )
     .sort((a, b) => a.id.localeCompare(b.id))
-    .map((entry) => entry.detail);
-  if (verified.length) reasons.push(verified.join("; "));
-  return `${reasons.join(". ")}.`;
+    .map((entry) => entry.detail.trim())
+    .filter(Boolean);
+  if (candidate.blocker?.verified && candidate.blocker.resolution !== candidate.action)
+    reasons.push(candidate.blocker.resolution);
+  return [...new Set(reasons)]
+    .map((reason) => (/[.!?]$/.test(reason) ? reason : reason + "."))
+    .join(" ");
 }
 
 function uncertaintyFor(candidate: TodayCandidate) {

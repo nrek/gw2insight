@@ -3,6 +3,7 @@ import test from "node:test";
 import type { DatabaseSync } from "node:sqlite";
 import { openDatabase } from "../lib/db";
 import { ingredientTrees, toMaterialProgress } from "../lib/ingredient-tree";
+import { weaponTree } from "../lib/legendary-weapons";
 import type { CatalogRecipe } from "../lib/insight/catalog";
 import type { PriceRow } from "../lib/prices";
 import type { CraftableRow } from "../lib/workshop-craftables";
@@ -55,6 +56,61 @@ function quoteStub(sells: Map<number, number>, asked: number[][]) {
     );
   };
 }
+
+test("Bolt expands missing gifts, skips owned branches and prices only deficits", async () => {
+  const db = openDatabase(":memory:");
+  const stock = new Map([
+    [29181, 1],
+    [19655, 1],
+    [19672, 1],
+    [19675, 5],
+    [19721, 57],
+  ]);
+  const root = weaponTree("weapon-30699", stock)!;
+  const asked: number[][] = [];
+  const trees = await ingredientTrees(db, [root], stock, quoteStub(new Map([[19721, 20]]), asked));
+  const [, gift, fortune, mastery] = trees.get(root.recipeId)!;
+  assert.equal(gift.children.length, 0);
+  const [clovers, ecto, magic, might] = fortune.children;
+  assert.equal(clovers.short, 72);
+  assert.equal(ecto.short, 193);
+  assert.equal(ecto.sell, 20);
+  assert.equal(might.children.length, 0);
+  assert.equal(magic.children.length, 4);
+  assert.equal(magic.children.find((c) => c.itemId === 24277)?.children.length, 0);
+  assert.equal(mastery.children.length, 4);
+  assert.ok(!asked[0].includes(19672));
+  assert.equal(stock.get(19721), 57);
+  db.close();
+});
+
+test("a partially supplied Mystic Tribute scales subgifts to the remaining craft", async () => {
+  const db = openDatabase(":memory:");
+  const stock = new Map([[76530, 1]]);
+  const root = weaponTree("weapon-76158", stock)!;
+  const trees = await ingredientTrees(db, [root], stock, quoteStub(new Map(), []));
+  const [magic, might] = trees.get(root.recipeId)![1].children;
+  assert.equal(magic.recipe?.crafts, 1);
+  assert.equal(magic.children[0].need, 1);
+  assert.equal(might.children[0].need, 2);
+  db.close();
+});
+
+test("Eternity reserves final dust before allocating Sunrise and Twilight materials", async () => {
+  const db = openDatabase(":memory:");
+  const stock = new Map([[24277, 255]]);
+  const root = weaponTree("weapon-30689", stock)!;
+  const trees = await ingredientTrees(db, [root], stock, quoteStub(new Map(), []));
+  const [sunrise, twilight, dust] = trees.get(root.recipeId)!;
+  const allocated = (item: typeof sunrise) =>
+    item.children
+      .find((c) => c.itemId === 19626)!
+      .children.find((c) => c.itemId === 19673)!
+      .children.find((c) => c.itemId === 24277)!.have;
+  assert.equal(dust.have, 5);
+  assert.equal(allocated(sunrise) + allocated(twilight), 250);
+  db.close();
+});
 
 test("a chain expands to raw leaves and only short items are priced", async () => {
   const db = openDatabase(":memory:");

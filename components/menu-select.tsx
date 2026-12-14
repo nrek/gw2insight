@@ -2,7 +2,18 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
-export type MenuOption = { value: string; label: string };
+export type MenuOption = { value: string; label: string; detail?: string };
+
+function optionLabel(option: MenuOption) {
+  return option.detail ? (
+    <span className="grid min-w-0 text-left leading-tight">
+      <strong className="truncate font-semibold">{option.label}</strong>
+      <span className="text-xs text-fog">{option.detail}</span>
+    </span>
+  ) : (
+    option.label
+  );
+}
 
 export function MenuSelect({
   label,
@@ -45,7 +56,7 @@ export function MenuSelect({
     <div ref={root} className="relative min-w-0">
       <button
         type="button"
-        aria-label={label}
+        aria-label={current?.detail ? `${label}: ${current.label}, ${current.detail}` : label}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
@@ -53,7 +64,7 @@ export function MenuSelect({
         onClick={() => setOpen((shown) => !shown)}
         className="flex max-w-full items-center gap-2 rounded-full border border-line bg-ink px-2 py-1.5 text-sm text-paper outline-none focus:border-brass disabled:opacity-60 sm:gap-4 sm:px-4"
       >
-        <span className="min-w-0 truncate">{current?.label ?? "Choose"}</span>
+        <span className="min-w-0 truncate">{current ? optionLabel(current) : "Choose"}</span>
         <svg viewBox="0 0 12 8" aria-hidden className="h-2 w-3 shrink-0 text-fog">
           <path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
         </svg>
@@ -82,7 +93,7 @@ export function MenuSelect({
                     selected ? "bg-canopy text-brass" : "text-paper hover:bg-canopy"
                   }`}
                 >
-                  {option.label}
+                  {optionLabel(option)}
                 </button>
               </li>
             );

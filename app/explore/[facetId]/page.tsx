@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExploreCard, type ExploreGoal } from "@/components/explore-card";
+import { weaponMaterials } from "@/components/weapon-materials";
 import { getDb } from "@/lib/db";
 import { facetById, permissionBlock } from "@/lib/explore";
 import { listGoals } from "@/lib/goals";
@@ -26,8 +27,12 @@ export default async function ExploreFacetPage({
       ? saved.find((goal) => goal.discipline === "Armorsmith" && goal.targetRating === 400)
       : undefined);
   const goal: ExploreGoal | null = match ? await exploreGoalFrom(db, match) : null;
+  const materials =
+    active && details?.steps.length && facetId.startsWith("weapon-")
+      ? await weaponMaterials(db, active.id, facetId)
+      : null;
   return (
-    <section className="mx-auto max-w-lg">
+    <section className={facetId.startsWith("weapon-") ? "mx-auto max-w-2xl" : "mx-auto max-w-lg"}>
       <Link href="/explore" className="text-sm text-brass underline underline-offset-4">
         Back to Explore
       </Link>
@@ -36,8 +41,10 @@ export default async function ExploreFacetPage({
           facet={facet}
           goal={goal}
           blocked={permissionBlock(active?.permissions ?? [], facet.permission)}
-          details={details}
-        />
+          details={details && materials?.next ? { ...details, next: materials.next } : details}
+        >
+          {materials?.panel}
+        </ExploreCard>
       </div>
     </section>
   );

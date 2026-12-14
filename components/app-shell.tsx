@@ -169,7 +169,7 @@ function FieldHeader({
           />
         </form>
         <div className="field-character">
-          <CharacterPicker roster={roster} characterName={characterName} />
+          <CharacterPicker detailed roster={roster} characterName={characterName} />
         </div>
         {profile}
       </div>

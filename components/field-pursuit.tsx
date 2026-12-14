@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { DatabaseSync } from "node:sqlite";
 import type { GoalView } from "@/lib/goals";
 import type { TodayItem } from "@/lib/today-inference";
-import type { RosterChoice } from "./character-picker";
 import { FieldIcon, FieldArt } from "./field-art";
 import { batchCatalog, savedCraftView } from "./craft-batch";
 
@@ -36,12 +35,10 @@ export async function FieldPursuit({
   db,
   goal,
   task,
-  character,
 }: {
   db: DatabaseSync;
   goal: GoalView | null;
   task?: TodayItem;
-  character?: RosterChoice;
 }) {
   let href = task?.destination.href ?? "/explore";
   let label = task?.destination.label ?? "Choose a pursuit";
@@ -72,17 +69,12 @@ export async function FieldPursuit({
       if (step.itemId) icon = (await batchCatalog(db, view)).get(step.itemId)?.icon ?? null;
     }
   }
+  const explanation = task?.destination.href.startsWith("/explore/weapon-")
+    ? ""
+    : task?.explanation;
   return (
     <section className="field-pursuit" aria-labelledby="pursuit-title">
       <div>
-        {character && (
-          <p className="field-actor">
-            <FieldIcon name="compass" />
-            <strong>{character.name}</strong> ·{" "}
-            {character.level != null ? `Level ${character.level} ` : ""}
-            {character.profession}
-          </p>
-        )}
         <p className="field-kicker">{task ? "Active pursuit" : "Your Hit List"}</p>
         <h2 id="pursuit-title">{task?.title ?? "Choose your next goal"}</h2>
         <div className="field-step">
@@ -116,17 +108,10 @@ export async function FieldPursuit({
           <Link href="/explore?weapons=1" className="text-sm underline">
             Choose a legendary weapon
           </Link>
-          {task && (
+          {task && (explanation || task.conflictsWith.length > 0 || task.window?.endsAt) && (
             <details className="field-evidence">
-              <summary>Why this pursuit?</summary>
-              <p>{task.explanation}</p>
-              {task.evidence
-                .filter((e) => !task.explanation.includes(e.detail))
-                .map((e) => (
-                  <p key={e.id}>
-                    {e.label} · {e.detail}
-                  </p>
-                ))}
+              <summary>Details</summary>
+              {explanation && <p>{explanation}</p>}
               {task.conflictsWith.length > 0 && (
                 <p>Shared resources with {task.conflictsWith.join(", ")}</p>
               )}

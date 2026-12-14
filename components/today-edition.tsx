@@ -4,12 +4,13 @@ import { fieldEnabled, activityScene, type Scene, type Glyph } from "@/lib/field
 import { FieldArt, FieldIcon } from "./field-art";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useRef, useLayoutEffect, useEffect, useMemo, useState } from "react";
 import { CharacterPicker, type RosterChoice } from "@/components/character-picker";
 import { composeTodaySections, groupTodayMapTasks } from "@/lib/today-dashboard";
 import type { TodayItem } from "@/lib/today-inference";
 
 type TodayEditionProps = {
+  panels: React.ReactNode[];
   items: TodayItem[];
   featuredId?: string;
   editionKey: string;
@@ -18,10 +19,10 @@ type TodayEditionProps = {
   roster: RosterChoice[];
   freshness: string | null;
   limitedEvidence: boolean;
-  hasApiKey: boolean;
 };
 
 export function TodayEdition({
+  panels,
   items,
   featuredId,
   editionKey,
@@ -30,7 +31,6 @@ export function TodayEdition({
   roster,
   freshness,
   limitedEvidence,
-  hasApiKey,
 }: TodayEditionProps) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
@@ -50,7 +50,6 @@ export function TodayEdition({
     () => composeTodaySections(items.filter((item) => !hidden.has(item.actionId))),
     [hidden, items],
   );
-  const visibleCount = sections.reduce((count, section) => count + section.items.length, 0);
 
   async function track(item: TodayItem) {
     if (!item.tracking) return;
@@ -100,7 +99,10 @@ export function TodayEdition({
       setPending(null);
     }
   }
-  const nearby = sections.find((s) => s.kind === "within-reach")?.items ?? [];
+  const nearby =
+    sections
+      .find((s) => s.kind === "within-reach")
+      ?.items.filter((item) => item.actionId !== featuredId) ?? [];
   const rest = fieldEnabled
     ? sections
         .filter((s) => s.kind !== "within-reach")
@@ -202,95 +204,99 @@ export function TodayEdition({
           </Link>
         </>
       )}
-      {rest.length ? (
-        <div className="mt-2 grid gap-6">
-          {rest.map((section) => (
-            <section key={section.kind} aria-labelledby={`today-${section.kind}`}>
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <h3 id={`today-${section.kind}`} className="text-lg font-semibold text-paper">
-                    {section.title}
-                  </h3>
-                  <p className="text-xs text-mute">{section.description}</p>
-                </div>
-                <p className="text-xs text-mute">
-                  {section.items.length} {section.items.length === 1 ? "action" : "actions"}
-                </p>
-              </div>
-              {section.kind === "while-there" ? (
-                <div className="mt-3 grid gap-4">
-                  {groupTodayMapTasks(section.items).map((group) => (
-                    <section key={group.key} className="rounded-lg border border-line p-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h4 className="font-semibold text-paper">{group.map}</h4>
-                        {group.mapSlug ? (
-                          <Link
-                            href={`/marketplace/maps/${group.mapSlug}`}
-                            className="text-xs text-brass underline underline-offset-4"
-                          >
-                            Plan this trip · {group.items.length}{" "}
-                            {group.items.length === 1 ? "action" : "actions"}
-                          </Link>
-                        ) : null}
-                      </div>
-                      <ol className="mt-3 grid gap-3 lg:grid-cols-2">
-                        {group.items.map((item) => (
-                          <li key={item.actionId}>
-                            <TodayCard
-                              item={item}
-                              pending={pending === item.actionId}
-                              onTrack={() => void track(item)}
-                              onDismiss={() => void dismiss(item)}
-                            />
-                          </li>
-                        ))}
-                      </ol>
-                    </section>
-                  ))}
-                </div>
-              ) : (
-                <ol className="mt-3 grid gap-3 lg:grid-cols-2">
-                  {section.items.map((item) => (
-                    <li key={item.actionId}>
-                      <TodayCard
-                        item={item}
-                        pending={pending === item.actionId}
-                        onTrack={() => void track(item)}
-                        onDismiss={() => void dismiss(item)}
-                      />
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
-          ))}
-        </div>
-      ) : fieldEnabled && visibleCount > 0 ? null : (
-        <div className="mt-3 rounded-lg border border-line bg-ink/30 p-5">
-          <h3 className="font-semibold text-paper">No personalized actions qualify right now</h3>
-          <p className="mt-2 max-w-2xl text-sm text-mute">
-            {hasApiKey
-              ? "The current evidence and activity choices do not support a useful recommendation. Refresh account data or browse public goals."
-              : "Connect an ArenaNet API key to personalize Today, or browse public goals without connecting an account."}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-4 text-sm">
-            <Link href="/settings" className="text-brass underline underline-offset-4">
-              {hasApiKey ? "Review sync and activities" : "Connect or refresh"}
-            </Link>
-            <Link href="/explore" className="text-brass underline underline-offset-4">
-              Browse public goals
-            </Link>
-          </div>
-        </div>
-      )}
 
-      {!fieldEnabled && visibleCount > 0 && visibleCount < 4 ? (
-        <p className="mt-4 text-xs text-mute">
-          This edition is intentionally short: fewer than four actions have enough relevant
-          evidence.
-        </p>
-      ) : null}
+      <TodayMosaic>
+        {rest.flatMap((section) => {
+          const cards =
+            section.kind === "while-there"
+              ? groupTodayMapTasks(section.items).map((group) => (
+                  <section key={group.key} className="rounded-lg border border-line p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="font-semibold text-paper">{group.map}</h4>
+                      {group.mapSlug ? (
+                        <Link
+                          href={`/marketplace/maps/${group.mapSlug}`}
+                          className="text-xs text-brass underline underline-offset-4"
+                        >
+                          Plan this trip · {group.items.length}{" "}
+                          {group.items.length === 1 ? "action" : "actions"}
+                        </Link>
+                      ) : null}
+                    </div>
+                    <ol className="mt-3 grid gap-3">
+                      {group.items.map((item) => (
+                        <li key={item.actionId}>
+                          <TodayCard
+                            item={item}
+                            pending={pending === item.actionId}
+                            onTrack={() => void track(item)}
+                            onDismiss={() => void dismiss(item)}
+                          />
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                ))
+              : section.items.map((item) => (
+                  <TodayCard
+                    key={item.actionId}
+                    item={item}
+                    pending={pending === item.actionId}
+                    onTrack={() => void track(item)}
+                    onDismiss={() => void dismiss(item)}
+                  />
+                ));
+          return cards.map((card, index) => (
+            <div key={section.kind + ":" + card.key} className="min-w-0">
+              {index === 0 && (
+                <h3 className="mb-2 text-lg font-semibold text-paper">{section.title}</h3>
+              )}
+              {card}
+            </div>
+          ));
+        })}
+        {panels.map((panel, index) =>
+          panel ? (
+            <div key={index} className="hidden min-w-0 @min-[52rem]/workspace:block">
+              {panel}
+            </div>
+          ) : null,
+        )}
+      </TodayMosaic>
     </section>
+  );
+}
+
+// Let CSS place cards in reading order. Measure intrinsic heights so opening a
+// checklist, loading icons or resizing the workspace also moves the cards below.
+function TodayMosaic({ children }: { children: React.ReactNode }) {
+  const grid = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = grid.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const size = (card: HTMLElement) => {
+      card.style.setProperty(
+        "--rows",
+        String(Math.ceil(card.getBoundingClientRect().height / 8) + 2),
+      );
+    };
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) size(entry.target as HTMLElement);
+    });
+    for (const card of element.children) {
+      size(card as HTMLElement);
+      observer.observe(card);
+    }
+    element.style.setProperty("--track", "8px");
+    return () => observer.disconnect();
+  }, [children]);
+  return (
+    <div
+      ref={grid}
+      className="mt-2 grid items-start gap-4 @min-[52rem]/workspace:grid-cols-2 @min-[52rem]/workspace:gap-y-0 @min-[52rem]/workspace:auto-rows-[var(--track,auto)] @min-[52rem]/workspace:[&>*]:[grid-row-end:span_var(--rows,1)]"
+    >
+      {children}
+    </div>
   );
 }
 
@@ -329,9 +335,7 @@ function TodayCard({
   return (
     <article
       className={
-        illustrated
-          ? "field-card"
-          : "flex h-full flex-col rounded-lg border border-line bg-ink/25 p-4"
+        illustrated ? "field-card" : "flex flex-col rounded-lg border border-line bg-ink/25 p-4"
       }
     >
       {illustrated && (
@@ -353,8 +357,10 @@ function TodayCard({
       <details open={!fieldEnabled} className="field-facts">
         <summary className={fieldEnabled ? "cursor-pointer" : "hidden"}>Details</summary>
         <dl className="mt-3 grid gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
-          <Fact label="Why" value={item.explanation} />
-          <Fact label="What remains" value={remainingLabel(item)} />
+          {item.explanation && <Fact label="Why" value={item.explanation} />}
+          {item.remaining.effort !== null && (
+            <Fact label="What remains" value={remainingLabel(item)} />
+          )}
           {item.progress ? (
             <Fact label="Progress" value={`${item.progress.completed} of ${item.progress.total}`} />
           ) : null}
@@ -362,11 +368,6 @@ function TodayCard({
           {item.window?.endsAt ? (
             <Fact label="Deadline" value={formatTimestamp(item.window.endsAt)} />
           ) : null}
-          {item.evidence
-            .filter((e) => !item.explanation.includes(e.detail))
-            .map((e) => (
-              <Fact key={e.id} label={e.label} value={e.detail} />
-            ))}
         </dl>
         {item.uncertainty ? (
           <p className="mt-3 text-xs text-warn">Data limitation: {item.uncertainty}</p>
@@ -377,7 +378,10 @@ function TodayCard({
           </p>
         ) : null}
         {item.tracking && !item.intent.tracked && (
-          <Link href={item.destination.href} className="inline-flex min-h-11 items-center text-sm underline">
+          <Link
+            href={item.destination.href}
+            className="inline-flex min-h-11 items-center text-sm underline"
+          >
             View evidence
           </Link>
         )}
@@ -426,7 +430,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 function remainingLabel(item: TodayItem) {
-  if (item.remaining.effort === null) return "Unknown; open the linked evidence before deciding.";
+  if (item.remaining.effort === null) return "";
   const count = item.remaining.effort;
   const unit = count === 1 ? item.remaining.unit.replace(/s$/, "") : item.remaining.unit;
   const gates = item.remaining.gates

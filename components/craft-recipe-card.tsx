@@ -126,7 +126,7 @@ export function CraftRecipeCard({
           rel="noreferrer"
           className="inline-flex min-h-8 items-center text-xs text-brass underline"
         >
-          View source on ArenaNet
+          View recipe source
         </a>
       </div>
     </>

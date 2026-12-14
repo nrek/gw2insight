@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { after } from "next/server";
 import { CraftBatchCard } from "@/components/craft-batch";
@@ -179,8 +180,8 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
           />
         ) : (
           <p className="text-sm text-mute">
-            {!plannerOpen
-              ? "Choose a discipline and target under Track New Goal to plan a batch."
+            {!plannerOpen && character
+              ? null
               : item === null
                 ? "Choose a valid recipe in Goal."
                 : character
@@ -214,6 +215,9 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
         </Link>
       </div>
       <DisciplineList
+        db={db}
+        profileId={active?.id}
+        view={view}
         character={character}
         pins={pins}
         rows={showAll ? learned : learned.filter((row) => row.active === true)}
@@ -312,10 +316,16 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
 }
 
 function DisciplineList({
+  db,
+  profileId,
+  view,
   rows,
   character,
   pins,
 }: {
+  db: ReturnType<typeof getDb>;
+  profileId?: string;
+  view: Awaited<ReturnType<typeof planForProfile>> | null;
   rows: LearnedDiscipline[];
   character: string;
   pins: Parameters<typeof craftHref>[0][];
@@ -326,34 +336,132 @@ function DisciplineList({
     );
   return (
     <ul className="mt-4 flex flex-col gap-2">
-      {rows.map((row) => (
-        <li key={row.name} className="rounded-xl border border-line px-4 py-3">
-          <p className="font-display text-2xl">{row.name}</p>
-          <p className="text-sm text-mute">
-            Rating {row.rating}. {row.label}.
-          </p>
-          {pins
-            .filter((pin) => pin.discipline === row.name)
-            .map((pin) => (
-              <Link
-                key={craftHref(pin)}
-                className="mt-2 block text-sm text-selection underline"
-                href={craftHref(pin)}
-              >
-                {pin.intent === "level" ? "Tracking to " + pin.target : "View pinned recipe"}
-              </Link>
-            ))}
-          {row.active && isDiscipline(row.name) && (
-            <Link
-              className="mt-2 inline-block text-sm text-brass underline"
-              href={"/disciplines?" + new URLSearchParams({ character, discipline: row.name })}
-            >
-              Plan a goal for {row.name}
-            </Link>
-          )}
-        </li>
-      ))}
+      {rows.map((row) => {
+        const matching = pins.filter((pin) => pin.discipline === row.name);
+        const selected = view?.input.request.discipline === row.name ? view : null;
+        const target =
+          typeof row.rating === "number" &&
+          row.rating >= 400 &&
+          !["Jeweler", "Scribe"].includes(row.name)
+            ? 500
+            : 400;
+        const request =
+          selected?.input.request ??
+          matching[0] ??
+          craftRequest({
+            actor: character,
+            discipline: row.name,
+            intent: "level",
+            target,
+            quantity: 1,
+            preference: "owned",
+            protected: [],
+          });
+        return (
+          <li key={row.name} className="rounded-xl border border-line px-4 py-3">
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                <span>
+                  <span className="block font-display text-2xl">{row.name}</span>
+                  <span className="block text-sm text-mute">
+                    Rating {row.rating} · {row.label}
+                  </span>
+                </span>
+                <span aria-hidden="true" className="text-xl text-brass group-open:rotate-90">
+                  ›
+                </span>
+              </summary>
+              <div className="mt-3 border-t border-line pt-3 text-sm">
+                {row.active === false ? (
+                  <p>Activate {row.name} at a crafting station to resume crafting.</p>
+                ) : !row.active || !profileId ? (
+                  <p>Sync your characters to check this discipline.</p>
+                ) : request ? (
+                  <Suspense fallback={<p>Checking materials…</p>}>
+                    <DisciplinePreview
+                      db={db}
+                      profileId={profileId}
+                      request={request}
+                      selected={selected}
+                    />
+                  </Suspense>
+                ) : (
+                  <p>Batch planning is unavailable for this discipline.</p>
+                )}
+                {matching.map((pin) => (
+                  <Link
+                    key={craftHref(pin)}
+                    className="mt-2 block text-sm text-selection underline"
+                    href={craftHref(pin)}
+                  >
+                    {pin.intent === "level" ? "Tracking to " + pin.target : "View pinned recipe"}
+                  </Link>
+                ))}
+                {row.active && isDiscipline(row.name) && (
+                  <Link
+                    className="mt-2 inline-block text-sm text-brass underline"
+                    href={
+                      "/disciplines?" + new URLSearchParams({ character, discipline: row.name })
+                    }
+                  >
+                    Plan a goal for {row.name}
+                  </Link>
+                )}
+              </div>
+            </details>
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+async function DisciplinePreview({
+  db,
+  profileId,
+  request,
+  selected,
+}: {
+  db: ReturnType<typeof getDb>;
+  profileId: string;
+  request: Parameters<typeof craftHref>[0];
+  selected: Awaited<ReturnType<typeof planForProfile>> | null;
+}) {
+  const view = selected ?? (await planForProfile(db, profileId, request));
+  const batch = view.plan.primary;
+  const step = batch?.actions.find((action) => action.tag !== "Owned");
+  const issue = batch ? batch.blocker : view.plan.blocked.find((b) => b.blocker)?.blocker;
+  if (view.changed || view.coverage.some((c) => c.state === "stale"))
+    return (
+      <Link href="/settings" className="text-brass underline">
+        Refresh crafting data to verify your next step
+      </Link>
+    );
+  if (
+    view.input.rating === null ||
+    (request.intent === "level" && view.input.rating >= request.target)
+  )
+    return <p>{view.plan.message}</p>;
+  const action = step ?? issue;
+  return (
+    <>
+      <p className="text-xs font-semibold text-brass">
+        Suggested Next
+        {request.intent === "level" && view.plan.checkpoint
+          ? " · Rating " + view.plan.checkpoint
+          : ""}
+      </p>
+      {action ? (
+        <>
+          <p className="mt-1 text-paper">
+            {step?.tag ?? "Needed"} {action.count} × {action.name}
+          </p>
+          <p className="text-mute">{action.detail}</p>
+        </>
+      ) : (
+        <p>{batch?.fulfilled ? "Target quantity already in storage." : view.plan.message}</p>
+      )}
+    </>
   );
 }
 

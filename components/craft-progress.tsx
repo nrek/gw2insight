@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Coins } from "@/components/coins";
 import { CraftRecipeCard } from "@/components/craft-recipe-card";
 import { ItemChip } from "@/components/item-chip";
+import { WikiLink } from "@/components/wiki-link";
 import { TimeAgo } from "@/components/relative-time";
 import type { Action, Batch, PlannerInput } from "@/lib/insight/batch";
 import { publicRecipes } from "@/lib/insight/evidence";
@@ -106,11 +107,13 @@ export function MaterialRow({
   catalog,
   craftOutput = false,
   depth = 0,
+  showWiki = false,
 }: {
   row: MaterialProgress;
   catalog: Map<number, CatalogItem>;
   craftOutput?: boolean;
   depth?: number;
+  showWiki?: boolean;
 }) {
   const done = covered(row);
   const canDrill = !done && row.children.length > 0;
@@ -153,8 +156,9 @@ export function MaterialRow({
     <>
       {recipe ? (
         <p className="mt-1 break-words text-xs text-mute">
-          Crafts ({recipe.crafts}) · Have Materials for ({recipe.suppliedCrafts}) · Required (
-          {row.need})
+          {row.partial ? "Up to " : ""}
+          {recipe.crafts} {recipe.crafts === 1 ? "craft" : "crafts"} · Materials on hand for{" "}
+          {recipe.suppliedCrafts}
         </p>
       ) : null}
       {recipe?.note ? <p className="mt-1 text-xs text-mute">{recipe.note}</p> : null}
@@ -192,7 +196,7 @@ export function MaterialRow({
               • ~<Coins copper={row.shortfall.sell * row.shortfall.count} /> on the trading post
             </>
           ) : (
-            " • not listed on the trading post"
+            " • no trading post quote"
           )}
         </p>
       ) : null}
@@ -204,7 +208,10 @@ export function MaterialRow({
         <div className="absolute right-0 top-2 grid size-8 place-items-center">{action}</div>
       ) : null}
       {canDrill ? (
-        <details className="[&[open]>summary_.craft-caret]:rotate-90">
+        <details
+          open={showWiki && depth === 0}
+          className="[&[open]>summary_.craft-caret]:rotate-90"
+        >
           <summary className="flex cursor-pointer list-none items-start gap-2 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass [&::-webkit-details-marker]:hidden">
             <Chevron />
             {heading}
@@ -212,7 +219,13 @@ export function MaterialRow({
           {evidence}
           <ul className={`mt-2 ${depth < 3 ? "border-l border-line pl-2 sm:pl-3" : ""}`}>
             {row.children.map((child) => (
-              <MaterialRow key={child.itemId} row={child} catalog={catalog} depth={depth + 1} />
+              <MaterialRow
+                key={child.itemId}
+                row={child}
+                catalog={catalog}
+                depth={depth + 1}
+                showWiki={showWiki}
+              />
             ))}
           </ul>
         </details>
@@ -225,6 +238,7 @@ export function MaterialRow({
           {evidence}
         </>
       )}
+      {showWiki && <WikiLink title={row.name} pill={false} />}
     </li>
   );
 }
