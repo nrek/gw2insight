@@ -98,11 +98,16 @@ export function ExploreCard({
     }
   }
 
-  const liveChecklist = facet.id.startsWith("collection-") || facet.id === "vault-note";
+  const weapon = facet.id.startsWith("weapon-");
+  const liveChecklist =
+    weapon ||
+    facet.id === "mounts-note" ||
+    facet.id.startsWith("collection-") ||
+    facet.id === "vault-note";
   const planned = goal && !liveChecklist ? steps : (details?.steps ?? facet.steps);
   const title = details?.name ?? facet.name;
   const inProgress = details?.progress === "partial";
-  const wikiTitle = wikiTitleForFacet(facet.id, title);
+  const wikiTitle = weapon ? title : wikiTitleForFacet(facet.id, title);
   const sourced = Boolean(details?.checked && wikiTitle);
   const linkSteps =
     facet.id.startsWith("collection-") ||
@@ -126,7 +131,7 @@ export function ExploreCard({
       <p className="mt-3 text-sm text-fog">{isCollection ? "Next objective" : "Next action"}</p>
       <p className="flex flex-wrap items-center gap-3 text-paper">
         <span>{details?.next ?? facet.next}</span>
-        {inProgress ? <WikiLink title={details?.next ?? facet.next} /> : null}
+        {inProgress && !weapon ? <WikiLink title={details?.next ?? facet.next} /> : null}
       </p>
       <p className="mt-3 text-sm text-fog">Who benefits</p>
       <p className="text-paper">{details?.benefits ?? facet.benefit}</p>
@@ -135,7 +140,7 @@ export function ExploreCard({
       {details?.progress !== "done" && (
         <div className="mt-4 flex flex-wrap gap-2">
           {goal ? (
-            <p className="rounded-md border border-line px-3 py-2 text-sm text-fog">On Today</p>
+            <p className="rounded-md border border-line px-3 py-2 text-sm text-fog">On Hit List</p>
           ) : (
             <button
               type="button"
@@ -172,7 +177,7 @@ export function ExploreCard({
           </p>
         </div>
       ) : null}
-      {liveChecklist && goal && (
+      {liveChecklist && !weapon && goal && (
         <Link className="text-sm text-brass underline" href={`/goals/${goal.id}`}>
           Saved checklist and history
         </Link>
@@ -225,7 +230,9 @@ export function ExploreCard({
                     <span className="mt-1 block text-sm text-mute">{step.detail}</span>
                   ) : null}
                 </div>
-                {inProgress && sourced && linkSteps ? <WikiLink title={step.title} /> : null}
+                {weapon || (inProgress && sourced && linkSteps) ? (
+                  <WikiLink title={step.title} />
+                ) : null}
               </div>
             </li>
           );

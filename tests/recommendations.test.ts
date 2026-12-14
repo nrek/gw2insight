@@ -110,7 +110,7 @@ test("partial goals with blockers sort after lighter unblocked work", () => {
   assert.equal(ordered[1]?.facetId, "blocked-goal");
 });
 
-test("an untrained Armorsmith is worth starting, and unchecked goals stay browsable", () => {
+test("an untrained Armorsmith stays in Browse, and unchecked goals stay browsable", () => {
   const board = exploreRecommendations({
     characterName: "Novice",
     armorsmith: { value: 0, reason: null },
@@ -124,7 +124,7 @@ test("an untrained Armorsmith is worth starting, and unchecked goals stay browsa
     board.inProgress.some((item) => item.facetId === "craft-armorsmith-400"),
     false,
   );
-  const start = board.worthStarting.find((item) => item.facetId === "craft-armorsmith-400");
+  const start = board.browse.find((item) => item.facetId === "craft-armorsmith-400");
   assert.ok(start);
   assert.match(start.why, /Novice is Armorsmith 0/);
   const note = board.browse.find((item) => item.facetId === "builds-note");

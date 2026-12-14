@@ -103,12 +103,18 @@ export async function FieldPursuit({
             {task.progress.completed} of {task.progress.total} {task.remaining.unit}
           </p>
         ) : null}
+        {task?.destination.href.startsWith("/explore/weapon-") && (
+          <p>{task.evidence.find((e) => e.id === "explore-progress")?.detail}</p>
+        )}
         {task?.scope === "account" && <small>Account-wide</small>}
         {task?.uncertainty && <p>{task.uncertainty}</p>}
         <div className="field-links">
           <Link href={href} className="fg-action">
             {label}
             <FieldIcon name="arrow" />
+          </Link>
+          <Link href="/explore?weapons=1" className="text-sm underline">
+            Choose a legendary weapon
           </Link>
           {task && (
             <details className="field-evidence">

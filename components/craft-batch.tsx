@@ -475,6 +475,12 @@ export async function PinnedCraftCard({ db, goal }: { db: DatabaseSync; goal: In
       </p>
     );
   }
+  if (
+    pin.request.intent === "level" &&
+    view.input.rating !== null &&
+    view.input.rating >= pin.request.target
+  )
+    return <p className="text-sm text-mute">{goal.title} · Target reached</p>;
   const history = craftHistory(db, goal.profileId, goal.id, view);
   issueBatch(db, goal.id, view);
   return (

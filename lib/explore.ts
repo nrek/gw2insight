@@ -111,8 +111,8 @@ const FACETS: ExploreFacet[] = [
     "legendary-note",
     "Legendaries",
     "Work on a legendary",
-    "A manual legendary checklist. The app does not compute this route yet.",
-    "No gift list is calculated yet.",
+    "Search Explore for a legendary weapon by name or type to track its recipe.",
+    "Use this manual goal for other legendary projects.",
     "Name the legendary and the next gift or collection.",
   ),
   manual(

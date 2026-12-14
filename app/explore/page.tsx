@@ -13,7 +13,12 @@ import {
 } from "@/lib/recommendations";
 import { getActiveProfile } from "@/lib/session";
 
-export default async function ExplorePage() {
+export default async function ExplorePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ weapons?: string }>;
+}) {
+  const weaponsOnly = (await searchParams).weapons === "1";
   const active = await getActiveProfile();
   const db = getDb();
   const board = active
@@ -44,9 +49,31 @@ export default async function ExplorePage() {
   return (
     <section>
       <h1 className="font-display text-4xl md:hidden">Explore Goals</h1>
-      <p className="max-w-2xl text-fog">Set your goals to track on your homepage.</p>
+      <p className="max-w-2xl text-fog">
+        Choose a goal to track on Today.{" "}
+        <a className="text-brass underline" href={weaponsOnly ? "/explore" : "/explore?weapons=1"}>
+          {weaponsOnly ? "Show all goals" : "Choose a legendary weapon"}
+        </a>
+      </p>
       <div className="mt-6">
-        <ExploreBoard sections={sections(board)} facets={facets} goals={goals} blocked={blocked} />
+        <ExploreBoard
+          key={String(weaponsOnly)}
+          sections={
+            weaponsOnly
+              ? [
+                  {
+                    title: "Legendary weapons",
+                    items: [...board.inProgress, ...board.browse].filter((item) =>
+                      item.facetId.startsWith("weapon-"),
+                    ),
+                  },
+                ]
+              : sections(board)
+          }
+          facets={facets}
+          goals={goals}
+          blocked={blocked}
+        />
       </div>
     </section>
   );

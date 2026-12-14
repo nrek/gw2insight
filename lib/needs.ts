@@ -116,10 +116,12 @@ export function armorsmithNeeds(input: {
   return { ...base, rows };
 }
 
-export function ownedForProfile(db: DatabaseSync, profileId: string) {
+export function ownedForProfile(db: DatabaseSync, profileId: string, currentOnly = false) {
   const snapshots = snapshotMap(profileFreshness(db, profileId).rows);
   const payload = (resource: "characters" | "bank" | "materials" | "shared") =>
-    snapshots.get(resource)?.payload ?? null;
+    currentOnly && snapshots.get(resource)?.error
+      ? null
+      : (snapshots.get(resource)?.payload ?? null);
   return ownedMaterials({
     characters: payload("characters"),
     bank: payload("bank"),

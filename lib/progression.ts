@@ -136,7 +136,9 @@ export const MOUNT_ROUTES: readonly MountRoute[] = [
 export function unlockedMountIds(payload: unknown) {
   return new Set(
     Array.isArray(payload)
-      ? payload.filter((value): value is string => typeof value === "string")
+      ? payload
+          .filter((value): value is string => typeof value === "string")
+          .map((id) => (id === "turtle" ? "siege_turtle" : id))
       : [],
   );
 }

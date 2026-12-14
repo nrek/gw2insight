@@ -6,28 +6,6 @@ import { useEffect, useState } from "react";
 import { HitListCard, type HitGoal } from "@/components/hit-list-card";
 import { TrackedGoals, type TrackedGoal } from "@/components/tracked-goals";
 
-const EXAMPLE: HitGoal = {
-  title: "Armorsmith to 400",
-  currentRating: 125,
-  targetRating: 400,
-  example: true,
-  steps: [
-    {
-      group: "Do now",
-      title: "Use materials you already own",
-      detail: "See ingredients and storage locations",
-      done: false,
-    },
-    {
-      group: "Get next",
-      title: "Buy missing materials",
-      detail: "Review shopping list",
-      done: false,
-    },
-    { group: "Blocked", title: "Craft in order", detail: "Open recipe checklist", done: false },
-  ],
-};
-
 function goalFromApi(body: {
   id: string;
   title: string;
@@ -96,13 +74,17 @@ export function TodayScreen({
       });
       const body = (await response.json().catch(() => null)) as {
         error?: string;
-        goal?: Parameters<typeof goalFromApi>[0] & { isActive?: boolean };
+        goal?: Parameters<typeof goalFromApi>[0] & { isActive?: boolean; facetId?: string | null };
       } | null;
       if (!response.ok || !body?.goal) {
         setError(body?.error ?? "Could not build that hit list.");
         return;
       }
       setPrompt("");
+      if (body.goal.facetId?.startsWith("weapon-")) {
+        router.push("/explore/" + body.goal.facetId);
+        return;
+      }
       if (body.goal.isActive === false) {
         setNotice("Added to Today. The current focus stays.");
       } else {
@@ -186,7 +168,7 @@ export function TodayScreen({
           name="prompt"
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
-          placeholder="Get Armorsmith to 400"
+          placeholder="Enter a goal or legendary weapon name"
           maxLength={160}
           aria-label="What are you working on?"
           className="rounded-md border border-brass/40 bg-transparent px-3 py-3 text-base text-paper outline-none placeholder:text-fog focus:border-brass"
@@ -201,30 +183,18 @@ export function TodayScreen({
       </form>
       {error ? <p className="text-sm text-bad">{error}</p> : null}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <button
-          type="button"
-          className="text-brass underline underline-offset-4"
-          onClick={() => setPrompt("Get Armorsmith to 400")}
-        >
+        <Link href="/disciplines" className="text-brass underline">
           Level a discipline
-        </button>
-        <button
-          type="button"
-          className="text-brass underline underline-offset-4"
-          onClick={() => setPrompt("Craft an item")}
-        >
+        </Link>
+        <Link href="/workshop" className="text-brass underline">
           Craft an item
-        </button>
-        <button
-          type="button"
-          className="text-brass underline underline-offset-4"
-          onClick={() => setPrompt("Finish a legendary")}
-        >
-          Finish a legendary
-        </button>
+        </Link>
+        <Link href="/explore?weapons=1" className="text-brass underline">
+          Choose a legendary weapon
+        </Link>
       </div>
       {notice ? <p className="text-sm text-fog">{notice}</p> : null}
-      {tracked.length > 0 ? <TrackedGoals goals={tracked} /> : <HitListCard goal={EXAMPLE} />}
+      {tracked.length > 0 ? <TrackedGoals goals={tracked} /> : null}
       <Link href="/lists" className="w-fit text-brass underline underline-offset-4">
         Open Hit List
       </Link>

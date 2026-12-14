@@ -30,7 +30,7 @@ export function ExploreBoard({
 }) {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(sections[0]?.items[0]?.facetId ?? "");
-  const needle = query.trim().toLowerCase();
+  const needle = query.trim().toLowerCase().replace(/[’']/g, "");
   const visible = useMemo(
     () =>
       sections
@@ -39,9 +39,16 @@ export function ExploreBoard({
           items: section.items.filter(
             (item) =>
               !needle ||
-              [item.name, item.why, item.next, item.benefits]
+              [
+                item.name,
+                item.why,
+                item.next,
+                item.benefits,
+                ...item.steps.map((step) => step.title),
+              ]
                 .join(" ")
                 .toLowerCase()
+                .replace(/[’']/g, "")
                 .includes(needle),
           ),
         }))
@@ -62,7 +69,7 @@ export function ExploreBoard({
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search goals..."
+            placeholder="Search goals, weapons or ingredients"
             className="w-full rounded-md border border-line bg-ink px-3 py-2 text-base text-paper outline-none focus:border-brass"
           />
         </label>
@@ -83,8 +90,11 @@ export function ExploreBoard({
                         aria-current={on ? "true" : undefined}
                       >
                         {item.name}
+                        {item.facetId.startsWith("weapon-") && (
+                          <span className="mt-0.5 block text-xs text-mute">{item.why}</span>
+                        )}
                         {tracked ? (
-                          <span className="mt-0.5 block text-xs text-mute">On Today</span>
+                          <span className="mt-0.5 block text-xs text-mute">On Hit List</span>
                         ) : null}
                       </button>
                       <Link
@@ -92,8 +102,11 @@ export function ExploreBoard({
                         className="block px-2 py-2 text-sm text-paper @min-[52rem]/workspace:hidden"
                       >
                         {item.name}
+                        {item.facetId.startsWith("weapon-") && (
+                          <span className="mt-0.5 block text-xs text-mute">{item.why}</span>
+                        )}
                         {tracked ? (
-                          <span className="mt-0.5 block text-xs text-mute">On Today</span>
+                          <span className="mt-0.5 block text-xs text-mute">On Hit List</span>
                         ) : null}
                       </Link>
                     </li>

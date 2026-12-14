@@ -11,6 +11,7 @@ export type ListedGoal = {
   prompt: string;
   isActive: boolean;
   pauseReason?: string | null;
+  liveProgress?: string;
   doneCount: number;
   stepCount: number;
 };
@@ -43,12 +44,17 @@ export function GoalList({ goals }: { goals: ListedGoal[] }) {
         <article key={goal.id} className="rounded-xl border border-line px-4 py-4">
           <h2 className="font-display text-2xl">{goal.title}</h2>
           <p className="mt-1 text-sm text-mute">
-            {goal.doneCount} of {goal.stepCount} checked
-            {goal.pauseReason
-              ? ` · Paused · ${goal.pauseReason}`
-              : goal.isActive
-                ? " · Current focus"
-                : ""}
+            {goal.liveProgress ??
+              (goal.pauseReason === "Complete"
+                ? "Complete"
+                : `${goal.doneCount} of ${goal.stepCount} checked`)}
+            {goal.pauseReason === "Complete"
+              ? ""
+              : goal.pauseReason
+                ? ` · Paused · ${goal.pauseReason}`
+                : goal.isActive
+                  ? " · Current focus"
+                  : ""}
           </p>
           <div className="mt-3 flex flex-wrap gap-4 text-sm">
             <Link href={`/goals/${goal.id}`} className="text-brass underline underline-offset-4">

@@ -41,10 +41,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
     ["discipline", "rating", "checkpoint", "item", "quantity", "mode", "protect", "focus"] as const
   ).some((key) => typeof query[key] === "string" && query[key]);
   const active = await getActiveProfile();
-  const discipline =
-    typeof query.discipline === "string" && isDiscipline(query.discipline)
-      ? query.discipline
-      : "Armorsmith";
+
   const db = getDb();
   if (goalCatalogDue(db))
     after(async () => {
@@ -64,8 +61,19 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
   const quantity = Number(query.quantity || 6);
   const item = disciplineGoalId(query.item);
   const freshness = active ? profileFreshness(db, active.id) : null;
+  const combined = freshness?.rows.find((row) => row.resource === "characters")?.payload;
+  const learned = learnedDisciplines(
+    Array.isArray(combined) ? combined.find((c) => c?.name === character)?.crafting : null,
+  );
+  const trained = learned.find((row) => row.active !== false && isDiscipline(row.name));
+  const discipline =
+    typeof query.discipline === "string" && isDiscipline(query.discipline)
+      ? query.discipline
+      : trained && isDiscipline(trained.name)
+        ? trained.name
+        : CRAFTING_DISCIPLINES[0];
   const request =
-    item === null
+    !plannerOpen || item === null
       ? null
       : craftRequest({
           actor: character,
@@ -100,10 +108,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
       : null;
   const history = view && active ? craftHistory(db, active.id, saved?.id ?? "", view) : undefined;
   if (saved && view) issueBatch(db, saved.id, view);
-  const combined = freshness?.rows.find((row) => row.resource === "characters")?.payload;
-  const learned = learnedDisciplines(
-    Array.isArray(combined) ? combined.find((c) => c?.name === character)?.crafting : null,
-  );
+
   const inactive = new Set(learned.filter((row) => row.active === false).map((row) => row.name));
   const options = showAll
     ? CRAFTING_DISCIPLINES
@@ -146,11 +151,13 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
           />
         ) : (
           <p className="text-sm text-mute">
-            {item === null
-              ? "Choose a valid recipe in Goal."
-              : character
-                ? "Check the target rating, checkpoint, and quantity."
-                : "Choose a profile and sync your characters to plan a batch."}
+            {!plannerOpen
+              ? "Choose a discipline and target under Track New Goal to plan a batch."
+              : item === null
+                ? "Choose a valid recipe in Goal."
+                : character
+                  ? "Check the target rating, checkpoint, and quantity."
+                  : "Choose a profile and sync your characters to plan a batch."}
           </p>
         )}
       </div>

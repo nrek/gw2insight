@@ -1,0 +1,1612 @@
+{
+  "weapons": [
+    {
+      "id": 106273,
+      "name": "Ancora Bellum",
+      "type": "Spear",
+      "container": 105497,
+      "recipes": [
+        [
+          { "id": 106712, "count": 1 },
+          { "id": 105804, "count": 1 },
+          { "id": 105875, "count": 1 },
+          { "id": 106632, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 105653,
+      "name": "Ancora Pax",
+      "type": "Staff",
+      "container": 105497,
+      "recipes": [
+        [
+          { "id": 106712, "count": 1 },
+          { "id": 105804, "count": 1 },
+          { "id": 105875, "count": 1 },
+          { "id": 106632, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 76158,
+      "name": "Astralaria",
+      "type": "Axe",
+      "recipes": [
+        [
+          { "id": 71426, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 71972, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 95808,
+      "name": "Aurene's Argument",
+      "type": "Pistol",
+      "recipes": [
+        [
+          { "id": 96493, "count": 1 },
+          { "id": 96915, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 96356,
+      "name": "Aurene's Bite",
+      "type": "Greatsword",
+      "recipes": [
+        [
+          { "id": 97027, "count": 1 },
+          { "id": 96357, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 97099,
+      "name": "Aurene's Breath",
+      "type": "Torch",
+      "recipes": [
+        [
+          { "id": 95922, "count": 1 },
+          { "id": 96925, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 96203,
+      "name": "Aurene's Claw",
+      "type": "Dagger",
+      "recipes": [
+        [
+          { "id": 97066, "count": 1 },
+          { "id": 95967, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 95675,
+      "name": "Aurene's Fang",
+      "type": "Sword",
+      "recipes": [
+        [
+          { "id": 96790, "count": 1 },
+          { "id": 95994, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 97590,
+      "name": "Aurene's Flight",
+      "type": "Longbow",
+      "recipes": [
+        [
+          { "id": 95777, "count": 1 },
+          { "id": 95834, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 97165,
+      "name": "Aurene's Gaze",
+      "type": "Focus",
+      "recipes": [
+        [
+          { "id": 97088, "count": 1 },
+          { "id": 96303, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 96652,
+      "name": "Aurene's Insight",
+      "type": "Staff",
+      "recipes": [
+        [
+          { "id": 97281, "count": 1 },
+          { "id": 95814, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 97377,
+      "name": "Aurene's Persuasion",
+      "type": "Rifle",
+      "recipes": [
+        [
+          { "id": 97412, "count": 1 },
+          { "id": 97267, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 96937,
+      "name": "Aurene's Rending",
+      "type": "Axe",
+      "recipes": [
+        [
+          { "id": 97804, "count": 1 },
+          { "id": 97449, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 96028,
+      "name": "Aurene's Scale",
+      "type": "Shield",
+      "recipes": [
+        [
+          { "id": 96073, "count": 1 },
+          { "id": 97691, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 95612,
+      "name": "Aurene's Tail",
+      "type": "Mace",
+      "recipes": [
+        [
+          { "id": 95846, "count": 1 },
+          { "id": 96827, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 97783,
+      "name": "Aurene's Voice",
+      "type": "Warhorn",
+      "recipes": [
+        [
+          { "id": 96354, "count": 1 },
+          { "id": 97513, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 95684,
+      "name": "Aurene's Weight",
+      "type": "Hammer",
+      "recipes": [
+        [
+          { "id": 96161, "count": 1 },
+          { "id": 95920, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 97077,
+      "name": "Aurene's Wing",
+      "type": "Shortbow",
+      "recipes": [
+        [
+          { "id": 96015, "count": 1 },
+          { "id": 96330, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 96221,
+      "name": "Aurene's Wisdom",
+      "type": "Scepter",
+      "recipes": [
+        [
+          { "id": 97552, "count": 1 },
+          { "id": 96193, "count": 1 },
+          { "id": 96033, "count": 1 },
+          { "id": 96137, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30699,
+      "name": "Bolt",
+      "type": "Sword",
+      "recipes": [
+        [
+          { "id": 29181, "count": 1 },
+          { "id": 19655, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 78556,
+      "name": "Chuka and Champawat",
+      "type": "Shortbow",
+      "recipes": [
+        [
+          { "id": 78425, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 78627, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 87109,
+      "name": "Claw of the Khan-Ur",
+      "type": "Dagger",
+      "recipes": [
+        [
+          { "id": 87037, "count": 1 },
+          { "id": 87115, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ],
+        [
+          { "id": 87037, "count": 1 },
+          { "id": 87115, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 86036, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30689,
+      "name": "Eternity",
+      "type": "Greatsword",
+      "recipes": [
+        [
+          { "id": 30703, "count": 1 },
+          { "id": 30704, "count": 1 },
+          { "id": 24277, "count": 5 },
+          { "id": 20796, "count": 10 }
+        ],
+        [
+          { "id": 95081, "count": 1 },
+          { "id": 95086, "count": 1 },
+          { "id": 24277, "count": 5 },
+          { "id": 20796, "count": 10 }
+        ]
+      ]
+    },
+    {
+      "id": 79562,
+      "name": "Eureka",
+      "type": "Mace",
+      "recipes": [
+        [
+          { "id": 79570, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 79419, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ],
+        [
+          { "id": 79570, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 79419, "count": 1 },
+          { "id": 86036, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 90551,
+      "name": "Exordium",
+      "type": "Greatsword",
+      "recipes": [
+        [
+          { "id": 90883, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 90893, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ],
+        [
+          { "id": 90883, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 90893, "count": 1 },
+          { "id": 86036, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 81206,
+      "name": "Flames of War",
+      "type": "Torch",
+      "recipes": [
+        [
+          { "id": 81022, "count": 1 },
+          { "id": 81144, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ],
+        [
+          { "id": 81022, "count": 1 },
+          { "id": 81144, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 86036, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30697,
+      "name": "Frenzy",
+      "type": "Harpoon gun",
+      "recipes": [
+        [
+          { "id": 29179, "count": 1 },
+          { "id": 19659, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30684,
+      "name": "Frostfang",
+      "type": "Axe",
+      "recipes": [
+        [
+          { "id": 29166, "count": 1 },
+          { "id": 19625, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 72713,
+      "name": "HOPE",
+      "type": "Pistol",
+      "recipes": [
+        [
+          { "id": 76399, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 77086, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30702,
+      "name": "Howler",
+      "type": "Warhorn",
+      "recipes": [
+        [
+          { "id": 29184, "count": 1 },
+          { "id": 19662, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30687,
+      "name": "Incinerator",
+      "type": "Dagger",
+      "recipes": [
+        [
+          { "id": 29167, "count": 1 },
+          { "id": 19645, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30691,
+      "name": "Kamohoali'i Kotaki",
+      "type": "Spear",
+      "recipes": [
+        [
+          { "id": 29171, "count": 1 },
+          { "id": 19657, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 103815,
+      "name": "Klobjarne Geirr",
+      "type": "Spear",
+      "recipes": [
+        [
+          { "id": 102514, "count": 1 },
+          { "id": 102376, "count": 1 },
+          { "id": 102901, "count": 1 },
+          { "id": 103973, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30701,
+      "name": "Kraitkin",
+      "type": "Trident",
+      "recipes": [
+        [
+          { "id": 29183, "count": 1 },
+          { "id": 19658, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30685,
+      "name": "Kudzu",
+      "type": "Longbow",
+      "recipes": [
+        [
+          { "id": 29172, "count": 1 },
+          { "id": 19644, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30695,
+      "name": "Meteorlogicus",
+      "type": "Scepter",
+      "recipes": [
+        [
+          { "id": 29176, "count": 1 },
+          { "id": 19652, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 71383,
+      "name": "Nevermore",
+      "type": "Staff",
+      "recipes": [
+        [
+          { "id": 74068, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 74300, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 89854,
+      "name": "Pharus",
+      "type": "Longbow",
+      "recipes": [
+        [
+          { "id": 89886, "count": 1 },
+          { "id": 89445, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ],
+        [
+          { "id": 89886, "count": 1 },
+          { "id": 89445, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 86036, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30693,
+      "name": "Quip",
+      "type": "Pistol",
+      "recipes": [
+        [
+          { "id": 29174, "count": 1 },
+          { "id": 19651, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30700,
+      "name": "Rodgort",
+      "type": "Torch",
+      "recipes": [
+        [
+          { "id": 29182, "count": 1 },
+          { "id": 19656, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 81839,
+      "name": "Sharur",
+      "type": "Hammer",
+      "recipes": [
+        [
+          { "id": 81634, "count": 1 },
+          { "id": 81684, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ],
+        [
+          { "id": 81634, "count": 1 },
+          { "id": 81684, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 86036, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 79802,
+      "name": "Shooshadoo",
+      "type": "Shield",
+      "recipes": [
+        [
+          { "id": 79836, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 79839, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ],
+        [
+          { "id": 79836, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 79839, "count": 1 },
+          { "id": 86036, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30703,
+      "name": "Sunrise",
+      "type": "Greatsword",
+      "recipes": [
+        [
+          { "id": 29169, "count": 1 },
+          { "id": 19647, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30698,
+      "name": "The Bifrost",
+      "type": "Staff",
+      "recipes": [
+        [
+          { "id": 29180, "count": 1 },
+          { "id": 19654, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 86098,
+      "name": "The Binding of Ipos",
+      "type": "Focus",
+      "recipes": [
+        [
+          { "id": 86097, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 85744, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ],
+        [
+          { "id": 86097, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 85744, "count": 1 },
+          { "id": 86036, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30686,
+      "name": "The Dreamer",
+      "type": "Shortbow",
+      "recipes": [
+        [
+          { "id": 29178, "count": 1 },
+          { "id": 19660, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30696,
+      "name": "The Flameseeker Prophecies",
+      "type": "Shield",
+      "recipes": [
+        [
+          { "id": 29177, "count": 1 },
+          { "id": 19653, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 80488,
+      "name": "The HMS Divinity",
+      "type": "Rifle",
+      "recipes": [
+        [
+          { "id": 80135, "count": 1 },
+          { "id": 80650, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ],
+        [
+          { "id": 80135, "count": 1 },
+          { "id": 80650, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 86036, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30690,
+      "name": "The Juggernaut",
+      "type": "Hammer",
+      "recipes": [
+        [
+          { "id": 29170, "count": 1 },
+          { "id": 19649, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30688,
+      "name": "The Minstrel",
+      "type": "Focus",
+      "recipes": [
+        [
+          { "id": 29168, "count": 1 },
+          { "id": 19646, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30692,
+      "name": "The Moot",
+      "type": "Mace",
+      "recipes": [
+        [
+          { "id": 29173, "count": 1 },
+          { "id": 19650, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30694,
+      "name": "The Predator",
+      "type": "Rifle",
+      "recipes": [
+        [
+          { "id": 29175, "count": 1 },
+          { "id": 19661, "count": 1 },
+          { "id": 19626, "count": 1 },
+          { "id": 19674, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 81957,
+      "name": "The Shining Blade",
+      "type": "Sword",
+      "recipes": [
+        [
+          { "id": 81812, "count": 1 },
+          { "id": 82003, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ],
+        [
+          { "id": 81812, "count": 1 },
+          { "id": 82003, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 86036, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 30704,
+      "name": "Twilight",
+      "type": "Greatsword",
+      "recipes": [
+        [
+          { "id": 29185, "count": 1 },
+          { "id": 19648, "count": 1 },
+          { "id": 19674, "count": 1 },
+          { "id": 19626, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 87687,
+      "name": "Verdarach",
+      "type": "Warhorn",
+      "recipes": [
+        [
+          { "id": 87764, "count": 1 },
+          { "id": 88060, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ],
+        [
+          { "id": 87764, "count": 1 },
+          { "id": 88060, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 86036, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 110020,
+      "name": "Wages of Stars",
+      "type": "Sword",
+      "recipes": [
+        [
+          { "id": 110142, "count": 1 },
+          { "id": 110081, "count": 1 },
+          { "id": 110008, "count": 1 },
+          { "id": 71820, "count": 1 }
+        ]
+      ]
+    },
+    {
+      "id": 88576,
+      "name": "Xiuquatl",
+      "type": "Scepter",
+      "recipes": [
+        [
+          { "id": 88851, "count": 1 },
+          { "id": 88500, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 73239, "count": 1 }
+        ],
+        [
+          { "id": 88851, "count": 1 },
+          { "id": 88500, "count": 1 },
+          { "id": 71820, "count": 1 },
+          { "id": 86036, "count": 1 }
+        ]
+      ]
+    }
+  ],
+  "items": {
+    "19621": "Gift of Metal",
+    "19622": "Gift of Wood",
+    "19623": "Gift of Energy",
+    "19624": "Gift of Ice",
+    "19625": "Gift of Frostfang",
+    "19626": "Gift of Fortune",
+    "19627": "Gift of Nature",
+    "19628": "Unicorn Statue",
+    "19629": "Gift of History",
+    "19630": "Gift of Music",
+    "19631": "Gift of Darkness",
+    "19632": "Gift of Light",
+    "19633": "Vial of Quicksilver",
+    "19634": "Vial of Liquid Flame",
+    "19635": "Gift of Entertainment",
+    "19636": "Gift of Stealth",
+    "19637": "Gift of Weather",
+    "19638": "Gift of Color",
+    "19639": "Gift of Lightning",
+    "19640": "Wolf Statue",
+    "19641": "Shark Statue",
+    "19642": "Eel Statue",
+    "19643": "Gift of Water",
+    "19644": "Gift of Kudzu",
+    "19645": "Gift of Incinerator",
+    "19646": "Gift of The Minstrel",
+    "19647": "Gift of Sunrise",
+    "19648": "Gift of Twilight",
+    "19649": "Gift of The Juggernaut",
+    "19650": "Gift of The Moot",
+    "19651": "Gift of Quip",
+    "19652": "Gift of Meteorlogicus",
+    "19653": "Gift of The Flameseeker Prophecies",
+    "19654": "Gift of The Bifrost",
+    "19655": "Gift of Bolt",
+    "19656": "Gift of Rodgort",
+    "19657": "Gift of Kamohoali'i Kotaki",
+    "19658": "Gift of Kraitkin",
+    "19659": "Gift of Frenzy",
+    "19660": "Gift of The Dreamer",
+    "19661": "Gift of The Predator",
+    "19662": "Gift of Howler",
+    "19672": "Gift of Might",
+    "19673": "Gift of Magic",
+    "19674": "Gift of Mastery",
+    "19675": "Mystic Clover",
+    "19676": "Icy Runestone",
+    "19677": "Gift of Exploration",
+    "19678": "Gift of Battle",
+    "19721": "Glob of Ectoplasm",
+    "19925": "Obsidian Shard",
+    "19976": "Mystic Coin",
+    "20796": "Philosopher's Stone",
+    "20797": "Bloodstone Shard",
+    "20799": "Mystic Crystal",
+    "24276": "Pile of Incandescent Dust",
+    "24277": "Pile of Crystalline Dust",
+    "24548": "Superior Sigil of Fire",
+    "24554": "Superior Sigil of Air",
+    "24555": "Superior Sigil of Ice",
+    "24561": "Superior Sigil of Rage",
+    "24562": "Superior Sigil of Strength",
+    "24570": "Superior Sigil of Blood",
+    "24571": "Superior Sigil of Purity",
+    "24572": "Superior Sigil of Nullification",
+    "24584": "Superior Sigil of Benevolence",
+    "24592": "Superior Sigil of Stamina",
+    "24601": "Superior Sigil of Battle",
+    "24607": "Superior Sigil of Energy",
+    "24612": "Superior Sigil of Agony",
+    "24615": "Superior Sigil of Force",
+    "24618": "Superior Sigil of Accuracy",
+    "24632": "Superior Sigil of Venom",
+    "24865": "Superior Sigil of Celerity",
+    "29166": "Tooth of Frostfang",
+    "29167": "Spark",
+    "29168": "The Bard",
+    "29169": "Dawn",
+    "29170": "The Colossus",
+    "29171": "Carcharias",
+    "29172": "Leaf of Kudzu",
+    "29173": "The Energizer",
+    "29174": "Chaos Gun",
+    "29175": "The Hunter",
+    "29176": "Storm",
+    "29177": "The Chosen",
+    "29178": "The Lover",
+    "29179": "Rage",
+    "29180": "The Legend",
+    "29181": "Zap",
+    "29182": "Rodgort's Flame",
+    "29183": "Venom",
+    "29184": "Howl",
+    "29185": "Dusk",
+    "30703": "Sunrise",
+    "30704": "Twilight",
+    "46683": "Crystalline Ingot",
+    "70867": "Gift of Condensed Might",
+    "71173": "Gift of the Raven Spirit",
+    "71426": "The Mechanism",
+    "71820": "Mystic Tribute",
+    "71972": "Gift of Astralaria",
+    "72083": "Gift of the Cosmos",
+    "72964": "Gift of Insights",
+    "73239": "Gift of Maguuma Mastery",
+    "74068": "The Raven Staff",
+    "74300": "Gift of Nevermore",
+    "74927": "Gift of Maguuma",
+    "76399": "Prototype",
+    "76427": "Gift of the Mists",
+    "76442": "Gift of the Catalyst",
+    "76530": "Gift of Condensed Magic",
+    "77086": "Gift of HOPE",
+    "78344": "Gift of Family",
+    "78425": "Tigris",
+    "78627": "Gift of Chuka and Champawat",
+    "79418": "Mystic Runestone",
+    "79419": "Gift of Eureka",
+    "79445": "Shard of Endeavor",
+    "79570": "Endeavor",
+    "79784": "Shard of Friendship",
+    "79836": "Friendship",
+    "79839": "Gift of Shooshadoo",
+    "80135": "Man o' War",
+    "80380": "Shard o' War",
+    "80650": "Gift of Divinity",
+    "81022": "Liturgy",
+    "81051": "Shard of Liturgy",
+    "81144": "Gift of Balthazar",
+    "81634": "Might of Arah",
+    "81684": "Gift of Arah",
+    "81812": "Save the Queen",
+    "81961": "Shard of the Crown",
+    "82003": "Gift of the Blade",
+    "82069": "Shard of Arah",
+    "85631": "Gift of the Desert",
+    "85744": "Gift of Ipos",
+    "86036": "Gift of Desert Mastery",
+    "86093": "Funerary Incense",
+    "86097": "Ars Goetia",
+    "86120": "Shard of the Dark Arts",
+    "86330": "Gift of the Rider",
+    "87031": "Shard of Resolution",
+    "87037": "Claw of Resolution",
+    "87115": "Gift of the Four Legions",
+    "87711": "Shard of Call of the Void",
+    "87764": "Call of the Void",
+    "88060": "Gift of Verdarach",
+    "88500": "Gift of Xiuquatl",
+    "88738": "Shard of Tlehco",
+    "88851": "Tlehco",
+    "89445": "Gift of Pharus",
+    "89886": "Spero",
+    "89947": "Shard of Spero",
+    "90390": "Shard of Exitare",
+    "90883": "Exitare",
+    "90893": "Gift of Exordium",
+    "92687": "Amalgamated Draconic Lodestone",
+    "95081": "Memory of Sunrise",
+    "95086": "Memory of Twilight",
+    "95740": "Poem on Shields",
+    "95777": "Gift of Aurene's Flight",
+    "95809": "Poem on Pistols",
+    "95814": "Dragon's Insight",
+    "95834": "Dragon's Flight",
+    "95846": "Gift of Aurene's Tail",
+    "95920": "Dragon's Weight",
+    "95922": "Gift of Aurene's Breath",
+    "95962": "Poem on Staves",
+    "95967": "Dragon's Claw",
+    "95994": "Dragon's Fang",
+    "96015": "Gift of Aurene's Wing",
+    "96033": "Gift of Jade Mastery",
+    "96035": "Poem on Maces",
+    "96036": "Poem on Greatswords",
+    "96073": "Gift of Aurene's Scale",
+    "96137": "Draconic Tribute",
+    "96161": "Gift of Aurene's Weight",
+    "96173": "Poem on Scepters",
+    "96187": "Poem on Daggers",
+    "96193": "Dragon's Wisdom",
+    "96303": "Dragon's Gaze",
+    "96330": "Dragon's Wing",
+    "96341": "Poem on Warhorns",
+    "96354": "Gift of Aurene's Horn",
+    "96357": "Dragon's Bite",
+    "96493": "Gift of Aurene's Argument",
+    "96790": "Gift of Aurene's Fang",
+    "96827": "Dragon's Tail",
+    "96849": "Poem on Short Bows",
+    "96915": "Dragon's Argument",
+    "96925": "Dragon's Breath",
+    "96951": "Poem on Foci",
+    "96978": "Antique Summoning Stone",
+    "97027": "Gift of Aurene's Bite",
+    "97066": "Gift of Aurene's Claw",
+    "97082": "Poem on Hammers",
+    "97088": "Gift of Aurene's Gaze",
+    "97096": "Gift of Cantha",
+    "97160": "Poem on Axes",
+    "97201": "Poem on Rifles",
+    "97257": "Poem on Torches",
+    "97267": "Dragon's Persuasion",
+    "97281": "Gift of Aurene's Insight",
+    "97335": "Poem on Swords",
+    "97412": "Gift of Aurene's Persuasion",
+    "97433": "Gift of the Dragon Empire",
+    "97449": "Dragon's Rending",
+    "97513": "Dragon's Voice",
+    "97552": "Gift of Aurene's Wisdom",
+    "97655": "Gift of Research",
+    "97691": "Dragon's Scale",
+    "97800": "Poem on Longbows",
+    "97804": "Gift of Aurene's Rending",
+    "100852": "Gift of Expertise",
+    "102342": "Gift of Recollector of Memories",
+    "102376": "Gift of the Homesteader",
+    "102411": "Gift of Uncovered Grounds",
+    "102514": "Gift of Janthir Wilds",
+    "102515": "Gift of Gatherer of the Hunt",
+    "102848": "Valkyrie Bearkin War Helm",
+    "102901": "Gift of Klobjarne Geirr",
+    "103110": "Valkyrie Bearkin War Helm",
+    "103242": "Gift of Embracing Refuge",
+    "103257": "Valkyrie Bearkin War Helm",
+    "103308": "Gift of Sharpened Tip",
+    "103435": "Standing Stones Timepiece Remnant",
+    "103450": "Bearkin War Helm Remnant",
+    "103578": "Standing Stones Timepiece",
+    "103973": "Nyr Hrammr",
+    "105804": "Gift of the People",
+    "105875": "Gift of Insight",
+    "106632": "Gift of the Elders",
+    "106712": "Gift of the Survivors",
+    "110008": "Gift of Reality",
+    "110081": "Gift of the Tenebral Ward",
+    "110142": "Fledgling Constellation"
+  },
+  "components": {
+    "19625": [
+      [
+        { "id": 19621, "count": 1 },
+        { "id": 19624, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24555, "count": 1 }
+      ]
+    ],
+    "19626": [
+      [
+        { "id": 19675, "count": 77 },
+        { "id": 19721, "count": 250 },
+        { "id": 19673, "count": 1 },
+        { "id": 19672, "count": 1 }
+      ]
+    ],
+    "19644": [
+      [
+        { "id": 19622, "count": 1 },
+        { "id": 19627, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24865, "count": 1 }
+      ]
+    ],
+    "19645": [
+      [
+        { "id": 19621, "count": 1 },
+        { "id": 19634, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24548, "count": 1 }
+      ]
+    ],
+    "19646": [
+      [
+        { "id": 19623, "count": 1 },
+        { "id": 19630, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24607, "count": 1 }
+      ]
+    ],
+    "19647": [
+      [
+        { "id": 19621, "count": 1 },
+        { "id": 19632, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24562, "count": 1 }
+      ]
+    ],
+    "19648": [
+      [
+        { "id": 19621, "count": 1 },
+        { "id": 19631, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24570, "count": 1 }
+      ]
+    ],
+    "19649": [
+      [
+        { "id": 19621, "count": 1 },
+        { "id": 19633, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24584, "count": 1 }
+      ]
+    ],
+    "19650": [
+      [
+        { "id": 19621, "count": 1 },
+        { "id": 19635, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24607, "count": 1 }
+      ]
+    ],
+    "19651": [
+      [
+        { "id": 19622, "count": 1 },
+        { "id": 19635, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24592, "count": 1 }
+      ]
+    ],
+    "19652": [
+      [
+        { "id": 19623, "count": 1 },
+        { "id": 19637, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24554, "count": 1 }
+      ]
+    ],
+    "19653": [
+      [
+        { "id": 19621, "count": 1 },
+        { "id": 19629, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24601, "count": 1 }
+      ]
+    ],
+    "19654": [
+      [
+        { "id": 19623, "count": 1 },
+        { "id": 19638, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24572, "count": 1 }
+      ]
+    ],
+    "19655": [
+      [
+        { "id": 19621, "count": 1 },
+        { "id": 19639, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24554, "count": 1 }
+      ]
+    ],
+    "19656": [
+      [
+        { "id": 19622, "count": 1 },
+        { "id": 19634, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24548, "count": 1 }
+      ]
+    ],
+    "19657": [
+      [
+        { "id": 19621, "count": 1 },
+        { "id": 19641, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24612, "count": 1 }
+      ]
+    ],
+    "19658": [
+      [
+        { "id": 19623, "count": 1 },
+        { "id": 19642, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24632, "count": 1 }
+      ]
+    ],
+    "19659": [
+      [
+        { "id": 19622, "count": 1 },
+        { "id": 19643, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24561, "count": 1 }
+      ]
+    ],
+    "19660": [
+      [
+        { "id": 19622, "count": 1 },
+        { "id": 19628, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24571, "count": 1 }
+      ]
+    ],
+    "19661": [
+      [
+        { "id": 19622, "count": 1 },
+        { "id": 19636, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24615, "count": 1 }
+      ]
+    ],
+    "19662": [
+      [
+        { "id": 19622, "count": 1 },
+        { "id": 19640, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 24618, "count": 1 }
+      ]
+    ],
+    "19674": [
+      [
+        { "id": 20797, "count": 1 },
+        { "id": 19925, "count": 250 },
+        { "id": 19677, "count": 1 },
+        { "id": 19678, "count": 1 }
+      ]
+    ],
+    "24277": [
+      [
+        { "id": 24276, "count": 250 },
+        { "id": 24277, "count": 1 },
+        { "id": 20799, "count": 5 },
+        { "id": 20796, "count": 5 }
+      ]
+    ],
+    "30703": [
+      [
+        { "id": 29169, "count": 1 },
+        { "id": 19647, "count": 1 },
+        { "id": 19626, "count": 1 },
+        { "id": 19674, "count": 1 }
+      ]
+    ],
+    "30704": [
+      [
+        { "id": 29185, "count": 1 },
+        { "id": 19648, "count": 1 },
+        { "id": 19674, "count": 1 },
+        { "id": 19626, "count": 1 }
+      ]
+    ],
+    "71820": [
+      [
+        { "id": 76530, "count": 2 },
+        { "id": 70867, "count": 2 },
+        { "id": 19675, "count": 77 },
+        { "id": 19976, "count": 250 }
+      ]
+    ],
+    "71972": [
+      [
+        { "id": 76427, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 72083, "count": 1 },
+        { "id": 19621, "count": 1 }
+      ]
+    ],
+    "73239": [
+      [
+        { "id": 74927, "count": 1 },
+        { "id": 72964, "count": 1 },
+        { "id": 20797, "count": 1 },
+        { "id": 46683, "count": 250 }
+      ]
+    ],
+    "74300": [
+      [
+        { "id": 76427, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 71173, "count": 1 },
+        { "id": 19623, "count": 1 }
+      ]
+    ],
+    "77086": [
+      [
+        { "id": 76427, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 76442, "count": 1 },
+        { "id": 19622, "count": 1 }
+      ]
+    ],
+    "78627": [
+      [
+        { "id": 76427, "count": 1 },
+        { "id": 19676, "count": 100 },
+        { "id": 78344, "count": 1 },
+        { "id": 19622, "count": 1 }
+      ]
+    ],
+    "79419": [
+      [
+        { "id": 19621, "count": 1 },
+        { "id": 76427, "count": 1 },
+        { "id": 79445, "count": 100 },
+        { "id": 79418, "count": 100 }
+      ]
+    ],
+    "79839": [
+      [
+        { "id": 19621, "count": 1 },
+        { "id": 76427, "count": 1 },
+        { "id": 79784, "count": 100 },
+        { "id": 79418, "count": 100 }
+      ]
+    ],
+    "80650": [
+      [
+        { "id": 19622, "count": 1 },
+        { "id": 76427, "count": 1 },
+        { "id": 80380, "count": 100 },
+        { "id": 79418, "count": 100 }
+      ]
+    ],
+    "81144": [
+      [
+        { "id": 19622, "count": 1 },
+        { "id": 76427, "count": 1 },
+        { "id": 81051, "count": 100 },
+        { "id": 79418, "count": 100 }
+      ]
+    ],
+    "81684": [
+      [
+        { "id": 76427, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 82069, "count": 100 },
+        { "id": 19621, "count": 1 }
+      ]
+    ],
+    "82003": [
+      [
+        { "id": 19621, "count": 1 },
+        { "id": 76427, "count": 1 },
+        { "id": 81961, "count": 100 },
+        { "id": 79418, "count": 100 }
+      ]
+    ],
+    "85744": [
+      [
+        { "id": 76427, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 86120, "count": 100 },
+        { "id": 19623, "count": 1 }
+      ]
+    ],
+    "86036": [
+      [
+        { "id": 85631, "count": 1 },
+        { "id": 86330, "count": 1 },
+        { "id": 20797, "count": 1 },
+        { "id": 86093, "count": 250 }
+      ]
+    ],
+    "87115": [
+      [
+        { "id": 19621, "count": 1 },
+        { "id": 76427, "count": 1 },
+        { "id": 87031, "count": 100 },
+        { "id": 79418, "count": 100 }
+      ]
+    ],
+    "88060": [
+      [
+        { "id": 19622, "count": 1 },
+        { "id": 76427, "count": 1 },
+        { "id": 87711, "count": 100 },
+        { "id": 79418, "count": 100 }
+      ]
+    ],
+    "88500": [
+      [
+        { "id": 76427, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 88738, "count": 100 },
+        { "id": 19623, "count": 1 }
+      ]
+    ],
+    "89445": [
+      [
+        { "id": 76427, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 89947, "count": 100 },
+        { "id": 19622, "count": 1 }
+      ]
+    ],
+    "90893": [
+      [
+        { "id": 76427, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 90390, "count": 100 },
+        { "id": 19621, "count": 1 }
+      ]
+    ],
+    "95777": [
+      [
+        { "id": 97800, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "95846": [
+      [
+        { "id": 96035, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "95922": [
+      [
+        { "id": 97257, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "96015": [
+      [
+        { "id": 96849, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "96033": [
+      [
+        { "id": 97433, "count": 1 },
+        { "id": 20797, "count": 1 },
+        { "id": 97096, "count": 1 },
+        { "id": 96978, "count": 100 }
+      ]
+    ],
+    "96073": [
+      [
+        { "id": 95740, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "96137": [
+      [
+        { "id": 70867, "count": 1 },
+        { "id": 76530, "count": 1 },
+        { "id": 19675, "count": 38 },
+        { "id": 92687, "count": 5 }
+      ]
+    ],
+    "96161": [
+      [
+        { "id": 97082, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "96354": [
+      [
+        { "id": 96341, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "96493": [
+      [
+        { "id": 95809, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "96790": [
+      [
+        { "id": 97335, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "97027": [
+      [
+        { "id": 96036, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "97066": [
+      [
+        { "id": 96187, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "97088": [
+      [
+        { "id": 96951, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "97281": [
+      [
+        { "id": 95962, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "97412": [
+      [
+        { "id": 97201, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "97552": [
+      [
+        { "id": 96173, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "97804": [
+      [
+        { "id": 97160, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 97655, "count": 1 },
+        { "id": 76427, "count": 1 }
+      ]
+    ],
+    "102376": [
+      [
+        { "id": 103242, "count": 1 },
+        { "id": 70867, "count": 1 },
+        { "id": 76530, "count": 1 },
+        { "id": 19675, "count": 38 }
+      ]
+    ],
+    "102514": [
+      [
+        { "id": 102515, "count": 1 },
+        { "id": 102411, "count": 1 },
+        { "id": 100852, "count": 1 },
+        { "id": 20797, "count": 1 }
+      ]
+    ],
+    "102901": [
+      [
+        { "id": 102342, "count": 1 },
+        { "id": 79418, "count": 100 },
+        { "id": 76427, "count": 1 },
+        { "id": 97655, "count": 1 }
+      ]
+    ],
+    "103973": [
+      [
+        { "id": 103308, "count": 1 },
+        { "id": 19621, "count": 1 },
+        { "id": 103578, "count": 1 },
+        { "id": 103257, "count": 1 }
+      ],
+      [
+        { "id": 103308, "count": 1 },
+        { "id": 19621, "count": 1 },
+        { "id": 103578, "count": 1 },
+        { "id": 102848, "count": 1 }
+      ],
+      [
+        { "id": 103308, "count": 1 },
+        { "id": 19621, "count": 1 },
+        { "id": 103578, "count": 1 },
+        { "id": 103110, "count": 1 }
+      ],
+      [
+        { "id": 103308, "count": 1 },
+        { "id": 19621, "count": 1 },
+        { "id": 103435, "count": 1 },
+        { "id": 103450, "count": 1 }
+      ]
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import { weaponInputs } from "./legendary-weapons";
 import type { ExploreStep } from "@/lib/explore";
 
 const NEAR_COMPLETE = 3;
@@ -180,6 +181,9 @@ export function collectionCard(
     );
     return {
       ...result,
+      browseOnly: missing.some(
+        ({ bit }) => bit.type === "Item" && bit.id !== null && weaponInputs.has(bit.id),
+      ),
       ownedUncredited,
       why: ownedUncredited
         ? result.why + " The next item is in storage but still needs credit."

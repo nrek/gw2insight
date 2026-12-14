@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -23,13 +24,14 @@ export function HitListBuilder({ heading = "Build hit list" }: { heading?: strin
       });
       const body = (await response.json().catch(() => null)) as {
         error?: string;
-        goal?: { id: string };
+        goal?: { id: string; facetId?: string | null };
       } | null;
       if (!response.ok || !body?.goal) {
         setError(body?.error ?? "Could not add that to the hit list.");
         return;
       }
       setPrompt("");
+      if (body.goal.facetId?.startsWith("weapon-")) router.push("/explore/" + body.goal.facetId);
       router.refresh();
     } catch {
       setError("Could not add that to the hit list. Try again.");
@@ -41,6 +43,9 @@ export function HitListBuilder({ heading = "Build hit list" }: { heading?: strin
   return (
     <section className="rounded-xl border border-line bg-panel p-5">
       <h2 className="text-lg font-semibold text-paper">{heading}</h2>
+      <Link className="text-brass underline" href="/explore?weapons=1">
+        Choose a legendary weapon
+      </Link>
       <form onSubmit={add} className="mt-4 grid gap-3">
         <label>
           <span className="sr-only">What are you working on?</span>
@@ -48,7 +53,7 @@ export function HitListBuilder({ heading = "Build hit list" }: { heading?: strin
             name="prompt"
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
-            placeholder="What are you working on?"
+            placeholder="Enter a goal or legendary weapon name"
             maxLength={160}
             aria-label="What are you working on?"
             className="w-full rounded-md border border-line bg-ink px-3 py-2 text-base text-paper outline-none placeholder:text-mute focus:border-brass"

@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { goalProgress, readCharacterContext } from "@/lib/character-context";
+import { weaponFacet } from "./legendary-weapons";
+import { evaluateExploreForProfile } from "./recommendations";
 import { facetById } from "@/lib/explore";
 import { ProfileError } from "@/lib/errors";
 import {
@@ -128,6 +130,9 @@ export function createGoalFromPrompt(
   if (!prompt) throw new ProfileError("Say what you want to work on.", 400);
   if (prompt.length > 160) throw new ProfileError("Keep the goal under 160 characters.", 400);
 
+  const weapon = weaponFacet(prompt);
+  if (weapon && !options.facetId)
+    return createGoalFromFacet(db, profileId, weapon, { focus: options.focus ?? true });
   const parsed = interpretPrompt(prompt);
   if (parsed.kind === "discipline" && (parsed.targetRating! < 1 || parsed.targetRating! > 500)) {
     throw new ProfileError("Crafting ratings go from 1 to 500.", 400);
@@ -187,6 +192,13 @@ export function createGoalFromFacet(
   const recommendation = recommendationFor(db, profileId, facetId);
   if (recommendation?.progress === "done" && facetId.startsWith("collection-"))
     throw new ProfileError("This collection is already complete.", 409);
+  if (
+    recommendation?.progress === "done" &&
+    (facetId.startsWith("weapon-") ||
+      facetId === "mounts-note" ||
+      facetId === "craft-armorsmith-400")
+  )
+    throw new ProfileError("This goal is already complete.", 409);
   if (!facet && !recommendation) throw new ProfileError("That goal is not in Explore.", 404);
 
   const existingId = existingFacetGoal(db, profileId, {
@@ -320,13 +332,21 @@ export function listGoals(db: DatabaseSync, profileId: string): GoalView[] {
     .map((row) => readGoal(db, row.id))
     .filter((goal): goal is GoalView => goal !== null);
   let lookup: ReturnType<typeof collectionLookup> | undefined;
+  let live: Map<string, Recommendation> | undefined;
   for (const goal of goals) {
     const id = goal.facetId;
-    if (!id || (id !== "vault-note" && !id.startsWith("collection-"))) continue;
-    const current =
-      id === "vault-note"
-        ? recommendationFor(db, profileId, id)
-        : (lookup ??= collectionLookup(db, profileId))(id);
+    if (!id || goal.pauseReason) continue;
+    let current: Recommendation | null | undefined;
+    if (id.startsWith("collection-")) current = (lookup ??= collectionLookup(db, profileId))(id);
+    else if (id === "vault-note" || id === "mounts-note" || id.startsWith("weapon-")) {
+      if (!live) {
+        const data = evaluateExploreForProfile(db, profileId);
+        live = new Map(
+          [...data.inProgress, ...data.worthStarting, ...data.browse].map((r) => [r.facetId, r]),
+        );
+      }
+      current = live.get(id);
+    } else continue;
     if (current?.progress === "done") goal.pauseReason = "Complete";
     else if (!current || current.progress === "unknown" || current.next === "Unknown")
       goal.pauseReason = current?.why ?? "Refresh progress to confirm the next action.";
@@ -356,6 +376,15 @@ export function readGoal(db: DatabaseSync, goalId: string): GoalView | null {
   let pauseReason: string | null = null;
   if ((actor !== null || row.discipline) && context.rosterUnverified)
     pauseReason = "Refresh character progress to resume.";
+  else if (row.discipline && targetRating !== null && progress.remaining === 0)
+    pauseReason = "Target rating reached";
+  else if (
+    row.discipline &&
+    targetRating !== null &&
+    !progress.currentRating &&
+    context.bestRating(row.discipline) >= targetRating
+  )
+    pauseReason = "Another character has reached this rating. Switch characters to review.";
   else if (actor !== null && !target)
     pauseReason = "Leveling character unavailable. Review this plan.";
   else if (target && target.level === null) pauseReason = "Refresh this character's level.";
@@ -377,7 +406,7 @@ export function readGoal(db: DatabaseSync, goalId: string): GoalView | null {
         ? null
         : Number(row.current_rating),
     isActive: Number(row.is_active) === 1,
-    facetId: row.facet_id,
+    facetId: row.facet_id ?? weaponFacet(row.prompt),
     characterName: row.discipline ? context.characterName : actor || null,
     pauseReason,
     ratingReason: row.discipline ? progress.ratingReason : null,
@@ -430,6 +459,14 @@ function existingFacetGoal(
     .prepare("SELECT id FROM goals WHERE profile_id = ? AND facet_id = ?")
     .get(profileId, facet.id) as { id: string } | undefined;
   if (linked) return linked.id;
+  if (facet.id.startsWith("weapon-")) {
+    const manual = db
+      .prepare(
+        "SELECT id,prompt FROM goals WHERE profile_id=? AND facet_id IS NULL AND kind='text' ORDER BY is_active DESC, created_at DESC",
+      )
+      .all(profileId) as { id: string; prompt: string }[];
+    return manual.find((g) => weaponFacet(g.prompt) === facet.id)?.id ?? null;
+  }
   if (facet.prompt !== "Armorsmith to 400") return null;
   const prior = db
     .prepare(

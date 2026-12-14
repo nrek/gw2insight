@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import { weaponCards } from "./legendary-weapons";
 import type { DatabaseSync } from "node:sqlite";
 import type { CharacterContext, Rating } from "@/lib/character-context";
 import { readCharacterContext } from "@/lib/character-context";
@@ -47,6 +48,7 @@ export function levelingActor(id: string | null): string | null {
 }
 
 export type Recommendation = {
+  browseOnly?: boolean;
   ownedUncredited?: boolean;
   prerequisite?: string;
   effortUnit?: string;
@@ -77,6 +79,7 @@ type Owned = { inventory: "known" | "partial" | "missing"; counts: Map<number, n
 export function exploreRecommendations(input: {
   characterName: string | null;
   armorsmith: Rating;
+  trainedSmith?: boolean;
   recipeIds: number[];
   owned: Owned;
   vaultDaily: unknown | null;
@@ -92,6 +95,7 @@ export function exploreRecommendations(input: {
 }): ExploreBoard {
   const checks: Recommendation[] = [
     ...listFacets().map((facet) => checkFacet(facet.id, input)),
+    ...weaponCards(input.owned, input.snapshots?.get("legendaryarmory")),
     ...discoverCollections({
       progress: input.collections?.progress ?? null,
       definitions: input.collections?.definitions ?? [],
@@ -100,8 +104,18 @@ export function exploreRecommendations(input: {
       inventory: input.owned.inventory,
     }),
   ];
-  const inProgress = orderPartial(checks.filter((item) => item.progress === "partial"));
-  const worthStarting = checks
+  // Browse remains searchable even when evidence is too weak to recommend a goal.
+  const eligible = checks.filter(
+    (item) =>
+      !item.browseOnly &&
+      item.facetId !== "legendary-note" &&
+      !(
+        item.facetId === "craft-armorsmith-400" &&
+        (input.trainedSmith || !input.armorsmith.value || input.armorsmith.active === false)
+      ),
+  );
+  const inProgress = orderPartial(eligible.filter((item) => item.progress === "partial"));
+  const worthStarting = eligible
     .filter((item) => item.progress === "zero" && !item.blocked)
     .sort(
       (a, b) =>
@@ -138,11 +152,12 @@ export function evaluateExploreForProfile(db: DatabaseSync, profileId: string): 
   return exploreRecommendations({
     activities: readActivityPreferences(db, profileId),
     characterName: context.characterName,
+    trainedSmith: context.bestRating("Armorsmith") >= 400,
     armorsmith: context.rosterUnverified
       ? { value: null, reason: "Refresh character progress." }
       : context.discipline("Armorsmith"),
     recipeIds: context.recipeIds,
-    owned: ownedForProfile(db, profileId),
+    owned: ownedForProfile(db, profileId, true),
     vaultDaily: snapshots.get("vault_daily")?.error
       ? null
       : (snapshots.get("vault_daily")?.payload ?? null),
@@ -168,7 +183,11 @@ export function evaluateExploreForProfile(db: DatabaseSync, profileId: string): 
 export function facetForRecommendation(item: Recommendation): ExploreFacet {
   return {
     id: item.facetId,
-    group: item.facetId.startsWith("collection-") ? "Achievements and collections" : item.scope,
+    group: item.facetId.startsWith("weapon-")
+      ? "Legendary weapons"
+      : item.facetId.startsWith("collection-")
+        ? "Achievements and collections"
+        : item.scope,
     name: item.name,
     summary: item.why,
     benefit: item.benefits,
@@ -237,6 +256,7 @@ export function hitListSuggestions(
       item.checked &&
       evaluateActivityRequirement(facetActivity(item.facetId), activities).included &&
       item.facetId !== "loose-ends-note" &&
+      item.facetId !== "craft-armorsmith-400" &&
       !savedFacets.has(item.facetId),
   );
 }
@@ -465,7 +485,8 @@ function checkAccountFacet(
   }
 
   if (facetId === "mounts-note") {
-    if (!snapshots.has("mount_types")) return unavailable("mount_types", "Mount unlocks");
+    if (!Array.isArray(snapshots.get("mount_types")))
+      return unavailable("mount_types", "Mount unlocks");
     const unlocked = unlockedMountIds(snapshots.get("mount_types"));
     const locked = MOUNT_ROUTES.filter((mount) => !unlocked.has(mount.id));
     const next = locked[0];
@@ -475,7 +496,7 @@ function checkAccountFacet(
       progress: locked.length === 0 ? "done" : unlocked.size > 0 ? "partial" : "zero",
       effortUnit: "mounts",
       remainingWork: locked.length,
-      why: `${unlocked.size} of ${MOUNT_ROUTES.length} verified mount families are unlocked on this account.`,
+      why: `${MOUNT_ROUTES.length - locked.length} of ${MOUNT_ROUTES.length} verified mount families are unlocked on this account.`,
       remains: next
         ? `${locked.length} verified ${locked.length === 1 ? "family remains" : "families remain"}; mastery training may still be unfinished on unlocked mounts.`
         : "All verified mount families are unlocked; individual mastery tiers may still remain.",
@@ -707,7 +728,7 @@ function checkAccountFacet(
     return {
       ...base,
       name: "Choose the next legendary project",
-      progress: copies > 0 ? "partial" : "zero",
+      progress: "zero",
       remainingWork: null,
       why: `${copies} legendary ${copies === 1 ? "copy is" : "copies are"} recorded in the account armory.`,
       remains: "The API does not identify which unowned legendary route is currently intended.",

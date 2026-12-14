@@ -290,6 +290,7 @@ function parseWindow(value: string | null | undefined) {
 
 function compareItems(a: TodayItem, b: TodayItem) {
   return (
+    Number(b.intent.active) - Number(a.intent.active) ||
     b.rankScore - a.rankScore ||
     a.goalId.localeCompare(b.goalId) ||
     a.actionId.localeCompare(b.actionId) ||

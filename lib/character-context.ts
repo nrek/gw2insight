@@ -28,6 +28,7 @@ export type CharacterContext = {
   character: Record<string, unknown> | null;
   unavailableReason: string | null;
   discipline: (name: string) => Rating;
+  bestRating: (name: string) => number;
 };
 
 export function readCharacterContext(db: DatabaseSync, profileId: string): CharacterContext {
@@ -83,6 +84,8 @@ export function readCharacterContext(db: DatabaseSync, profileId: string): Chara
         : null,
     character: chosen?.raw ?? null,
     unavailableReason: chosen ? null : reason,
+    bestRating: (name: string) =>
+      Math.max(0, ...characters.map((c) => disciplineRating(c, name, reason).value ?? 0)),
     discipline: (name: string) => disciplineRating(chosen, name, reason),
   };
 }

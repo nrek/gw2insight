@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { SavedCraftCard } from "@/components/craft-batch";
 import { HitListCard } from "@/components/hit-list-card";
 import { getDb } from "@/lib/db";
@@ -14,7 +14,11 @@ export default async function GoalPage({ params }: { params: Promise<{ goalId: s
   const goal = readGoal(db, goalId);
   if (!active || !goal || goal.profileId !== active.id) notFound();
   const hit = await hitFromGoal(db, goal);
-  const useLiveProgress = goal.facetId?.startsWith("collection-") || goal.facetId === "vault-note";
+  if (goal.facetId?.startsWith("weapon-")) redirect("/explore/" + goal.facetId);
+  const useLiveProgress =
+    goal.facetId === "mounts-note" ||
+    goal.facetId?.startsWith("collection-") ||
+    goal.facetId === "vault-note";
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 pt-2">
