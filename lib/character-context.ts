@@ -6,6 +6,7 @@ export type RosterEntry = {
   name: string;
   profession: string;
   level: number | null;
+  crafting?: { discipline: string; rating: number }[];
 };
 
 export type Rating = {
@@ -72,6 +73,20 @@ export function readCharacterContext(db: DatabaseSync, profileId: string): Chara
         name: character.name,
         profession: character.profession,
         level: character.level,
+        crafting: (character.crafting ?? [])
+          .flatMap((entry) => {
+            if (
+              !entry ||
+              typeof entry.discipline !== "string" ||
+              !entry.discipline.trim() ||
+              typeof entry.rating !== "number" ||
+              !Number.isInteger(entry.rating) ||
+              entry.rating <= 0
+            )
+              return [];
+            return [{ discipline: entry.discipline.trim(), rating: entry.rating }];
+          })
+          .sort((a, b) => b.rating - a.rating),
       }))
       .sort(byLevel),
     characterName: chosen?.name ?? null,

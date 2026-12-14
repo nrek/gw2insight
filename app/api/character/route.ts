@@ -11,6 +11,10 @@ export async function POST(request: Request) {
   try {
     const profile = await getActiveProfile();
     if (!profile) return NextResponse.json({ error: "Choose a profile first." }, { status: 400 });
+    const expected = request.headers.get("x-expected-profile");
+    if (expected && expected !== profile.id) {
+      return NextResponse.json({ error: "The active profile changed." }, { status: 409 });
+    }
     const body = (await readJson(request)) as { name?: unknown } | null;
     if (!body || typeof body.name !== "string" || !body.name.trim()) {
       return NextResponse.json({ error: "Choose a character." }, { status: 400 });

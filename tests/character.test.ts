@@ -34,6 +34,40 @@ function snapshot(
   );
 }
 
+test("onboarding shows only reported ranks for each character in the active profile", () => {
+  const db = memoryDb();
+  const a = createProfile(db, { name: "Aster" });
+  const b = createProfile(db, { name: "Birch" });
+  snapshot(db, a.id, [
+    {
+      name: "River",
+      profession: "Ranger",
+      level: 37,
+      crafting: [
+        { discipline: "Chef", rating: 0 },
+        { discipline: "Scribe", rating: 75 },
+        { discipline: "Tailor", rating: 222 },
+        null,
+        { rating: 500 },
+      ],
+    },
+    { name: "Sky", level: 2 },
+  ]);
+  const { roster } = readCharacterContext(db, a.id);
+  assert.deepEqual(
+    roster.map((r) => r.crafting),
+    [
+      [
+        { discipline: "Tailor", rating: 222 },
+        { discipline: "Scribe", rating: 75 },
+      ],
+      [],
+    ],
+  );
+  assert.deepEqual(readCharacterContext(db, b.id).roster, []);
+  db.close();
+});
+
 test("the selected character rating replaces the account maximum", () => {
   const db = memoryDb();
   const beta = createProfile(db, { name: "beta", apiKey: "beta-key", permissions: ["characters"] });

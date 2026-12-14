@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { faCaretDown, faCaretUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { fieldEnabled, routeScene } from "@/lib/field";
@@ -11,6 +11,7 @@ import background from "../.assets/background.png";
 import { BrandLogo } from "@/components/brand-logo";
 import { ActivityControls } from "@/components/activity-controls";
 import { CharacterPicker, type RosterChoice } from "@/components/character-picker";
+import { preparationStep } from "@/lib/first-today";
 import { FirstTodayPreparation } from "@/components/first-today-preparation";
 import { ProfileMark, ProfileSelect } from "@/components/profile-select";
 import { SyncBar } from "@/components/sync-bar";
@@ -373,7 +374,16 @@ function NavChildren({
   );
 }
 
-export function AppShell({
+export function AppShell(props: Parameters<typeof ProfileShell>[0]) {
+  return (
+    <ProfileShell
+      key={JSON.stringify([props.activeId, props.entered, props.hasApiKey])}
+      {...props}
+    />
+  );
+}
+
+function ProfileShell({
   profiles,
   activeId,
   entered,
@@ -458,6 +468,14 @@ export function AppShell({
     currentResource: null as string | null,
   });
   const [firstTodayError, setFirstTodayError] = useState<string | null>(null);
+  // The core snapshot refresh must not cancel the in-flight full sync or dismiss the picker.
+  const [firstRun, setFirstRun] = useState(needsFirstToday);
+  const [finished, setFinished] = useState(false);
+  const [choice, setChoice] = useState<string | null>(null);
+  const [saving, setSaving] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState(false);
+  const preparing = firstRun || needsFirstToday;
+  const scheduleTime = preparing ? null : lastCheckedAt;
   const [retryNonce, setRetryNonce] = useState(0);
   const active = profiles.find((profile) => profile.id === activeId) ?? null;
 
@@ -477,12 +495,8 @@ export function AppShell({
     let syncing = false;
     let shellPainted = false;
     const refreshInterval = 5 * 60_000;
-    const checkedAt = lastCheckedAt ? Date.parse(lastCheckedAt) : Number.NaN;
-    let nextDueAt = needsFirstToday
-      ? 0
-      : Number.isFinite(checkedAt)
-        ? checkedAt + refreshInterval
-        : 0;
+    const checkedAt = scheduleTime ? Date.parse(scheduleTime) : Number.NaN;
+    let nextDueAt = preparing ? 0 : Number.isFinite(checkedAt) ? checkedAt + refreshInterval : 0;
 
     async function readProgress() {
       if (!syncing || cancelled) return;
@@ -509,10 +523,10 @@ export function AppShell({
         if (
           body.shellReady === true &&
           !shellPainted &&
-          (needsFirstToday || rosterRef.current.length === 0)
+          (preparing || rosterRef.current.length === 0)
         ) {
           shellPainted = true;
-          refreshKeepingScroll(() => refreshPage.current());
+          refreshPage.current();
         }
       } catch {
         // The bar keeps the last reading until this sync ends.
@@ -536,6 +550,7 @@ export function AppShell({
       try {
         const response = await fetch("/api/sync", {
           method: "POST",
+          signal: preparing ? AbortSignal.timeout(90000) : undefined,
           headers: activeId ? { "x-expected-profile": activeId } : undefined,
         });
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -546,7 +561,12 @@ export function AppShell({
         }
         if (!cancelled) {
           setSync((current) => ({ ...current, currentResource: null, shellReady: true }));
-          refreshKeepingScroll(() => refreshPage.current());
+          if (preparing) {
+            startTransition(() => {
+              refreshPage.current();
+              setFinished(true);
+            });
+          } else refreshKeepingScroll(() => refreshPage.current());
         }
       } catch {
         if (!cancelled) setFirstTodayError("The account refresh could not reach the server.");
@@ -581,15 +601,35 @@ export function AppShell({
       window.clearInterval(poll);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [entered, hasApiKey, activeId, needsFirstToday, lastCheckedAt, retryNonce]);
+  }, [entered, hasApiKey, activeId, preparing, scheduleTime, retryNonce]);
 
-  const firstTodayStage = firstTodayError
-    ? "failed"
-    : sync.shellReady
-      ? "assembling"
-      : sync.done >= 2
-        ? "checking"
-        : "reading";
+  const step = preparationStep(!needsFirstToday, roster.length, choice, finished);
+  useEffect(() => {
+    if (preparing && step === "ready") setFirstRun(false);
+  }, [preparing, step]);
+
+  async function selectCharacter(name: string) {
+    if (saving || !activeId) return;
+    setSaving(name);
+    setSaveError(false);
+    try {
+      const res = await fetch("/api/character", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-expected-profile": activeId },
+        body: JSON.stringify({ name }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!res.ok) throw new Error();
+      startTransition(() => {
+        router.refresh();
+        setChoice(name);
+        setSaving(null);
+      });
+    } catch {
+      setSaveError(true);
+      setSaving(null);
+    }
+  }
 
   async function leaveProfile() {
     setPendingId("switch");
@@ -601,6 +641,7 @@ export function AppShell({
     }
   }
 
+  if (process.env.NODE_ENV === "development" && pathname === "/onboarding-preview") return children;
   if (!entered) {
     return (
       <>
@@ -610,6 +651,27 @@ export function AppShell({
     );
   }
 
+  if (preparing && (pathname === "/" || pathname === "/app") && step !== "ready") {
+    return (
+      <FirstTodayPreparation
+        step={saving ? "building" : step}
+        roster={needsFirstToday ? [] : roster}
+        selected={saving ?? choice}
+        progress={sync}
+        error={
+          firstTodayError ||
+          (finished && needsFirstToday ? "Your account data isn’t ready yet." : null)
+        }
+        saveError={saveError}
+        onPick={selectCharacter}
+        onContinue={() => setFirstRun(false)}
+        onRetry={() => {
+          setFinished(false);
+          setRetryNonce((n) => n + 1);
+        }}
+      />
+    );
+  }
   const profileButton = active ? (
     <button
       type="button"
@@ -769,15 +831,7 @@ export function AppShell({
             </>
           )}
           <main className="@container/workspace flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] xl:px-8 xl:pb-10">
-            {needsFirstToday ? (
-              <FirstTodayPreparation
-                stage={firstTodayStage}
-                error={firstTodayError}
-                onRetry={() => setRetryNonce((value) => value + 1)}
-              />
-            ) : (
-              children
-            )}
+            {children}
           </main>
         </div>
       </div>

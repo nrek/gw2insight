@@ -4,11 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { MenuSelect } from "@/components/menu-select";
 
-export type RosterChoice = {
-  name: string;
-  profession: string;
-  level: number | null;
-};
+export type RosterChoice = import("@/lib/character-context").RosterEntry;
 
 export function CharacterPicker({
   roster,

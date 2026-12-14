@@ -1,7 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { firstTodayObservation, firstTodaySnapshotState } from "../lib/first-today";
+import {
+  preparationStep,
+  firstTodayObservation,
+  firstTodaySnapshotState,
+} from "../lib/first-today";
 import type { SnapshotRow, SnapshotResource } from "../lib/snapshots";
+
+test("first sync gates Today until a character is chosen and the sync finishes", () => {
+  assert.equal(preparationStep(false, 0, null, false), "reading");
+  assert.equal(preparationStep(true, 0, null, false), "checking");
+  assert.equal(preparationStep(true, 0, null, true), "limited");
+  assert.equal(preparationStep(true, 1, null, false), "building");
+  assert.equal(preparationStep(true, 1, null, true), "ready");
+  assert.equal(preparationStep(true, 12, null, true), "pick");
+  assert.equal(preparationStep(true, 2, "River", false), "building");
+  assert.equal(preparationStep(true, 2, "River", true), "ready");
+});
 
 function row(
   resource: SnapshotResource,

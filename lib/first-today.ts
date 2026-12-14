@@ -1,5 +1,18 @@
 import type { SnapshotResource, SnapshotRow } from "@/lib/snapshots";
 
+// Keep first-run decisions independent of character names, levels and account goals.
+export function preparationStep(
+  ready: boolean,
+  count: number,
+  choice: string | null,
+  synced: boolean,
+) {
+  if (!ready) return "reading";
+  if (!count) return synced ? "limited" : "checking";
+  if (count > 1 && !choice) return "pick";
+  return synced ? "ready" : "building";
+}
+
 export const FIRST_TODAY_CORE_RESOURCES = [
   "account",
   "characters",
