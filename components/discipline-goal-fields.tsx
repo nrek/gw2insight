@@ -4,7 +4,12 @@ import { useEffect, useState } from "react";
 import type { findGoalRecipes, GoalRecipe } from "@/lib/insight/discipline-goals";
 
 type Results = ReturnType<typeof findGoalRecipes>;
-type StationRatings = { character: string; discipline: string; rating: number }[];
+type StationRatings = {
+  character: string;
+  discipline: string;
+  rating: number;
+  active?: boolean | null;
+}[];
 const fieldClass = "rounded-md border border-line bg-ink px-3 py-2";
 
 export function DisciplineGoalFields({
@@ -12,6 +17,7 @@ export function DisciplineGoalFields({
   characters,
   discipline,
   disciplines,
+  showAll,
   item,
   itemIntent,
   initial,
@@ -22,6 +28,7 @@ export function DisciplineGoalFields({
   characters: string[];
   discipline: string;
   disciplines: readonly string[];
+  showAll: boolean;
   item: GoalRecipe | null;
   itemIntent: boolean;
   initial: Results;
@@ -35,6 +42,19 @@ export function DisciplineGoalFields({
   const [query, setQuery] = useState("");
   const [loaded, setLoaded] = useState<{ key: string; result: Results }>();
   const [failedKey, setFailedKey] = useState<string>();
+  function optionsFor(name: string) {
+    const rows = ratings.filter((r) => r.character === name);
+    const active = disciplines.filter((d) =>
+      rows.some((r) => r.discipline === d && r.active === true),
+    );
+    const rest = disciplines.filter(
+      (d) =>
+        !active.includes(d) &&
+        (showAll || !rows.some((r) => r.discipline === d && r.active === false)),
+    );
+    return { active, rest };
+  }
+  const { active, rest } = optionsFor(actor);
   const rating =
     ratings.find((r) => r.character === actor && r.discipline === station)?.rating ?? null;
   const lookup = new URLSearchParams({
@@ -111,7 +131,18 @@ export function DisciplineGoalFields({
         <select
           name="character"
           value={actor}
-          onChange={(event) => setActor(event.target.value)}
+          onChange={(event) => {
+            const next = event.target.value;
+            const options = optionsFor(next);
+            setActor(next);
+            setStation(
+              options.active.includes(station)
+                ? station
+                : (options.active[0] ?? options.rest[0] ?? station),
+            );
+            setSelected(null);
+            setQuery("");
+          }}
           className={fieldClass}
         >
           {!characters.includes(actor) ? (
@@ -134,9 +165,23 @@ export function DisciplineGoalFields({
           }}
           className={fieldClass}
         >
-          {disciplines.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
+          {active.length > 0 && (
+            <optgroup label="Active disciplines">
+              {active.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </optgroup>
+          )}
+          {!active.includes(station) && !rest.includes(station) && (
+            <option value={station}>{station} (inactive)</option>
+          )}
+          {rest.length > 0 && (
+            <optgroup label="Other disciplines">
+              {rest.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </optgroup>
+          )}
         </select>
       </label>
       <label className="grid gap-1">

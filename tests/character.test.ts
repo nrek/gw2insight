@@ -44,9 +44,10 @@ test("onboarding shows only reported ranks for each character in the active prof
       profession: "Ranger",
       level: 37,
       crafting: [
-        { discipline: "Chef", rating: 0 },
+        { discipline: "Chef", rating: 0, active: true },
+        { discipline: "Weaponsmith", rating: 500, active: false },
         { discipline: "Scribe", rating: 75 },
-        { discipline: "Tailor", rating: 222 },
+        { discipline: "Tailor", rating: 222, active: true },
         null,
         { rating: 500 },
       ],
@@ -60,6 +61,7 @@ test("onboarding shows only reported ranks for each character in the active prof
       [
         { discipline: "Tailor", rating: 222 },
         { discipline: "Scribe", rating: 75 },
+        { discipline: "Chef", rating: 0 },
       ],
       [],
     ],

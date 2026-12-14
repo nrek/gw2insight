@@ -81,7 +81,9 @@ export function readCharacterContext(db: DatabaseSync, profileId: string): Chara
               !entry.discipline.trim() ||
               typeof entry.rating !== "number" ||
               !Number.isInteger(entry.rating) ||
-              entry.rating <= 0
+              entry.active === false ||
+              entry.rating < 0 ||
+              (entry.rating === 0 && entry.active !== true)
             )
               return [];
             return [{ discipline: entry.discipline.trim(), rating: entry.rating }];
@@ -152,7 +154,7 @@ function disciplineRating(
     return { value: null, reason: "Crafting was not in this character snapshot.", active: null };
   const entry = character.crafting.find(
     (row) =>
-      typeof row.discipline === "string" &&
+      typeof row?.discipline === "string" &&
       row.discipline.toLowerCase() === discipline.toLowerCase(),
   );
   if (!entry || typeof entry.rating !== "number") return { value: 0, reason: null, active: null };
@@ -160,7 +162,7 @@ function disciplineRating(
   if (active === false) {
     return {
       value: entry.rating,
-      reason: "This discipline is learned, and it is not the active one on this character.",
+      reason: "This character has learned this discipline, but it is currently inactive.",
       active: false,
     };
   }

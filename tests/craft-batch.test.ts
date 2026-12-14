@@ -537,6 +537,39 @@ function fixture() {
   return { db, profile, save };
 }
 
+test("two active disciplines on one character retain separate pins and live ratings", () => {
+  const { db, profile } = fixture();
+  try {
+    const second = { ...request, discipline: "Tailor" as const };
+    function update(rating: number) {
+      saveSnapshot(db, profile.id, "characters", {
+        ok: true,
+        payload: [
+          {
+            name: request.actor,
+            crafting: [
+              { discipline: "Artificer", rating: 500, active: false },
+              { discipline: request.discipline, rating: 103, active: true },
+              { discipline: second.discipline, rating, active: true },
+            ],
+          },
+        ],
+      });
+    }
+    update(0);
+    const firstId = pinCraft(db, profile.id, request);
+    const secondId = pinCraft(db, profile.id, second);
+    assert.notEqual(firstId, secondId);
+    assert.equal(readCraftSource(db, profile.id, second).input.rating, 0);
+    update(87);
+    assert.equal(readCraftSource(db, profile.id, request).input.rating, 103);
+    assert.equal(readCraftSource(db, profile.id, second).input.rating, 87);
+    assert.equal(listInsightGoals(db, profile.id).filter((g) => g.pinned).length, 2);
+  } finally {
+    db.close();
+  }
+});
+
 test("actor-bound stacks, last-good storage, profile isolation, and idempotent pin/refresh", async () => {
   const { db, profile, save } = fixture();
   try {

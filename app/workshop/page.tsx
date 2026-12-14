@@ -143,7 +143,10 @@ export default async function WorkshopPage({
   const crafting = context?.character?.crafting ?? null;
   const stations = activeStations(crafting);
   const station = pickStation(stations, disciplineQuery);
-  const bands = station ? ratingBands(station.rating) : [];
+  const visibleStations = station ? [station] : stations;
+  const bands = visibleStations.length
+    ? ratingBands(Math.max(...visibleStations.map((s) => s.rating)))
+    : [];
   const band =
     ratingQuery != null && /^\d+$/.test(ratingQuery) && bands.includes(Number(ratingQuery))
       ? Number(ratingQuery)
@@ -151,7 +154,7 @@ export default async function WorkshopPage({
   const craftables =
     view === "make"
       ? listCraftables(db, {
-          stations: station ? [station] : [],
+          stations: visibleStations,
           counts: eligible.counts,
           known: new Set([...(accountRecipes ?? []), ...(context?.recipeIds ?? [])]),
           unlockCoverage: accountRecipes !== null,
@@ -247,16 +250,19 @@ export default async function WorkshopPage({
         ])
       : new Map<number, CatalogItem>();
 
-  const stationFilters = station ? (
+  const stationFilters = stations.length ? (
     <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
       <QuerySelect
         name="discipline"
         label="Discipline"
-        value={station.discipline}
-        options={stations.map((entry) => ({
-          value: entry.discipline,
-          label: `${entry.discipline} (${entry.rating})`,
-        }))}
+        value={station?.discipline ?? ""}
+        options={[
+          { value: "", label: "All active disciplines" },
+          ...stations.map((entry) => ({
+            value: entry.discipline,
+            label: `${entry.discipline} (${entry.rating})`,
+          })),
+        ]}
       />
       <QuerySelect
         name="rating"
@@ -489,7 +495,10 @@ export default async function WorkshopPage({
           {craftables.rows.map((row) => {
             const output = catalog.get(row.outputItemId);
             return (
-              <article key={row.recipeId} className="rounded-xl border border-line px-4 py-4">
+              <article
+                key={`${row.discipline}-${row.recipeId}`}
+                className="rounded-xl border border-line px-4 py-4"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="flex min-w-0 items-center gap-2.5 font-display text-2xl">
                     <ItemTip
@@ -592,13 +601,16 @@ export default async function WorkshopPage({
                 ? "No discoverable recipe matches this search by output or ingredient name."
                 : band !== null
                   ? `No discovery in the ${band}–${band + 49} band has enough parts in eligible stock.`
-                  : "No undiscovered recipe at this station has most of its parts in eligible stock yet."}
+                  : "No undiscovered recipe in this selection has most of its parts in eligible stock yet."}
             </p>
           ) : null}
           {discoveries.rows.map((row) => {
             const output = discoveryCatalog.get(row.outputItemId);
             return (
-              <article key={row.recipeId} className="rounded-xl border border-line px-4 py-4">
+              <article
+                key={`${row.discipline}-${row.recipeId}`}
+                className="rounded-xl border border-line px-4 py-4"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="flex min-w-0 items-center gap-2.5 font-display text-2xl">
                     <ItemTip

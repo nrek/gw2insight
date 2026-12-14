@@ -4,7 +4,7 @@ import { CraftBatchCard } from "@/components/craft-batch";
 import { DisciplineGoalFields } from "@/components/discipline-goal-fields";
 import { CRAFTING_DISCIPLINES } from "@/lib/insight/catalog";
 import { craftRequest } from "@/lib/insight/batch";
-import { craftHistory, issueBatch, readCraftPin } from "@/lib/insight/craft-goals";
+import { craftHref, craftHistory, issueBatch, readCraftPin } from "@/lib/insight/craft-goals";
 import {
   disciplineGoalId,
   disciplineRecipe,
@@ -57,7 +57,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
   const context = active ? readCharacterContext(db, active.id) : null;
   const character =
     (typeof query.character === "string" ? query.character : context?.characterName) || "";
-  const targetRating = Number(query.rating || 400);
+
   const quantity = Number(query.quantity || 6);
   const item = disciplineGoalId(query.item);
   const freshness = active ? profileFreshness(db, active.id) : null;
@@ -65,13 +65,33 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
   const learned = learnedDisciplines(
     Array.isArray(combined) ? combined.find((c) => c?.name === character)?.crafting : null,
   );
-  const trained = learned.find((row) => row.active !== false && isDiscipline(row.name));
+  const trained =
+    learned.find((row) => row.active === true && isDiscipline(row.name)) ??
+    learned.find((row) => row.active === null && isDiscipline(row.name));
   const discipline =
     typeof query.discipline === "string" && isDiscipline(query.discipline)
       ? query.discipline
       : trained && isDiscipline(trained.name)
         ? trained.name
         : CRAFTING_DISCIPLINES[0];
+  const targetRating = Number(
+    query.rating ||
+      (discipline !== "Jeweler" &&
+      discipline !== "Scribe" &&
+      learned.some(
+        (row) => row.name === discipline && typeof row.rating === "number" && row.rating >= 400,
+      )
+        ? 500
+        : 400),
+  );
+  const pins = active
+    ? listInsightGoals(db, active.id)
+        .filter((goal) => goal.pinned)
+        .flatMap((goal) => {
+          const pin = readCraftPin(goal);
+          return pin && pin.request.actor === character ? [pin.request] : [];
+        })
+    : [];
   const request =
     !plannerOpen || item === null
       ? null
@@ -109,16 +129,19 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
   const history = view && active ? craftHistory(db, active.id, saved?.id ?? "", view) : undefined;
   if (saved && view) issueBatch(db, saved.id, view);
 
-  const inactive = new Set(learned.filter((row) => row.active === false).map((row) => row.name));
-  const options = showAll
-    ? CRAFTING_DISCIPLINES
-    : CRAFTING_DISCIPLINES.filter((name) => name === discipline || !inactive.has(name));
   const ratings = Array.isArray(combined)
     ? combined.flatMap((c) =>
         typeof c?.name === "string"
           ? learnedDisciplines(c.crafting).flatMap((d) =>
               typeof d.rating === "number"
-                ? [{ character: c.name as string, discipline: d.name, rating: d.rating }]
+                ? [
+                    {
+                      character: c.name as string,
+                      discipline: d.name,
+                      rating: d.rating,
+                      active: d.active,
+                    },
+                  ]
                 : [],
             )
           : [],
@@ -128,7 +151,12 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
     view?.input.rating ??
     ratings.find((r) => r.character === character && r.discipline === discipline)?.rating;
   if (view?.input.rating != null) {
-    ratings.unshift({ character, discipline, rating: view.input.rating });
+    ratings.unshift({
+      character,
+      discipline,
+      rating: view.input.rating,
+      active: view.input.active,
+    });
   }
   const selectedRecipe = item
     ? (view?.input.recipes.find(
@@ -185,7 +213,11 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
           All
         </Link>
       </div>
-      <DisciplineList rows={showAll ? learned : learned.filter((row) => row.active !== false)} />
+      <DisciplineList
+        character={character}
+        pins={pins}
+        rows={showAll ? learned : learned.filter((row) => row.active === true)}
+      />
       <details className="mt-4" open={plannerOpen || undefined}>
         <summary className="w-fit cursor-pointer list-none rounded-full bg-bronze-muted px-4 py-2 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
           Track New Goal
@@ -200,7 +232,8 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
             character={character}
             characters={context?.roster.map((row) => row.name) ?? []}
             discipline={discipline}
-            disciplines={options}
+            disciplines={CRAFTING_DISCIPLINES}
+            showAll={showAll}
             item={selectedRecipe ? goalRecipe(selectedRecipe) : null}
             itemIntent={item !== 0}
             initial={findGoalRecipes(db, discipline, "", currentRating ?? 0)}
@@ -278,9 +311,19 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
   );
 }
 
-function DisciplineList({ rows }: { rows: LearnedDiscipline[] }) {
+function DisciplineList({
+  rows,
+  character,
+  pins,
+}: {
+  rows: LearnedDiscipline[];
+  character: string;
+  pins: Parameters<typeof craftHref>[0][];
+}) {
   if (rows.length === 0)
-    return <p className="mt-4 text-sm text-mute">No active discipline on this character.</p>;
+    return (
+      <p className="mt-4 text-sm text-mute">No matching disciplines found for this character.</p>
+    );
   return (
     <ul className="mt-4 flex flex-col gap-2">
       {rows.map((row) => (
@@ -289,6 +332,25 @@ function DisciplineList({ rows }: { rows: LearnedDiscipline[] }) {
           <p className="text-sm text-mute">
             Rating {row.rating}. {row.label}.
           </p>
+          {pins
+            .filter((pin) => pin.discipline === row.name)
+            .map((pin) => (
+              <Link
+                key={craftHref(pin)}
+                className="mt-2 block text-sm text-selection underline"
+                href={craftHref(pin)}
+              >
+                {pin.intent === "level" ? "Tracking to " + pin.target : "View pinned recipe"}
+              </Link>
+            ))}
+          {row.active && isDiscipline(row.name) && (
+            <Link
+              className="mt-2 inline-block text-sm text-brass underline"
+              href={"/disciplines?" + new URLSearchParams({ character, discipline: row.name })}
+            >
+              Plan a goal for {row.name}
+            </Link>
+          )}
         </li>
       ))}
     </ul>

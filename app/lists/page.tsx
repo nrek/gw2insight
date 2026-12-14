@@ -93,7 +93,13 @@ export default async function HitListPage({
             id: goal.id,
             title: goal.title,
             prompt: goal.prompt,
-            liveProgress: goal.liveAdvice?.why,
+            liveProgress:
+              goal.discipline &&
+              goal.targetRating &&
+              goal.currentRating != null &&
+              goal.characterName
+                ? `${goal.characterName} · ${goal.discipline} ${goal.currentRating}/${goal.targetRating}${goal.ratingReason ? " · " + goal.ratingReason : ""}`
+                : goal.liveAdvice?.why,
             isActive: goal.isActive,
             pauseReason: goal.pauseReason,
             doneCount: goal.steps.filter((step) => step.done).length,

@@ -8,6 +8,7 @@ import type { RefinementView } from "../lib/refinements";
 import {
   activeStations,
   listCraftables,
+  listDiscoveries,
   pickStation,
   ratingBands,
 } from "../lib/workshop-craftables";
@@ -54,6 +55,53 @@ test("active stations ignore inactive, unknown, and malformed disciplines", () =
     null,
   ]);
   assert.deepEqual(stations, [{ discipline: "Chef", rating: 400 }]);
+});
+
+test("both active stations contribute recipes and discoveries at their own ratings", () => {
+  const db = openDatabase(":memory:");
+  try {
+    const stations = activeStations([
+      { discipline: "Chef", rating: 0, active: true },
+      { discipline: "Tailor", rating: 120, active: true },
+      { discipline: "Jeweler", rating: 500, active: false },
+    ]);
+    const rows = [
+      recipe({ id: 99001, name: "Apple", discipline: "Chef" }),
+      recipe({ id: 99002, name: "Cloth", discipline: "Tailor", minRating: 110 }),
+      recipe({ id: 99003, name: "Soup", discipline: "Chef", minRating: 10 }),
+    ];
+    index(db, [
+      ...rows,
+      ...rows.map((r) => ({
+        ...r,
+        id: r.id + 10,
+        unlock: "discoverable" as const,
+        ingredients: [...r.ingredients, { itemId: 2, name: "Fiber", count: 1 }],
+      })),
+    ]);
+    const params = {
+      stations,
+      counts: new Map([[1, 4]]),
+      known: new Set<number>(),
+      unlockCoverage: true,
+    };
+    assert.deepEqual(
+      listCraftables(db, params).rows.map((r) => r.discipline),
+      ["Tailor", "Chef"],
+    );
+    assert.deepEqual(
+      listDiscoveries(db, { ...params, station: null }).rows.map((r) => r.discipline),
+      ["Tailor", "Chef"],
+    );
+    assert.deepEqual(
+      listDiscoveries(db, { ...params, station: pickStation(stations, "Chef") }).rows.map(
+        (r) => r.discipline,
+      ),
+      ["Chef"],
+    );
+  } finally {
+    db.close();
+  }
 });
 
 test("craftables honor rating, stock, and refinement exclusion, sorted rating desc then name", () => {
@@ -167,7 +215,7 @@ test("two stations deduplicate shared recipes, filter by query, and cap with a t
   }
 });
 
-test("pickStation matches the query and falls back to the first active station", () => {
+test("pickStation only narrows active stations with a valid filter", () => {
   const stations = [
     { discipline: "Armorsmith" as const, rating: 400 },
     { discipline: "Weaponsmith" as const, rating: 225 },
@@ -176,8 +224,8 @@ test("pickStation matches the query and falls back to the first active station",
     discipline: "Weaponsmith",
     rating: 225,
   });
-  assert.deepEqual(pickStation(stations, "Chef"), { discipline: "Armorsmith", rating: 400 });
-  assert.deepEqual(pickStation(stations, undefined), { discipline: "Armorsmith", rating: 400 });
+  assert.equal(pickStation(stations, "Chef"), null);
+  assert.equal(pickStation(stations, undefined), null);
   assert.equal(pickStation([], "Armorsmith"), null);
 });
 

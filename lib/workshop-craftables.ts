@@ -69,10 +69,10 @@ export function activeStations(crafting: unknown): Station[] {
   return stations.sort((a, b) => a.discipline.localeCompare(b.discipline));
 }
 
-/** The station matching the ?discipline= query, else the first active station. */
+/** A missing or outdated filter includes every active station. */
 export function pickStation(stations: Station[], disciplineQuery?: string): Station | null {
   if (stations.length === 0) return null;
-  return stations.find((station) => station.discipline === disciplineQuery) ?? stations[0];
+  return stations.find((station) => station.discipline === disciplineQuery) ?? null;
 }
 
 /** 50-point band floors reachable at this station rating, highest first, display-capped at 500. */
@@ -195,7 +195,7 @@ export function listCraftables(
 export function listDiscoveries(
   db: DatabaseSync,
   input: {
-    /** Station whose discovery panel is being browsed. */
+    /** Optional filter. Null includes all active stations. */
     station: Station | null;
     /** Every active station; missing pieces may be craftable at a sibling station. */
     stations: Station[];
@@ -230,51 +230,53 @@ export function listDiscoveries(
     }
   }
   const rows: DiscoveryRow[] = [];
-  for (const recipe of input.station ? stationRecipes(db, input.station) : []) {
-    if (recipe.type === "Refinement" || recipe.ingredients.length < 2) continue;
-    if (recipe.unlock !== "discoverable" && recipe.unlock !== "unknown") continue;
-    if (input.known.has(recipe.id)) continue;
-    if (recipe.minRating < bandMin || recipe.minRating >= bandMax) continue;
-    if (
-      terms.length &&
-      !terms.every(
-        (term) =>
-          normalize(recipe.name).includes(term) ||
-          recipe.ingredients.some((ingredient) => normalize(ingredient.name).includes(term)),
+  for (const station of input.station ? [input.station] : input.stations) {
+    for (const recipe of stationRecipes(db, station)) {
+      if (recipe.type === "Refinement" || recipe.ingredients.length < 2) continue;
+      if (recipe.unlock !== "discoverable" && recipe.unlock !== "unknown") continue;
+      if (input.known.has(recipe.id)) continue;
+      if (recipe.minRating < bandMin || recipe.minRating >= bandMax) continue;
+      if (
+        terms.length &&
+        !terms.every(
+          (term) =>
+            normalize(recipe.name).includes(term) ||
+            recipe.ingredients.some((ingredient) => normalize(ingredient.name).includes(term)),
+        )
       )
-    )
-      continue;
-    const owned: DiscoveryPiece[] = [];
-    const missing: DiscoveryMissing[] = [];
-    for (const ingredient of recipe.ingredients) {
-      const have = input.counts.get(ingredient.itemId) ?? 0;
-      const piece = {
-        itemId: ingredient.itemId,
-        name: ingredient.name,
-        need: ingredient.count,
-        have,
-      };
-      if (have >= ingredient.count) owned.push(piece);
-      else
-        missing.push({
-          ...piece,
-          short: ingredient.count - have,
-          producer: producers.get(ingredient.itemId) ?? null,
-        });
+        continue;
+      const owned: DiscoveryPiece[] = [];
+      const missing: DiscoveryMissing[] = [];
+      for (const ingredient of recipe.ingredients) {
+        const have = input.counts.get(ingredient.itemId) ?? 0;
+        const piece = {
+          itemId: ingredient.itemId,
+          name: ingredient.name,
+          need: ingredient.count,
+          have,
+        };
+        if (have >= ingredient.count) owned.push(piece);
+        else
+          missing.push({
+            ...piece,
+            short: ingredient.count - have,
+            producer: producers.get(ingredient.itemId) ?? null,
+          });
+      }
+      if (owned.length < 1 || missing.length > 2) continue;
+      rows.push({
+        recipeId: recipe.id,
+        name: recipe.name,
+        discipline: station.discipline,
+        minRating: recipe.minRating,
+        outputItemId: recipe.outputItemId,
+        outputCount: recipe.outputCount,
+        ownedPieces: owned.length,
+        totalPieces: recipe.ingredients.length,
+        owned,
+        missing,
+      });
     }
-    if (owned.length < 1 || missing.length > 2) continue;
-    rows.push({
-      recipeId: recipe.id,
-      name: recipe.name,
-      discipline: input.station!.discipline,
-      minRating: recipe.minRating,
-      outputItemId: recipe.outputItemId,
-      outputCount: recipe.outputCount,
-      ownedPieces: owned.length,
-      totalPieces: recipe.ingredients.length,
-      owned,
-      missing,
-    });
   }
   rows.sort(
     (a, b) =>

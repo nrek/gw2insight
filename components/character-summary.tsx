@@ -56,6 +56,7 @@ export function CharacterSummary({
               {sheet.crafting.map((row) => (
                 <span key={row.discipline} className="block">
                   {row.discipline}: {row.rating}
+                  {row.active ? " · Active" : ""}
                 </span>
               ))}
             </dd>
