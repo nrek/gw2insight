@@ -84,6 +84,31 @@ export function collectItemIds(payloads: Array<unknown | null>, resource: "chara
   return [...ids];
 }
 
+// Send only item ownership and roster names to the inventory browser.
+export function inventoryBags(payload: unknown) {
+  const characters: string[] = [];
+  const missing: string[] = [];
+  const owners = new Map<number, { name: string; count: number }[]>();
+  for (const character of Array.isArray(payload) ? payload : []) {
+    if (typeof character?.name !== "string" || !character.name.trim()) continue;
+    const name = character.name;
+    characters.push(name);
+    if (!Array.isArray(character.bags)) {
+      missing.push(name);
+      continue;
+    }
+    const counts = new Map<number, number>();
+    addBags(counts, character.bags);
+    for (const [id, count] of counts) {
+      const entries = owners.get(id) ?? [];
+      entries.push({ name, count });
+      owners.set(id, entries);
+    }
+  }
+  characters.sort((a, b) => a.localeCompare(b));
+  return { characters, missing, owners };
+}
+
 function countsFromCharacters(payload: unknown | null) {
   if (payload === null) return null;
   if (!Array.isArray(payload)) return new Map<number, number>();
@@ -91,13 +116,17 @@ function countsFromCharacters(payload: unknown | null) {
   for (const entry of payload) {
     if (!entry || typeof entry !== "object") continue;
     const bags = (entry as { bags?: unknown }).bags;
-    if (!Array.isArray(bags)) continue;
-    for (const bag of bags) {
-      if (!bag || typeof bag !== "object") continue;
-      addSlots(counts, (bag as { inventory?: unknown }).inventory);
-    }
+    addBags(counts, bags);
   }
   return counts;
+}
+
+function addBags(counts: Map<number, number>, bags: unknown) {
+  if (!Array.isArray(bags)) return;
+  for (const bag of bags) {
+    if (!bag || typeof bag !== "object") continue;
+    addSlots(counts, (bag as { inventory?: unknown }).inventory);
+  }
 }
 
 function countsFromSlots(payload: unknown | null) {

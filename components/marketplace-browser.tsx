@@ -6,8 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AddToWishlist } from "@/components/wishlist-actions";
-import { fieldEnabled } from "@/lib/field";
-import { FieldArt } from "./field-art";
 import { ItemTip } from "@/components/item-tip";
 import { Coins } from "@/components/coins";
 import type {
@@ -368,7 +366,6 @@ export function MarketplaceBrowser({
         </div>
 
         <aside className="order-first rounded-xl border border-line bg-panel p-4 lg:order-last lg:sticky lg:top-4 lg:max-h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] xl:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-          {fieldEnabled && <FieldArt name="market" slot="route" />}
           <div className="flex items-end gap-2">
             <label className="grid min-w-0 flex-1 gap-1 text-sm text-mute">
               Search Marketplace

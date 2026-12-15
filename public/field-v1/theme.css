@@ -147,7 +147,7 @@ body[data-field] {
   min-width: 0;
 }
 .field-shell main {
-  padding-top: 1rem;
+  padding-top: 3rem;
 }
 .field-bar,
 .field-tools,
@@ -250,9 +250,6 @@ body[data-field] {
 }
 .field-sync[data-stale="true"] {
   color: var(--gold);
-}
-.field-shell main aside > .field-route {
-  margin: 0 auto 1rem;
 }
 .field-shell .field-pursuit:not(:has(.field-lead)) {
   grid-template-columns: 1fr;

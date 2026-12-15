@@ -125,21 +125,8 @@ export default async function WalletsPage({
   }).sort(walletOrder(wallet.balances, sort));
   return (
     <div className="w-full">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-4xl text-paper md:hidden">Balances</h1>
-          <p className="text-sm text-mute">
-            {wallet.state === "fresh" ? "Up to date" : wallet.state.replace("-", " ")}
-            {wallet.succeededAt
-              ? ` · last sync ${new Date(wallet.succeededAt).toLocaleString()}`
-              : ""}
-          </p>
-        </div>
-        <Link href="/marketplace" className="text-sm text-brass underline">
-          Browse Marketplace
-        </Link>
-      </div>
-      <div className="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <h1 className="font-display text-4xl text-paper md:hidden">Balances</h1>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <BalanceFilters key={JSON.stringify([sort, show, locations, locationMode, hideEmpty])}>
           <form className="grid min-w-0 gap-4">
             <label className="grid gap-2 text-sm font-semibold">
@@ -154,14 +141,13 @@ export default async function WalletsPage({
                 <option value="name">Name · A–Z</option>
               </select>
             </label>
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-1">
-              <fieldset className="min-w-0 rounded-lg border border-line p-3">
-                <legend className="px-1 text-sm font-semibold text-paper">Show</legend>
+            <div className="grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-1">
+              <fieldset className="min-w-0">
+                <legend className="mb-2 text-sm font-semibold text-paper">Show</legend>
                 <p className="mb-2 text-xs text-mute">Leave unchecked for the full catalog.</p>
                 <div className="mt-1 grid gap-2 text-sm text-paper">
                   {[
                     ["personalized", "Personalized"],
-
                     ["held", "Held"],
                     ["wishlist", "Used by Wishlist"],
                     ["tracked", "Tracked"],
@@ -172,15 +158,15 @@ export default async function WalletsPage({
                         name="show"
                         value={value}
                         defaultChecked={show.includes(value as (typeof show)[number])}
-                        className="h-4 w-4 accent-brass"
+                        className="h-4 w-4 shrink-0 accent-brass"
                       />
                       {label}
                     </label>
                   ))}
                 </div>
               </fieldset>
-              <fieldset className="min-w-0 rounded-lg border border-line p-3">
-                <legend className="px-1 text-sm font-semibold text-paper">Locations</legend>
+              <fieldset className="min-w-0">
+                <legend className="mb-2 text-sm font-semibold text-paper">Locations</legend>
                 <div className="flex flex-wrap gap-3 text-xs text-mute">
                   {[
                     ["earn", "Earn here"],
@@ -213,7 +199,7 @@ export default async function WalletsPage({
                           name="location"
                           value={value}
                           defaultChecked={locations.includes(value)}
-                          className="h-4 w-4 accent-brass"
+                          className="h-4 w-4 shrink-0 accent-brass"
                         />
                         {label}
                       </label>
@@ -221,13 +207,13 @@ export default async function WalletsPage({
                 </div>
               </fieldset>
             </div>
-            <label className="flex items-center gap-2 rounded-md border border-line px-3 py-2 text-sm text-paper">
+            <label className="flex items-center gap-2 py-1 text-sm text-paper">
               <input
                 type="checkbox"
                 name="hideEmpty"
                 value="1"
                 defaultChecked={hideEmpty}
-                className="h-4 w-4 accent-brass"
+                className="h-4 w-4 shrink-0 accent-brass"
               />
               Hide empty balances
             </label>
@@ -241,17 +227,29 @@ export default async function WalletsPage({
             </div>
           </form>
         </BalanceFilters>
-        <section aria-label="Currency balances" className="min-w-0 lg:col-start-1 lg:row-start-1">
-          <p className="text-xs text-mute">
-            {currencies.length.toLocaleString()} of {NON_COIN_CURRENCIES.length.toLocaleString()}{" "}
-            currencies · Held first
-          </p>
-          {wallet.state === "missing-permission" ? (
-            <p className="mt-4 rounded-xl border border-bad/40 p-4 text-sm text-bad">
-              Enable wallet access on your API key to see balances.
+        <section
+          aria-labelledby="balance-title"
+          className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel lg:col-start-1 lg:row-start-1"
+        >
+          <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
+            <h2 id="balance-title" className="font-display text-2xl text-paper">
+              {currencies.length.toLocaleString()} of {NON_COIN_CURRENCIES.length.toLocaleString()}{" "}
+              currencies · Held first
+            </h2>
+            <Link href="/marketplace" className="text-sm text-brass underline">
+              Browse Marketplace
+            </Link>
+          </header>
+          {wallet.state !== "fresh" && (
+            <p role="status" className="px-4 pb-4 text-sm text-warn">
+              {wallet.state === "missing-permission"
+                ? "Enable wallet access on your API key to see balances."
+                : wallet.state === "stale"
+                  ? "Balances may be out of date."
+                  : "Balances unavailable. Sync your wallet to try again."}
             </p>
-          ) : null}
-          <div className="mt-5 overflow-hidden rounded-xl border border-line bg-panel">
+          )}
+          <div className="border-t border-line">
             {currencies.map((currency) => {
               const balance = wallet.balances.get(currency.id);
               const sources = earningByCurrency.get(currency.id) ?? [];
@@ -262,9 +260,9 @@ export default async function WalletsPage({
                   <summary className="flex cursor-pointer list-none items-center gap-4 px-4 py-4 hover:bg-canopy [&::-webkit-details-marker]:hidden">
                     <CurrencyIcon currency={currency} />
                     <div className="min-w-0 flex-1">
-                      <h2 className="font-semibold text-paper">
+                      <h3 className="font-semibold text-paper">
                         {currency.name || `Currency ${currency.id}`}
-                      </h2>
+                      </h3>
                       <p className="truncate text-sm text-mute">
                         {currency.description?.replace(/<[^>]+>/g, "")}
                       </p>
@@ -287,12 +285,12 @@ export default async function WalletsPage({
                   <div className="border-t border-line bg-ink/30 px-4 py-5 sm:px-[4.25rem]">
                     <div className="grid gap-6 md:grid-cols-2">
                       <section>
-                        <h3 className="font-semibold text-paper">Where do I earn it?</h3>
+                        <h4 className="font-semibold text-paper">Where do I earn it?</h4>
                         <div className="mt-3 grid gap-3">
                           {sources.slice(0, 3).map((source) => (
-                            <article key={source.id} className="rounded-lg border border-line p-3">
+                            <article key={source.id}>
                               <div className="flex flex-wrap items-start justify-between gap-2">
-                                <h4 className="font-medium text-paper">{source.name}</h4>
+                                <h5 className="font-medium text-paper">{source.name}</h5>
                                 <a
                                   href={source.sourceUrl}
                                   target="_blank"
@@ -320,9 +318,9 @@ export default async function WalletsPage({
                           ))}
                           {sources.length === 0 ? (
                             wikiFallback && !EARNING_ROUTES_PROVIDED_BY_API ? (
-                              <article className="rounded-lg border border-line p-3">
+                              <article>
                                 <div className="flex flex-wrap items-start justify-between gap-2">
-                                  <h4 className="font-medium text-paper">Wiki acquisition guide</h4>
+                                  <h5 className="font-medium text-paper">Wiki acquisition guide</h5>
                                   <a
                                     href={wikiFallback.sourceUrl}
                                     target="_blank"
@@ -355,7 +353,7 @@ export default async function WalletsPage({
                         </div>
                       </section>
                       <section>
-                        <h3 className="font-semibold text-paper">What can I buy?</h3>
+                        <h4 className="font-semibold text-paper">What can I buy?</h4>
                         <p className="mt-3 text-sm text-mute">
                           {offers.length.toLocaleString()} indexed offer
                           {offers.length === 1 ? "" : "s"} use this currency.

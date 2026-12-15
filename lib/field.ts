@@ -21,7 +21,9 @@ const scenes: Record<string, Scene> = {
   "/workshop": "forge",
   "/disciplines": "forge",
   "/forge": "crystal",
+  "/inventory": "treasure",
   "/wallets": "treasure",
+  "/marketplace": "market",
 };
 export function activityScene(id: string): Scene | undefined {
   if (/fractal/.test(id)) return "fractals";

@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { routeScene, activityScene, manifest, stepPercent } from "../lib/field";
 test("Field scenes follow stable destinations and prefer specific activities", () => {
   assert.equal(routeScene("/characters"), "party");
+  assert.equal(routeScene("/marketplace"), "market");
   assert.equal(routeScene("/characters/Example"), undefined);
   assert.equal(routeScene("/progression", "#fractal-catalog"), "fractals");
   assert.equal(routeScene("/progression", "#collections"), "treasure");

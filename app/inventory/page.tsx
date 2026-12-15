@@ -1,58 +1,54 @@
-import Link from "next/link";
+import { readCharacterContext } from "@/lib/character-context";
+import { inventoryBags } from "@/lib/holdings";
 import { InventoryTable } from "@/components/inventory-table";
 import { getDb } from "@/lib/db";
 import { inventoryValues } from "@/lib/item-card";
 import { getActiveProfile } from "@/lib/session";
 import { inventoryView, profileFreshness } from "@/lib/view";
 
-export default async function InventoryRedirect({
+export default async function InventoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string | string[] }>;
 }) {
   const { q = "" } = await searchParams;
   const profile = await getActiveProfile();
   const db = getDb();
-  const freshness = profile ? profileFreshness(db, profile.id) : null;
-  const inventory = profile ? inventoryView(db, freshness?.rows ?? [], "") : null;
-  const values = inventory ? await inventoryValues(db, inventory.items) : new Map();
+  if (!profile) return <p className="text-mute">Choose a profile to view inventory.</p>;
+  const { rows } = profileFreshness(db, profile.id);
+  const inventory = inventoryView(db, rows, "");
+  const { characters, missing, owners } = inventoryBags(
+    rows.find((row) => row.resource === "characters")?.payload,
+  );
+  const { characterName } = readCharacterContext(db, profile.id);
+  const selected = characterName && characters.includes(characterName) ? characterName : "";
+  const values = inventory.items.length
+    ? await inventoryValues(db, inventory.items)
+    : new Map<number, number | null>();
+  const query = Array.isArray(q) ? (q[0] ?? "") : q;
 
   return (
-    <section>
-      <div className="flex flex-wrap items-center justify-end gap-4">
-        <Link href="/workshop" className="text-sm text-brass underline">
-          Back to Workshop
-        </Link>
-      </div>
-      {!profile ? (
-        <p className="mt-5 rounded-xl border border-line bg-panel p-4 text-mute">
-          Choose an account profile to inspect personal item locations.
-        </p>
-      ) : inventory && inventory.items.length > 0 ? (
-        <div className="mt-5">
-          <InventoryTable
-            initialQuery={q}
-            items={inventory.items.map((item) => ({
-              id: item.id,
-              name: item.name,
-              icon: item.icon,
-              rarity: item.rarity,
-              description: item.description,
-              itemType: item.itemType,
-              bags: item.bags,
-              bank: item.bank,
-              materials: item.materials,
-              shared: item.shared,
-              value: values.get(item.id) ?? null,
-            }))}
-          />
-        </div>
-      ) : (
-        <p className="mt-5 text-mute">Nothing is available in the synced inventory sources.</p>
-      )}
-      {inventory && (inventory.unavailable.length > 0 || inventory.errors.length > 0) ? (
-        <p className="mt-4 text-sm text-mute">Some inventory sources are unavailable.</p>
-      ) : null}
-    </section>
+    <InventoryTable
+      key={JSON.stringify([profile.id, selected, query])}
+      initialQuery={query}
+      selected={selected}
+      characters={characters}
+      missing={missing}
+      partial={inventory.unavailable.length > 0 || inventory.errors.length > 0}
+      items={inventory.items.map((item) => ({
+        id: item.id,
+        name: item.name,
+        rarity: item.rarity,
+        icon: item.icon,
+        description: item.description,
+        itemType: item.itemType,
+        bags: item.bags,
+        bank: item.bank,
+        materials: item.materials,
+        shared: item.shared,
+        owners: owners.get(item.id) ?? [],
+        value: values.get(item.id) ?? null,
+      }))}
+    />
   );
 }
