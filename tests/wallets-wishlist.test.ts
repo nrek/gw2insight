@@ -1,3 +1,4 @@
+import { marketplaceColumns } from "../lib/marketplace-layout";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -273,12 +274,20 @@ test("marketplace constraints stay on the same offer and affordability requires 
   assert.equal(offerIsAffordable(FIXTURE_OFFERS[0], { ...wallet, state: "stale" }), false);
 });
 
+test("marketplace columns respect the card width, actual gutter and route limits", () => {
+  assert.equal(marketplaceColumns(190, 9), 1);
+  assert.equal(marketplaceColumns(444, 12), 2);
+  assert.equal(marketplaceColumns(444, 17), 1);
+  assert.equal(marketplaceColumns(4200, 17), 12);
+});
+
 test("marketplace resize keeps the prior first reward in view", () => {
   assert.equal(marketplacePageForResize(2, 15, 20, 49), 1);
   assert.equal(marketplacePageForResize(3, 20, 10, 49), 5);
 });
 
 test("marketplace detail heading does not repeat identical category and type", () => {
+  assert.equal(marketplaceHeading("Recipes", "recipe"), "Recipes");
   assert.equal(marketplaceHeading("Gear", "gear"), "Gear");
   assert.equal(marketplaceHeading("Crafting", "recipe"), "Crafting · recipe");
 });

@@ -56,7 +56,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
     icon: "explore",
     children: [
       { href: "/world", label: "World Overview" },
-      { href: "/events", label: "Events" },
+      { href: "/events", label: "World Events" },
     ],
   },
   {
@@ -72,7 +72,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     id: "wallets",
-    label: "Wallets",
+    label: "Balances",
     icon: "bag",
     children: [
       { href: "/wallets", label: "Balances" },
@@ -203,7 +203,7 @@ function pageTitle(pathname: string) {
   if (pathname.startsWith("/workshop")) return "Workshop";
   if (pathname.startsWith("/inventory")) return "Bags, Bank & Materials";
   if (pathname.startsWith("/lists") || pathname.startsWith("/goals")) return "Hit List";
-  if (pathname.startsWith("/wallets")) return "Wallets";
+  if (pathname.startsWith("/wallets")) return "Balances";
   if (pathname.startsWith("/marketplace")) return "Marketplace";
   if (pathname.startsWith("/wishlist")) return "Wishlist";
   if (pathname.startsWith("/disciplines")) return "Disciplines";
@@ -213,12 +213,6 @@ function pageTitle(pathname: string) {
   if (pathname.startsWith("/hall")) return "Hall of Monuments";
   if (pathname.startsWith("/settings")) return "Settings";
   return "GW2 Insight";
-}
-
-function mobileCurrent(pathname: string, href: string) {
-  if (href === "/") return pathname === "/" || pathname === "/app";
-  if (href === "/lists") return pathname === "/lists" || pathname.startsWith("/goals");
-  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function MobileIcon({ icon }: { icon: (typeof MOBILE)[number]["icon"] }) {
@@ -693,7 +687,7 @@ function ProfileShell({
     </button>
   ) : null;
   const mobileMenuCurrent =
-    !MOBILE.some((item) => mobileCurrent(pathname, item.href)) &&
+    !MOBILE.some((item) => navCurrent(pathname, item.href)) &&
     (NAV_GROUPS.some((group) => group.children.some((item) => navCurrent(pathname, item.href))) ||
       navCurrent(pathname, SETTINGS_NAV.href));
 
@@ -904,7 +898,7 @@ function ProfileShell({
       >
         <div className="flex">
           {MOBILE.map((item) => {
-            const current = mobileCurrent(pathname, item.href);
+            const current = navCurrent(pathname, item.href);
             return (
               <Link
                 key={item.href}

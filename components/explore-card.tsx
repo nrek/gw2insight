@@ -1,5 +1,6 @@
 "use client";
 
+import { hitListHref } from "@/lib/hit-list-href";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -142,7 +143,12 @@ export function ExploreCard({
       {details?.progress !== "done" && (
         <div className="mt-4 flex flex-wrap gap-2">
           {goal ? (
-            <p className="rounded-md border border-line px-3 py-2 text-sm text-fog">On Hit List</p>
+            <Link
+              href={hitListHref(goal.id)}
+              className="rounded-md border border-line px-3 py-2 text-sm text-brass"
+            >
+              View on Hit List
+            </Link>
           ) : (
             <button
               type="button"

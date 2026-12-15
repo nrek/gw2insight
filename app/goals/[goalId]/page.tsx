@@ -1,3 +1,4 @@
+import { hitListHref } from "@/lib/hit-list-href";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { SavedCraftCard } from "@/components/craft-batch";
@@ -21,8 +22,7 @@ export default async function GoalPage({ params }: { params: Promise<{ goalId: s
     goal.facetId === "vault-note";
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 pt-2">
-      <p className="text-xs tracking-[0.18em] text-brass uppercase">{active.name}</p>
+    <div className="mx-auto flex max-w-4xl flex-col gap-4">
       <h1 className="font-display text-4xl">{goal.title}</h1>
       {goal.pauseReason && (
         <p role="status" className="text-warn">
@@ -56,8 +56,8 @@ export default async function GoalPage({ params }: { params: Promise<{ goalId: s
       ) : (
         <HitListCard showGroups detailPage goal={hit} />
       )}
-      <Link href="/" className="w-fit text-brass underline underline-offset-4">
-        Back to Today
+      <Link href={hitListHref(goalId)} className="w-fit text-brass underline underline-offset-4">
+        Back to Hit List
       </Link>
     </div>
   );

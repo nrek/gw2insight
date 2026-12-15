@@ -67,7 +67,7 @@ export function TodayEdition({
         return;
       }
       setHidden((current) => new Set(current).add(item.actionId));
-      setNotice(`${item.title} was added to the Hit List.`);
+      setNotice(`${item.title} saved.`);
       router.refresh();
     } catch {
       setError("Could not save this goal. Please retry.");
@@ -91,7 +91,7 @@ export function TodayEdition({
         return;
       }
       setHidden((current) => new Set(current).add(item.actionId));
-      setNotice(`${item.title} was dismissed for this profile.`);
+      setNotice(`${item.title} dismissed.`);
       router.refresh();
     } catch {
       setError("Could not dismiss this suggestion. Please retry.");
@@ -118,8 +118,7 @@ export function TodayEdition({
           </h2>
           {limitedEvidence && (
             <p role="status" className="text-warn">
-              Some data is unavailable.{" "}
-              {freshness && <>Last usable evidence {formatTimestamp(freshness)}. </>}
+              Some data is unavailable. {freshness && <>Last sync {formatTimestamp(freshness)}. </>}
               <Link href="/settings" className="inline-flex min-h-11 items-center underline">
                 Review sync
               </Link>
@@ -134,8 +133,8 @@ export function TodayEdition({
               A plan for {profileName}
             </h2>
             <p className="mt-1 text-sm text-mute">
-              {freshness ? `Evidence updated ${formatTimestamp(freshness)}` : "No usable sync yet"}
-              {limitedEvidence ? " · showing the last usable evidence with limitations" : ""}
+              {freshness ? `Last sync ${formatTimestamp(freshness)}` : "No usable sync yet"}
+              {limitedEvidence ? " · partial data" : ""}
             </p>
           </div>
           <div className="min-w-48 rounded-lg border border-line bg-ink/35 p-3">
@@ -148,7 +147,7 @@ export function TodayEdition({
         </div>
       )}
 
-      <div aria-live="polite" className={fieldEnabled ? "text-sm" : "mt-3 min-h-5 text-sm"}>
+      <div aria-live="polite" className={error ? "text-sm" : "sr-only"}>
         {error ? (
           <p className="text-bad">{error}</p>
         ) : notice ? (
@@ -328,7 +327,7 @@ function TodayCard({
       : item.destination.href;
   const primaryLabel =
     item.tracking && !item.intent.tracked
-      ? "Track on Hit List"
+      ? "Add to Hit List"
       : item.kind === "while-there"
         ? "View route"
         : item.destination.label;
@@ -360,9 +359,12 @@ function TodayCard({
         <summary className={fieldEnabled ? "cursor-pointer" : "hidden"}>Details</summary>
         <dl className="mt-3 grid gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
           {item.explanation && <Fact label="Why" value={item.explanation} />}
-          {item.remaining.effort !== null && (
-            <Fact label="What remains" value={remainingLabel(item)} />
-          )}
+          {item.remaining.effort !== null &&
+            (!item.progress ||
+              item.remaining.gates ||
+              item.remaining.effort !== item.progress.total - item.progress.completed) && (
+              <Fact label="What remains" value={remainingLabel(item)} />
+            )}
           {item.progress ? (
             <Fact label="Progress" value={`${item.progress.completed} of ${item.progress.total}`} />
           ) : null}
@@ -371,9 +373,7 @@ function TodayCard({
             <Fact label="Deadline" value={formatTimestamp(item.window.endsAt)} />
           ) : null}
         </dl>
-        {item.uncertainty ? (
-          <p className="mt-3 text-xs text-warn">Data limitation: {item.uncertainty}</p>
-        ) : null}
+        {item.uncertainty ? <p className="mt-3 text-xs text-warn">{item.uncertainty}</p> : null}
         {item.conflictsWith.length ? (
           <p className="mt-2 text-xs text-warn">
             Shared resources may conflict with {item.conflictsWith.join(", ")}.

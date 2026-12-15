@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { EventBoard } from "@/components/event-board";
 import { EventTimeline } from "@/components/event-timeline";
 import { EventTimerStrip } from "@/components/event-timer-strip";
 import { QuerySelect } from "@/components/query-select";
 import { getDb } from "@/lib/db";
-import { catalogGaps, EVENT_CATALOG, eventMaps } from "@/lib/insight/events";
+import { EVENT_CATALOG, eventMaps } from "@/lib/insight/events";
 import { TIMER_DEFAULT_REGION, timerRegions } from "@/lib/insight/event-timers";
 import { listInsightGoals } from "@/lib/insight/goals";
 import { getActiveProfile } from "@/lib/session";
@@ -90,13 +89,6 @@ export default async function EventsPage({
           canPin={Boolean(active)}
           initialNow={initialNow}
         />
-        <p className="mt-4 text-sm text-mute">
-          Public boss ids still without a verified clock: {catalogGaps().join(", ")}.{" "}
-          <Link href="/mastery" className="text-brass underline">
-            Mastery points
-          </Link>{" "}
-          can link here when a point names one of these bosses.
-        </p>
       </div>
     </section>
   );

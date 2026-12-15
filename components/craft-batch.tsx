@@ -78,7 +78,7 @@ export async function CraftBatchCard({
   goalId,
   edit = false,
   pin = false,
-  openRecipe = false,
+  embedded = false,
 }: {
   db: DatabaseSync;
   view: CraftView;
@@ -87,7 +87,7 @@ export async function CraftBatchCard({
   goalId?: string;
   edit?: boolean;
   pin?: boolean;
-  openRecipe?: boolean;
+  embedded?: boolean;
 }) {
   const { input, plan } = view;
   const { request } = input;
@@ -117,6 +117,12 @@ export async function CraftBatchCard({
   const actionable = Boolean(batch && (batch.crafts || batch.purchasedOutput));
   const targetReached =
     request.intent === "level" && input.rating !== null && input.rating >= request.target;
+  const sameCraft =
+    embedded &&
+    batch &&
+    head?.tag === "Craft" &&
+    head.recipeId === batch.recipe.id &&
+    head.count === batch.crafts;
   const heading = batchHeading({
     changed: view.changed,
     targetReached,
@@ -127,31 +133,43 @@ export async function CraftBatchCard({
     fulfilled: Boolean(batch?.fulfilled),
   });
   return (
-    <article className="min-w-0 space-y-2 rounded-xl border border-line bg-panel p-4">
+    <article
+      className={
+        embedded
+          ? "min-w-0 space-y-2"
+          : "min-w-0 space-y-2 rounded-xl border border-line bg-panel p-4"
+      }
+    >
       <header>
-        <p className="text-xs tracking-wide text-brass uppercase">{heading}</p>
-        <h2 className="font-display text-2xl text-paper">
-          {request.intent !== "level" && targetRecipe ? (
-            <ItemChip id={targetRecipe.outputItemId} name={title} catalog={catalog} size={28} />
-          ) : (
-            title
-          )}
-        </h2>
-        <p className="text-sm break-words text-mute">
-          {request.actor} ·{" "}
-          {input.rating === null ? "Rating unavailable" : `Rating ${input.rating}`}
-          {input.active === false
-            ? " · inactive"
-            : input.active === true
-              ? " · active"
-              : " · activation unknown"}
-          {request.intent === "level" &&
-          plan.checkpoint != null &&
-          input.rating !== null &&
-          input.rating < request.target
-            ? ` · next checkpoint ${plan.checkpoint}`
-            : ""}
-        </p>
+        {(!embedded || heading !== "Craft now") && (
+          <p className="text-xs tracking-wide text-brass uppercase">{heading}</p>
+        )}
+        {!embedded && (
+          <>
+            <h2 className="font-display text-2xl text-paper">
+              {request.intent !== "level" && targetRecipe ? (
+                <ItemChip id={targetRecipe.outputItemId} name={title} catalog={catalog} size={28} />
+              ) : (
+                title
+              )}
+            </h2>
+            <p className="text-sm break-words text-mute">
+              {request.actor} ·{" "}
+              {input.rating === null ? "Rating unavailable" : `Rating ${input.rating}`}
+              {input.active === false
+                ? " · inactive"
+                : input.active === true
+                  ? " · active"
+                  : " · activation unknown"}
+              {request.intent === "level" &&
+              plan.checkpoint != null &&
+              input.rating !== null &&
+              input.rating < request.target
+                ? ` · next checkpoint ${plan.checkpoint}`
+                : ""}
+            </p>
+          </>
+        )}
         {request.intent === "level" && !view.changed ? (
           <RatingProgress
             discipline={request.discipline}
@@ -159,6 +177,17 @@ export async function CraftBatchCard({
             target={request.target}
           />
         ) : null}
+        {embedded && request.intent === "level" && (
+          <div className="flex flex-wrap gap-x-3 text-sm text-mute">
+            {input.active !== true && (
+              <span>{input.active === false ? "Discipline inactive" : "Activation unknown"}</span>
+            )}
+            {plan.checkpoint != null &&
+              input.rating !== null &&
+              input.rating < request.target &&
+              plan.checkpoint < request.target && <span>Next checkpoint {plan.checkpoint}</span>}
+          </div>
+        )}
       </header>
       {history?.count ? (
         <p className="text-sm text-mute">
@@ -193,7 +222,8 @@ export async function CraftBatchCard({
         <>
           {head ? (
             <p className="font-medium text-paper">
-              First action: {head.tag}{" "}
+              {!embedded && "First action: "}
+              {head.tag}{" "}
               {head.itemId != null ? (
                 <ItemChip
                   id={head.itemId}
@@ -208,7 +238,7 @@ export async function CraftBatchCard({
             </p>
           ) : null}
           <p className="text-sm text-paper">
-            {batch.crafts ? (
+            {sameCraft ? null : batch.crafts ? (
               <>
                 Make{" "}
                 <ItemChip
@@ -237,7 +267,7 @@ export async function CraftBatchCard({
               ? ` · discover 1${batch.crafts > 1 ? `, then craft ${batch.crafts - 1}` : ""}`
               : ""}
             {request.intent === "level"
-              ? ` · estimated rating ${batch.rating} from ${batch.xp} crafting XP`
+              ? `${sameCraft ? "Estimated" : " · estimated"} rating ${batch.rating} from ${batch.xp.toLocaleString()} crafting XP`
               : ""}
           </p>
           <p className="text-sm text-mute">
@@ -297,7 +327,7 @@ export async function CraftBatchCard({
         </div>
       )}
       {materialsBatch ? (
-        <details open={openRecipe} className="[&[open]>summary_.craft-caret]:rotate-90">
+        <details open={embedded} className="[&[open]>summary_.craft-caret]:rotate-90">
           <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-brass [&::-webkit-details-marker]:hidden">
             <FontAwesomeIcon
               icon={faCaretRight}
@@ -468,11 +498,11 @@ export async function CraftBatchCard({
 export async function PinnedCraftCard({
   db,
   goal,
-  openRecipe,
+  embedded,
 }: {
   db: DatabaseSync;
   goal: InsightGoalRow;
-  openRecipe?: boolean;
+  embedded?: boolean;
 }) {
   const pin = readCraftPin(goal);
   if (!pin) return null;
@@ -500,7 +530,7 @@ export async function PinnedCraftCard({
       profileId={goal.profileId}
       goalId={goal.id}
       history={history}
-      openRecipe={openRecipe}
+      embedded={embedded}
       edit
     />
   );
@@ -528,22 +558,15 @@ export const savedCraftView = cache(async (db: DatabaseSync, goal: SavedGoal) =>
 export async function SavedCraftCard({
   db,
   goal,
-  openRecipe,
+  embedded,
 }: {
   db: DatabaseSync;
   goal: SavedGoal;
-  openRecipe?: boolean;
+  embedded?: boolean;
 }) {
   const view = await savedCraftView(db, goal);
   if (!view) return null;
   return (
-    <CraftBatchCard
-      db={db}
-      view={view}
-      profileId={goal.profileId}
-      openRecipe={openRecipe}
-      edit
-      pin
-    />
+    <CraftBatchCard db={db} view={view} profileId={goal.profileId} embedded={embedded} edit pin />
   );
 }

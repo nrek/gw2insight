@@ -47,11 +47,7 @@ export type MarketplaceResults = {
   categoryCounts: Record<MarketplaceCategory, number>;
 };
 
-export function marketplaceHeading(category: string, type: string) {
-  return category.trim().toLocaleLowerCase() === type.trim().toLocaleLowerCase()
-    ? category
-    : `${category} · ${type}`;
-}
+export { marketplaceHeading, marketplacePageForResize } from "./marketplace-layout";
 
 export function marketplaceCategory(offer: VendorOffer): MarketplaceCategory {
   switch (offer.reward.type) {
@@ -194,15 +190,4 @@ export function buildMarketplaceResults(
     filteredTotal: rewards.length,
     categoryCounts,
   };
-}
-
-export function marketplacePageForResize(
-  previousPage: number,
-  previousPageSize: number,
-  nextPageSize: number,
-  total: number,
-) {
-  const firstIndex = Math.max(0, previousPage - 1) * Math.max(1, previousPageSize);
-  const pageCount = Math.max(1, Math.ceil(total / Math.max(1, nextPageSize)));
-  return Math.min(pageCount, Math.floor(firstIndex / Math.max(1, nextPageSize)) + 1);
 }

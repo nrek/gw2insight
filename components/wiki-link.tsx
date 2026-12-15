@@ -21,7 +21,7 @@ export function WikiLink({
       rel="noopener noreferrer"
       className={
         pill
-          ? "inline-block shrink-0 rounded-full bg-bronze-muted px-3 py-1 text-sm font-medium text-ink"
+          ? "inline-block shrink-0 rounded-full bg-bronze-muted px-3 py-1 text-sm font-medium text-ink!"
           : "shrink-0 text-sm text-brass underline underline-offset-4"
       }
     >

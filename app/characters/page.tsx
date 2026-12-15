@@ -27,9 +27,6 @@ export default async function CharactersPage() {
 
   return (
     <section className="mx-auto max-w-6xl">
-      <p className="text-xs tracking-[0.18em] text-brass uppercase">
-        {active?.name ?? "No profile"}
-      </p>
       <h1 className="mt-2 font-display text-4xl text-paper md:hidden">Characters</h1>
       {!active ? <p className="mt-4 text-lg text-mute">Create a profile in Settings.</p> : null}
       {active && !active.hasApiKey ? (

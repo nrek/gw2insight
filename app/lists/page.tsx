@@ -1,3 +1,4 @@
+import { hitListHref } from "@/lib/hit-list-href";
 import Link from "next/link";
 import { PinnedCraftCard, SavedCraftCard } from "@/components/craft-batch";
 import { GoalList } from "@/components/goal-list";
@@ -25,8 +26,7 @@ export default async function HitListPage({
     const detail = await goalListView(db, active.id, goalId, view);
     if (detail) {
       return (
-        <div className="mx-auto flex max-w-3xl flex-col gap-4 pt-2">
-          <p className="text-xs tracking-[0.18em] text-brass uppercase">{active.name}</p>
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
           <h1 className="font-display text-4xl">{detail.heading}</h1>
           <p className="text-fog">{detail.goalTitle}</p>
           {detail.lines.length > 0 ? (
@@ -34,7 +34,10 @@ export default async function HitListPage({
           ) : (
             <p className="text-mute">Nothing is on this list.</p>
           )}
-          <Link href="/lists" className="w-fit text-brass underline underline-offset-4">
+          <Link
+            href={hitListHref(goalId)}
+            className="w-fit text-brass underline underline-offset-4"
+          >
             Back to Hit List
           </Link>
         </div>
@@ -46,8 +49,24 @@ export default async function HitListPage({
     ? listInsightGoals(db, active.id).filter((goal) => goal.pinned && readCraftPin(goal))
     : [];
   const selected = goals.find((g) => g.id === goalId);
+  const craftPlan = Boolean(
+    selected?.discipline &&
+    selected.targetRating &&
+    !selected.pauseReason &&
+    selected.characterName,
+  );
+  const hit = selected && !selected.liveAdvice ? await hitFromGoal(db, selected) : null;
+  const checklist = hit && (
+    <HitListCard
+      key={selected?.id}
+      embedded
+      detailPage
+      showGroups
+      goal={craftPlan ? { ...hit, nextStep: null } : hit}
+    />
+  );
   const matchingPin =
-    selected?.discipline && selected.targetRating
+    craftPlan && selected
       ? pinned.find((goal) => {
           const request = readCraftPin(goal)?.request;
           return (
@@ -65,14 +84,11 @@ export default async function HitListPage({
   const suggestions = active ? hitListSuggestions(db, active.id, goals) : [];
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 pt-2">
-      <p className="text-xs tracking-[0.18em] text-brass uppercase">
-        {active?.name ?? "No profile"}
-      </p>
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <h1 className="font-display text-4xl md:hidden">Hit List</h1>
       {active ? (
         <>
-          <HitListBuilder heading="Add a goal" />
+          <HitListBuilder />
           <HitListSuggestions
             suggestions={suggestions}
             savedGoalIds={goals.map((goal) => goal.id)}
@@ -87,9 +103,7 @@ export default async function HitListPage({
       {goals.length === 0 ? (
         pinned.length === 0 ? (
           <p className="text-mute">
-            {active
-              ? "No saved goals yet. Add one above."
-              : "Choose a profile to start a Hit List."}
+            {active ? "No saved goals yet." : "Choose a profile to start a Hit List."}
           </p>
         ) : null
       ) : (
@@ -104,7 +118,7 @@ export default async function HitListPage({
               goal.targetRating &&
               goal.currentRating != null &&
               goal.characterName
-                ? `${goal.characterName} · ${goal.discipline} ${goal.currentRating}/${goal.targetRating}${goal.ratingReason ? " · " + goal.ratingReason : ""}`
+                ? `${goal.characterName}${selected?.id === goal.id && craftPlan ? "" : " · Rating " + goal.currentRating}${goal.ratingReason ? " · " + goal.ratingReason : ""}`
                 : goal.liveAdvice?.why,
             isActive: goal.isActive,
             pauseReason: goal.pauseReason,
@@ -115,7 +129,7 @@ export default async function HitListPage({
           {selected && (
             <>
               {selected.liveAdvice && <p className="mb-2 text-fog">{selected.liveAdvice.next}</p>}
-              {selected.facetId && (
+              {selected.facetId && !craftPlan && (
                 <Link
                   href={"/explore/" + selected.facetId}
                   className="text-sm text-brass underline"
@@ -125,18 +139,19 @@ export default async function HitListPage({
               )}
               {weapon?.panel}
               {matchingPin ? (
-                <PinnedCraftCard db={db} goal={matchingPin} openRecipe />
-              ) : selected.discipline && selected.targetRating && !selected.pauseReason ? (
-                <SavedCraftCard db={db} goal={selected} openRecipe />
+                <PinnedCraftCard db={db} goal={matchingPin} embedded />
+              ) : craftPlan ? (
+                <SavedCraftCard db={db} goal={selected} embedded />
               ) : null}
-              {!selected.liveAdvice && (
-                <HitListCard
-                  key={selected.id}
-                  embedded
-                  detailPage
-                  showGroups
-                  goal={await hitFromGoal(db, selected)}
-                />
+              {craftPlan && checklist ? (
+                <details className="mt-3 border-t border-line">
+                  <summary className="cursor-pointer text-sm text-brass">
+                    Saved checklist and history
+                  </summary>
+                  {checklist}
+                </details>
+              ) : (
+                checklist
               )}
             </>
           )}

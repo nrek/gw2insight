@@ -1,3 +1,4 @@
+import { DeleteGoalButton } from "@/components/delete-goal-button";
 import Link from "next/link";
 import { ActivityBadge, CostList, OfferLocation } from "@/components/catalog-ui";
 import { WishlistGoalActions } from "@/components/wishlist-actions";
@@ -27,24 +28,20 @@ export default async function WishlistPage() {
     for (const component of row.components)
       totals.set(component.label, (totals.get(component.label) ?? 0) + component.required);
   return (
-    <div className="mx-auto max-w-6xl py-4 md:py-0">
+    <div className="mx-auto w-full max-w-6xl">
       <h1 className="font-display text-4xl text-paper md:hidden">Wishlist</h1>
-      <p className="mt-2 text-sm text-mute">
-        Saved rewards stay visible when activity preferences change. Tracking guides Hit List; it
-        never reserves or spends currency.
-      </p>
+
       {rows.some((row) =>
         row.components.some(
           (component) =>
             component.held !== null && (totals.get(component.label) ?? 0) > component.held!,
         ),
       ) ? (
-        <p className="mt-4 rounded-xl border border-brass/40 p-4 text-sm text-brass">
-          Shared-balance conflict: combined selected costs exceed at least one known balance.
-          Individual affordability still uses the full balance.
+        <p className="mb-4 rounded-xl border border-brass/40 p-4 text-sm text-brass">
+          Your balance won’t cover every selected reward.
         </p>
       ) : null}
-      <div className="mt-5 grid gap-5">
+      <div className="grid gap-4">
         {rows.map((row) => {
           const offer = row.offer;
           return (
@@ -59,7 +56,7 @@ export default async function WishlistPage() {
                     {row.goal.acquired
                       ? "Acquired"
                       : row.goal.tracked
-                        ? "Tracked on Hit List"
+                        ? "Tracked on Today"
                         : "Saved"}
                   </p>
                   <h2 className="mt-1 font-display text-2xl text-paper">
@@ -120,6 +117,7 @@ export default async function WishlistPage() {
                     </p>
                   ) : null}
                   <WishlistGoalActions
+                    title={offer.reward.name}
                     goalId={row.goal.id}
                     desiredQuantity={row.goal.desiredQuantity}
                     tracked={row.goal.tracked}
@@ -132,10 +130,14 @@ export default async function WishlistPage() {
                   />
                 </>
               ) : (
-                <p className="mt-4 text-sm text-bad">
-                  The selected offer is no longer in the catalog. Keep this goal until a replacement
-                  is verified.
-                </p>
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  <p className="text-sm text-bad">This offer is no longer available.</p>
+                  <DeleteGoalButton
+                    collection="wishlist"
+                    id={row.goal.id}
+                    title={String(row.goal.rewardId)}
+                  />
+                </div>
               )}
             </article>
           );
@@ -143,9 +145,7 @@ export default async function WishlistPage() {
         {rows.length === 0 ? (
           <section className="rounded-xl border border-line bg-panel p-6">
             <h2 className="font-display text-2xl text-paper">Nothing saved yet</h2>
-            <p className="mt-2 text-sm text-mute">
-              Browse Marketplace and add a verified vendor offer.
-            </p>
+
             <a href="/marketplace" className="mt-3 inline-block text-brass underline">
               Open Marketplace
             </a>

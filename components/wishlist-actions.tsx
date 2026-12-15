@@ -1,5 +1,6 @@
 "use client";
 
+import { DeleteGoalButton } from "@/components/delete-goal-button";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -25,8 +26,9 @@ export function AddToWishlist({ offerId, rewardName }: { offerId: string; reward
         setMessage(await errorFrom(response, "Could not save this reward."));
         return;
       }
-      setMessage(`${rewardName} added to Wishlist and Hit List.`);
       router.refresh();
+    } catch {
+      setMessage("Could not save this reward. Try again.");
     } finally {
       setPending(false);
     }
@@ -35,19 +37,25 @@ export function AddToWishlist({ offerId, rewardName }: { offerId: string; reward
     <div className="w-full">
       <button
         type="button"
+        aria-label={`Add ${rewardName} to Wishlist`}
         disabled={pending}
         onClick={() => void add()}
         className="w-full rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
       >
         {pending ? "Saving…" : "Add to Wishlist"}
       </button>
-      {message ? <p className="mt-2 max-w-xs text-xs text-mute">{message}</p> : null}
+      {message ? (
+        <p role="alert" className="mt-2 text-sm text-bad">
+          {message}
+        </p>
+      ) : null}
     </div>
   );
 }
 
 export function WishlistGoalActions({
   goalId,
+  title,
   desiredQuantity,
   tracked,
   acquired,
@@ -55,6 +63,7 @@ export function WishlistGoalActions({
   alternatives,
 }: {
   goalId: string;
+  title: string;
   desiredQuantity: number;
   tracked: boolean;
   acquired: boolean;
@@ -80,17 +89,11 @@ export function WishlistGoalActions({
         return;
       }
       router.refresh();
+    } catch {
+      setError("Could not update this reward. Try again.");
     } finally {
       setPending(null);
     }
-  }
-  async function remove() {
-    if (!window.confirm("Remove this reward from your Wishlist?")) return;
-    setPending("remove");
-    const response = await fetch(`/api/wishlist/${goalId}`, { method: "DELETE" });
-    if (!response.ok) setError(await errorFrom(response, "Could not remove this goal."));
-    else router.refresh();
-    setPending(null);
   }
   return (
     <div className="mt-4 grid gap-3 border-t border-line pt-4">
@@ -108,16 +111,22 @@ export function WishlistGoalActions({
         </label>
         <button
           type="button"
-          disabled={pending !== null}
+          disabled={
+            pending !== null ||
+            Number(quantity) === desiredQuantity ||
+            !Number.isInteger(Number(quantity)) ||
+            Number(quantity) < 1 ||
+            Number(quantity) > 9999
+          }
           onClick={() => void update({ desiredQuantity: Number(quantity) }, "quantity")}
-          className="rounded-md border border-line px-3 py-2 text-sm text-brass"
+          className="rounded-md border border-line px-3 py-2 text-sm text-brass disabled:opacity-50"
         >
           {pending === "quantity" ? "Saving…" : "Update quantity"}
         </button>
       </div>
       {alternatives.length > 0 ? (
         <div className="flex flex-wrap items-end gap-3">
-          <label className="grid min-w-64 gap-1 text-xs text-mute">
+          <label className="grid min-w-0 max-w-full gap-1 text-xs text-mute">
             Selected offer
             <select
               value={selectedOffer}
@@ -141,14 +150,14 @@ export function WishlistGoalActions({
           </button>
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
         <button
           type="button"
           disabled={pending !== null}
           onClick={() => void update({ tracked: !tracked }, "track")}
           className="text-brass underline"
         >
-          {tracked ? "Stop tracking on Hit List" : "Track on Hit List"}
+          {tracked ? "Stop tracking" : "Track on Today"}
         </button>
         <button
           type="button"
@@ -158,14 +167,14 @@ export function WishlistGoalActions({
         >
           {acquired ? "Mark not acquired" : "Mark acquired"}
         </button>
-        <button
-          type="button"
-          disabled={pending !== null}
-          onClick={() => void remove()}
-          className="text-bad underline"
-        >
-          Remove
-        </button>
+        <div className="ml-auto">
+          <DeleteGoalButton
+            collection="wishlist"
+            id={goalId}
+            title={title}
+            disabled={pending !== null}
+          />
+        </div>
       </div>
       {error ? <p className="text-sm text-bad">{error}</p> : null}
     </div>

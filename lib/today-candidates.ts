@@ -1,3 +1,4 @@
+import { hitListHref } from "@/lib/hit-list-href";
 import { facetActivity, vaultActivity } from "@/lib/activities";
 import type { GoalView } from "@/lib/goals";
 import type { InsightGoalRow } from "@/lib/insight/goals";
@@ -24,7 +25,7 @@ export function todayCandidates(input: {
 }
 
 export function hitListDestination(id: string) {
-  return { href: `/lists?goal=${id}#goal-${id}`, label: "View on Hit List" };
+  return { href: hitListHref(id), label: "View on Hit List" };
 }
 
 function goalCandidate(goal: GoalView, now: Date, index: number): TodayCandidate[] {

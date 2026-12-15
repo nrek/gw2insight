@@ -1,5 +1,6 @@
 "use client";
 
+import { hitListHref } from "@/lib/hit-list-href";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DeleteGoalButton } from "@/components/delete-goal-button";
@@ -44,10 +45,7 @@ export function TrackedGoals({ goals }: { goals: TrackedGoal[] }) {
             className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line py-2"
           >
             <div className="min-w-0">
-              <a
-                href={`/lists?goal=${goal.id}#goal-${goal.id}`}
-                className="text-brass underline underline-offset-4"
-              >
+              <a href={hitListHref(goal.id)} className="text-brass underline underline-offset-4">
                 {goal.title}
               </a>
               <p className="text-xs text-mute">

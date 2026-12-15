@@ -23,7 +23,7 @@ export default async function RecipesPage({ params }: { params: Promise<{ goalId
   const descriptions = descriptionsFor(db, ids);
 
   return (
-    <GoalSection profileName={active.name} title="Recipe checklist">
+    <GoalSection goalId={goalId} title="Recipe checklist">
       <RecipeBody goalTitle={goal.title} list={list} values={values} descriptions={descriptions} />
     </GoalSection>
   );

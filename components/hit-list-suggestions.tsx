@@ -1,5 +1,6 @@
 "use client";
 
+import { hitListHref } from "@/lib/hit-list-href";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -54,9 +55,8 @@ export function HitListSuggestions({
       <summary className="cursor-pointer font-semibold text-paper">Suggestions</summary>
       {added && savedGoalIds.includes(added.id) ? (
         <p role="status" className="mt-2 text-sm text-fog">
-          Added {added.name}.{" "}
-          <Link href={`/goals/${added.id}`} prefetch={false} className="text-brass underline">
-            Open checklist
+          <Link href={hitListHref(added.id)} prefetch={false} className="text-brass underline">
+            View {added.name}
           </Link>
         </p>
       ) : null}
@@ -64,7 +64,7 @@ export function HitListSuggestions({
         <p className="mt-2 text-sm text-mute">
           No new suggestions from your current data.{" "}
           <Link href="/explore" className="text-brass underline">
-            Browse Explore
+            Explore goals
           </Link>
         </p>
       ) : (
@@ -72,13 +72,12 @@ export function HitListSuggestions({
           {suggestions.map((item) => (
             <li key={item.facetId} className="py-3 last:pb-0">
               <h3 className="font-semibold text-paper">{item.name}</h3>
-              <p className="mt-1 line-clamp-2 text-sm text-mute">{item.why}</p>
+              <p className="mt-1 text-sm text-mute">{item.why}</p>
               <details className="mt-2 text-sm">
                 <summary className="w-fit cursor-pointer text-brass underline underline-offset-4">
                   Read more<span className="sr-only"> about {item.name}</span>
                 </summary>
                 <div className="mt-2 grid gap-2 text-fog">
-                  <p>{item.why}</p>
                   {item.remains !== "Unknown" ? <p>{item.remains}</p> : null}
                   {item.next !== "Unknown" ? (
                     <p>

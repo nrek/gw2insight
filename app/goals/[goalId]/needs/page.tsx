@@ -27,7 +27,7 @@ export default async function NeedsPage({ params }: { params: Promise<{ goalId: 
   const descriptions = descriptionsFor(db, ids);
 
   return (
-    <GoalSection profileName={active.name} title="Still need">
+    <GoalSection goalId={goalId} title="Still need">
       <ShortageBody
         goalTitle={goal.title}
         list={list}

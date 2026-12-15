@@ -15,7 +15,11 @@ import type {
   MarketplaceFilters,
   MarketplaceReward,
 } from "@/lib/marketplace-view";
-import { marketplaceHeading } from "@/lib/marketplace-view";
+import {
+  marketplaceColumns,
+  marketplaceHeading,
+  marketplacePageForResize,
+} from "@/lib/marketplace-layout";
 import { rarityFrame, rarityText } from "@/lib/rarity";
 
 type WalletSummary = { id: number; name: string; amount: number | null; icon: string | null };
@@ -39,17 +43,6 @@ function RewardIcon({ icon }: { icon: string | null }) {
       <FontAwesomeIcon icon={faHashtag} className="h-7 w-7" />
     </span>
   );
-}
-
-function pageForResize(
-  previousPage: number,
-  previousPageSize: number,
-  nextPageSize: number,
-  total: number,
-) {
-  const firstIndex = Math.max(0, previousPage - 1) * Math.max(1, previousPageSize);
-  const pageCount = Math.max(1, Math.ceil(total / Math.max(1, nextPageSize)));
-  return Math.min(pageCount, Math.floor(firstIndex / Math.max(1, nextPageSize)) + 1);
 }
 
 function CostList({
@@ -163,11 +156,11 @@ export function MarketplaceBrowser({
     const observer = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width;
       if (width <= 0) return;
-      const gap = width < 520 ? 9 : width < 900 ? 12 : 17;
-      const nextColumns = Math.max(1, Math.ceil((width + gap) / (300 + gap)));
+      const gap = Number.parseFloat(getComputedStyle(grid).columnGap) || 0;
+      const nextColumns = marketplaceColumns(width, gap);
       if (nextColumns === columns) return;
       const nextSize = nextColumns * 5;
-      const nextPage = pageForResize(page, pageSize, nextSize, total);
+      const nextPage = marketplacePageForResize(page, pageSize, nextSize, total);
       navigate(
         { columns: String(nextColumns), page: nextPage > 1 ? String(nextPage) : null },
         { replace: true },
@@ -206,13 +199,11 @@ export function MarketplaceBrowser({
   );
 
   return (
-    <div className="mx-auto max-w-[1760px] py-4 md:py-0">
+    <div className="w-full">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl text-paper md:hidden">Marketplace</h1>
-          <p className="mt-2 text-sm text-mute">
-            Distinct rewards from verified non-Coin vendor exchanges.
-          </p>
+          <p className="text-sm text-mute">{fullCatalogTotal.toLocaleString()} vendor rewards</p>
         </div>
         <div className="flex items-center gap-3 text-sm">
           <button
@@ -230,21 +221,17 @@ export function MarketplaceBrowser({
 
       {fallbackReason ? (
         <p className="mt-4 rounded-lg border border-brass/40 bg-panel p-3 text-sm text-brass">
-          Showing the full catalog, not confirmed purchases: {fallbackReason}
+          Showing all offers · {fallbackReason}
         </p>
       ) : null}
 
-      <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(222px,295px)]">
+      <div className="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 lg:order-first">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 id="marketplace-results" className="text-lg text-paper" tabIndex={-1}>
                 {first.toLocaleString()}–{last.toLocaleString()} of {total.toLocaleString()} rewards
               </h2>
-              <p className="text-xs text-mute">
-                {fullCatalogTotal.toLocaleString()} rewards in the published catalog ·{" "}
-                {filters.mode === "buy" ? "Can buy now" : "All offers"}
-              </p>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -254,7 +241,7 @@ export function MarketplaceBrowser({
                 }
                 className="rounded-md border border-line px-3 py-2 text-sm text-brass"
               >
-                {filters.mode === "buy" ? "Browse all offers" : "Show Can buy now"}
+                {filters.mode === "buy" ? "Browse all offers" : "Can buy now"}
               </button>
               <select
                 aria-label="Sort rewards"
@@ -272,13 +259,13 @@ export function MarketplaceBrowser({
           <div
             ref={gridRef}
             className="mt-5 grid justify-start gap-[9px] sm:gap-3 lg:gap-[17px]"
-            style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 300px))` }}
+            style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
             aria-live="polite"
           >
             {rewards.map((reward) => (
               <article
                 key={reward.key}
-                className="flex min-h-[340px] max-w-[300px] flex-col overflow-hidden rounded-xl border border-line bg-panel"
+                className="flex min-h-[340px] min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel"
                 style={rarityFrame(reward.rarity)}
               >
                 <button
@@ -318,7 +305,11 @@ export function MarketplaceBrowser({
                       Saved · manage goal
                     </Link>
                   ) : (
-                    <AddToWishlist offerId={reward.offer.id} rewardName={reward.name} />
+                    <AddToWishlist
+                      key={reward.offer.id}
+                      offerId={reward.offer.id}
+                      rewardName={reward.name}
+                    />
                   )}
                 </div>
               </article>
@@ -328,10 +319,7 @@ export function MarketplaceBrowser({
           {rewards.length === 0 ? (
             <section className="mt-5 rounded-xl border border-line p-6">
               <h2 className="text-lg text-paper">No matching rewards</h2>
-              <p className="mt-2 text-sm text-mute">
-                Clear the current filters or browse all offers. Missing or stale holdings are never
-                treated as proof that an exchange is affordable.
-              </p>
+              <p className="mt-2 text-sm text-mute">Try clearing filters or browsing all offers.</p>
               <button
                 type="button"
                 onClick={() => router.push(pathname)}
@@ -624,7 +612,7 @@ export function MarketplaceBrowser({
                         Manage saved goal
                       </Link>
                     ) : (
-                      <AddToWishlist offerId={offer.id} rewardName={details.name} />
+                      <AddToWishlist key={offer.id} offerId={offer.id} rewardName={details.name} />
                     )}
                   </div>
                 </section>

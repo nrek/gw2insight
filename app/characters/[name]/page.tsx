@@ -83,14 +83,9 @@ export default async function CharacterGearPage({ params }: { params: Promise<{ 
           />
         </div>
       </div>
-      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+      <div className="mt-5 grid items-start gap-4 @min-[52rem]/workspace:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section className="rounded-xl border border-line bg-panel p-5">
-          <p className="text-xs tracking-[0.16em] text-brass uppercase">Equipment actions</p>
-          <h2 className="mt-2 font-display text-3xl text-paper">Find or plan this gear</h2>
-          <p className="mt-2 text-sm text-mute">
-            Open any equipped item or upgrade in Find Item, or take it to Workshop to inspect
-            verified uses and crafting routes.
-          </p>
+          <h2 className="font-display text-3xl text-paper">Equipment &amp; upgrades</h2>
           <ul className="mt-4 grid max-h-80 gap-2 overflow-y-auto text-sm">
             {[...new Set(ids)].map((id) => {
               const item = items.get(id);
@@ -121,25 +116,11 @@ export default async function CharacterGearPage({ params }: { params: Promise<{ 
           </ul>
         </section>
         <section className="rounded-xl border border-line bg-panel p-5">
-          <p className="text-xs tracking-[0.16em] text-brass uppercase">Story Journal</p>
-          <h2 className="mt-2 font-display text-3xl text-paper">Spoiler-light checkpoint</h2>
-          <dl className="mt-4 grid gap-3 text-sm">
-            <div>
-              <dt className="text-fog">Current chapter</dt>
-              <dd className="text-paper">
-                Unknown — ArenaNet does not expose exact Story Journal position.
-              </dd>
-            </div>
-            <div>
-              <dt className="text-fog">Next checkpoint</dt>
-              <dd className="text-paper">
-                Player input required; only record the next action you choose to reveal.
-              </dd>
-            </div>
-          </dl>
+          <h2 className="font-display text-3xl text-paper">Story Journal</h2>
+          <p className="mt-2 text-sm text-mute">Story checkpoints are tracked manually.</p>
           <Link
             href="/explore/story-note"
-            className="mt-5 inline-block rounded-md border border-brass px-3 py-2 text-sm text-brass"
+            className="mt-3 inline-block rounded-md border border-brass px-3 py-2 text-sm text-brass"
           >
             Track a story checkpoint
           </Link>

@@ -1,8 +1,9 @@
 "use client";
 
+import { hitListHref } from "@/lib/hit-list-href";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DeleteGoalButton } from "@/components/delete-goal-button";
 
 export type ListedGoal = {
@@ -26,6 +27,14 @@ export function GoalList({
   children?: React.ReactNode;
 }) {
   const router = useRouter();
+  const expanded = useRef<HTMLElement>(null);
+  // The fragment may arrive before Next has streamed the expanded article.
+  useEffect(() => {
+    const card = expanded.current;
+    if (!selected || !card || window.location.hash !== "#" + card.id) return;
+    const frame = requestAnimationFrame(() => card.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [selected]);
   const activeCount = goals.filter((goal) => goal.isActive).length;
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,13 +63,12 @@ export function GoalList({
     <div className="flex flex-col gap-3">
       <p className="text-sm text-mute">
         <span className="font-semibold text-brass">Active Pursuit · {activeCount}/4</span>
-        {activeCount === 4
-          ? " · Adding another replaces the oldest pursuit. Its plan stays here."
-          : " · Add up to four goals to Today."}
+        {activeCount === 4 ? " · The next pursuit replaces the oldest." : null}
       </p>
       {error ? <p className="text-sm text-bad">{error}</p> : null}
       {goals.map((goal) => (
         <article
+          ref={selected === goal.id ? expanded : undefined}
           id={"goal-" + goal.id}
           key={goal.id}
           className="scroll-mt-24 rounded-xl border border-line px-4 pt-4 pb-2"
@@ -69,16 +77,16 @@ export function GoalList({
             <Link
               scroll={selected !== goal.id}
               aria-expanded={selected === goal.id}
-              href={selected === goal.id ? "/lists" : "/lists?goal=" + goal.id + "#goal-" + goal.id}
+              href={selected === goal.id ? "/lists" : hitListHref(goal.id)}
               className="flex items-center gap-3 text-paper"
             >
-              <span aria-hidden className="text-base text-brass">
+              <span aria-hidden className="w-3 shrink-0 text-base text-brass">
                 {selected === goal.id ? "▾" : "▸"}
               </span>
               {goal.title}
             </Link>
           </h2>
-          <p className="mt-1 text-sm text-mute">
+          <p className="mt-1 pl-6 text-sm text-mute">
             {goal.liveProgress ??
               (goal.pauseReason === "Complete"
                 ? "Complete"

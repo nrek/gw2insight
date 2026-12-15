@@ -19,16 +19,7 @@ export default async function InventoryRedirect({
 
   return (
     <section>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs tracking-[0.18em] text-brass uppercase">Workshop</p>
-          <h1 className="mt-2 font-display text-4xl text-paper md:hidden">
-            Bags, Bank &amp; Materials
-          </h1>
-          <p className="mt-2 text-sm text-mute">
-            Exact synced stacks across character bags, bank, material storage, and shared slots.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-end gap-4">
         <Link href="/workshop" className="text-sm text-brass underline">
           Back to Workshop
         </Link>
@@ -60,9 +51,7 @@ export default async function InventoryRedirect({
         <p className="mt-5 text-mute">Nothing is available in the synced inventory sources.</p>
       )}
       {inventory && (inventory.unavailable.length > 0 || inventory.errors.length > 0) ? (
-        <p className="mt-4 text-sm text-mute">
-          Partial coverage: unavailable sources remain unknown and are never treated as empty.
-        </p>
+        <p className="mt-4 text-sm text-mute">Some inventory sources are unavailable.</p>
       ) : null}
     </section>
   );

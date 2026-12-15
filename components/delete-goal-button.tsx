@@ -9,10 +9,14 @@ export function DeleteGoalButton({
   id,
   title,
   backToToday = false,
+  collection = "goals",
+  disabled = false,
 }: {
   id: string;
   title: string;
   backToToday?: boolean;
+  collection?: "goals" | "wishlist";
+  disabled?: boolean;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState<"idle" | "deleting" | "deleted">("idle");
@@ -25,7 +29,9 @@ export function DeleteGoalButton({
     setStatus("deleting");
 
     try {
-      const response = await fetch(`/api/goals/${id}`, { method: "DELETE" });
+      const response = await fetch(`/api/${collection}/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
         throw new Error(body?.error ?? "Could not delete that goal.");
@@ -47,7 +53,7 @@ export function DeleteGoalButton({
       <button
         type="button"
         aria-label={`Delete ${title}`}
-        disabled={status !== "idle"}
+        disabled={disabled || status !== "idle"}
         onClick={() => {
           setError(null);
           modal.current?.showModal();
@@ -65,10 +71,12 @@ export function DeleteGoalButton({
         className="m-auto w-[min(24rem,90vw)] rounded-xl border border-line bg-panel p-6 text-left text-paper shadow-xl backdrop:bg-black/70"
       >
         <h2 id={heading} className="font-display text-2xl break-words">
-          Delete “{title}”?
+          {collection === "wishlist" ? "Remove" : "Delete"} “{title}”?
         </h2>
         <p className="mt-2 text-sm text-fog">
-          This removes the goal and its checklist from your Hit List. This can’t be undone.
+          {collection === "wishlist"
+            ? "This removes the reward from your Wishlist."
+            : "This also deletes the checklist."}
         </p>
         {error && (
           <p role="alert" className="mt-2 text-bad">
@@ -90,7 +98,7 @@ export function DeleteGoalButton({
             onClick={() => void remove()}
             className="rounded-md bg-bad px-4 py-2 font-semibold text-ink"
           >
-            {status === "deleting" ? "Deleting…" : "Delete"}
+            {status === "deleting" ? "Deleting…" : collection === "wishlist" ? "Remove" : "Delete"}
           </button>
         </div>
       </dialog>

@@ -1,3 +1,4 @@
+import { BalanceFilters } from "@/components/balance-filters";
 import Link from "next/link";
 import { faCaretDown } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -5,12 +6,7 @@ import { CurrencyIcon } from "@/components/catalog-ui";
 import { PinButton } from "@/components/insight-controls";
 import { evaluateActivityRequirement, readActivityPreferences } from "@/lib/activities";
 import { PUBLIC_CATALOG_SUPPORT } from "@/lib/data-contracts";
-import {
-  CATALOG_META,
-  EARNING_SOURCES,
-  NON_COIN_CURRENCIES,
-  VENDOR_OFFERS,
-} from "@/lib/marketplace-catalog";
+import { EARNING_SOURCES, NON_COIN_CURRENCIES, VENDOR_OFFERS } from "@/lib/marketplace-catalog";
 import { getDb } from "@/lib/db";
 import { listInsightGoals } from "@/lib/insight/goals";
 import { getActiveProfile } from "@/lib/session";
@@ -128,13 +124,12 @@ export default async function WalletsPage({
     );
   }).sort(walletOrder(wallet.balances, sort));
   return (
-    <div className="mx-auto w-full max-w-screen-2xl py-4 md:py-0">
+    <div className="w-full">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl text-paper md:hidden">Wallets</h1>
-          <p className="mt-2 text-sm text-mute">
-            Account-wide balances ·{" "}
-            {wallet.state === "fresh" ? "up to date" : wallet.state.replace("-", " ")}
+          <h1 className="font-display text-4xl text-paper md:hidden">Balances</h1>
+          <p className="text-sm text-mute">
+            {wallet.state === "fresh" ? "Up to date" : wallet.state.replace("-", " ")}
             {wallet.succeededAt
               ? ` · last sync ${new Date(wallet.succeededAt).toLocaleString()}`
               : ""}
@@ -144,119 +139,116 @@ export default async function WalletsPage({
           Browse Marketplace
         </Link>
       </div>
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <form className="grid min-w-0 gap-4 rounded-xl border border-line bg-panel p-4 lg:col-start-2 lg:row-start-1">
-          <label className="grid gap-2 text-sm font-semibold">
-            Sort balances
-            <select
-              name="sort"
-              defaultValue={sort}
-              className="rounded-md border border-line bg-ink px-3 py-2 font-normal text-paper"
-            >
-              <option value="relevance">Relevance · common first</option>
-              <option value="amount">Amount · highest first</option>
-              <option value="name">Name · A–Z</option>
-            </select>
-          </label>
-          <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            <fieldset className="rounded-lg border border-line p-3">
-              <legend className="px-1 text-sm font-semibold text-paper">Show</legend>
-              <p className="mb-2 text-xs text-mute">Leave unchecked for the full catalog.</p>
-              <div className="mt-1 grid gap-2 text-sm text-paper">
-                {[
-                  ["personalized", "Personalized"],
+      <div className="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <BalanceFilters key={JSON.stringify([sort, show, locations, locationMode, hideEmpty])}>
+          <form className="grid min-w-0 gap-4">
+            <label className="grid gap-2 text-sm font-semibold">
+              Sort balances
+              <select
+                name="sort"
+                defaultValue={sort}
+                className="min-w-0 rounded-md border border-line bg-ink px-3 py-2 font-normal text-paper"
+              >
+                <option value="relevance">Relevance · common first</option>
+                <option value="amount">Amount · highest first</option>
+                <option value="name">Name · A–Z</option>
+              </select>
+            </label>
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              <fieldset className="min-w-0 rounded-lg border border-line p-3">
+                <legend className="px-1 text-sm font-semibold text-paper">Show</legend>
+                <p className="mb-2 text-xs text-mute">Leave unchecked for the full catalog.</p>
+                <div className="mt-1 grid gap-2 text-sm text-paper">
+                  {[
+                    ["personalized", "Personalized"],
 
-                  ["held", "Held"],
-                  ["wishlist", "Used by Wishlist"],
-                  ["tracked", "Tracked"],
-                ].map(([value, label]) => (
-                  <label key={value} className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      name="show"
-                      value={value}
-                      defaultChecked={show.includes(value as (typeof show)[number])}
-                      className="h-4 w-4 accent-brass"
-                    />
-                    {label}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="rounded-lg border border-line p-3">
-              <legend className="px-1 text-sm font-semibold text-paper">Locations</legend>
-              <div className="flex flex-wrap gap-3 text-xs text-mute">
-                {[
-                  ["earn", "Earn here"],
-                  ["spend", "Spend here"],
-                  ["either", "Either"],
-                ].map(([value, label]) => (
-                  <label key={value} className="flex items-center gap-1.5">
-                    <input
-                      type="radio"
-                      name="locationMode"
-                      value={value}
-                      defaultChecked={locationMode === value}
-                      className="accent-brass"
-                    />
-                    {label}
-                  </label>
-                ))}
-              </div>
-              <div className="mt-3 max-h-44 overflow-y-auto pr-2 text-sm text-paper">
-                {[...locationLabels]
-                  .sort(
-                    ([aKey, a], [bKey, b]) =>
-                      Number(bKey.startsWith("region:")) - Number(aKey.startsWith("region:")) ||
-                      a.localeCompare(b),
-                  )
-                  .map(([value, label]) => (
-                    <label key={value} className="flex items-center gap-2 py-1">
+                    ["held", "Held"],
+                    ["wishlist", "Used by Wishlist"],
+                    ["tracked", "Tracked"],
+                  ].map(([value, label]) => (
+                    <label key={value} className="flex items-center gap-2">
                       <input
                         type="checkbox"
-                        name="location"
+                        name="show"
                         value={value}
-                        defaultChecked={locations.includes(value)}
+                        defaultChecked={show.includes(value as (typeof show)[number])}
                         className="h-4 w-4 accent-brass"
                       />
                       {label}
                     </label>
                   ))}
-              </div>
-            </fieldset>
-          </div>
-          <label className="flex items-center gap-2 rounded-md border border-line px-3 py-2 text-sm text-paper">
-            <input
-              type="checkbox"
-              name="hideEmpty"
-              value="1"
-              defaultChecked={hideEmpty}
-              className="h-4 w-4 accent-brass"
-            />
-            Hide empty balances
-          </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <button className="rounded-md bg-brass px-4 py-2 font-semibold text-ink">Apply</button>
-            <Link href="/wallets" className="text-sm text-brass underline">
-              Clear filters
-            </Link>
-            <span className="text-xs text-mute">
-              {show.includes("full") ? "Full catalog" : show.length + " selected"} ·{" "}
-              {locations.length} location
-              {locations.length === 1 ? "" : "s"} selected
-            </span>
-          </div>
-        </form>
+                </div>
+              </fieldset>
+              <fieldset className="min-w-0 rounded-lg border border-line p-3">
+                <legend className="px-1 text-sm font-semibold text-paper">Locations</legend>
+                <div className="flex flex-wrap gap-3 text-xs text-mute">
+                  {[
+                    ["earn", "Earn here"],
+                    ["spend", "Spend here"],
+                    ["either", "Either"],
+                  ].map(([value, label]) => (
+                    <label key={value} className="flex items-center gap-1.5">
+                      <input
+                        type="radio"
+                        name="locationMode"
+                        value={value}
+                        defaultChecked={locationMode === value}
+                        className="accent-brass"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+                <div className="mt-3 max-h-44 overflow-y-auto pr-2 text-sm text-paper">
+                  {[...locationLabels]
+                    .sort(
+                      ([aKey, a], [bKey, b]) =>
+                        Number(bKey.startsWith("region:")) - Number(aKey.startsWith("region:")) ||
+                        a.localeCompare(b),
+                    )
+                    .map(([value, label]) => (
+                      <label key={value} className="flex items-center gap-2 py-1">
+                        <input
+                          type="checkbox"
+                          name="location"
+                          value={value}
+                          defaultChecked={locations.includes(value)}
+                          className="h-4 w-4 accent-brass"
+                        />
+                        {label}
+                      </label>
+                    ))}
+                </div>
+              </fieldset>
+            </div>
+            <label className="flex items-center gap-2 rounded-md border border-line px-3 py-2 text-sm text-paper">
+              <input
+                type="checkbox"
+                name="hideEmpty"
+                value="1"
+                defaultChecked={hideEmpty}
+                className="h-4 w-4 accent-brass"
+              />
+              Hide empty balances
+            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <button className="rounded-md bg-brass px-4 py-2 font-semibold text-ink">
+                Apply
+              </button>
+              <Link href="/wallets" className="text-sm text-brass underline">
+                Clear filters
+              </Link>
+            </div>
+          </form>
+        </BalanceFilters>
         <section aria-label="Currency balances" className="min-w-0 lg:col-start-1 lg:row-start-1">
           <p className="text-xs text-mute">
-            Held currencies first · Showing {currencies.length.toLocaleString()} of{" "}
-            {NON_COIN_CURRENCIES.length.toLocaleString()} public non-Coin currencies · catalog
-            refreshed {CATALOG_META.refreshedAt.slice(0, 10)}
+            {currencies.length.toLocaleString()} of {NON_COIN_CURRENCIES.length.toLocaleString()}{" "}
+            currencies · Held first
           </p>
           {wallet.state === "missing-permission" ? (
             <p className="mt-4 rounded-xl border border-bad/40 p-4 text-sm text-bad">
-              Wallet permission is missing from the connected API key. Balances remain unavailable,
-              not zero.
+              Enable wallet access on your API key to see balances.
             </p>
           ) : null}
           <div className="mt-5 overflow-hidden rounded-xl border border-line bg-panel">
@@ -397,9 +389,7 @@ export default async function WalletsPage({
               );
             })}
             {currencies.length === 0 ? (
-              <p className="p-6 text-sm text-mute">
-                No currencies match this view. This is an indexed query with no matching results.
-              </p>
+              <p className="p-6 text-sm text-mute">No currencies match these filters.</p>
             ) : null}
           </div>
         </section>

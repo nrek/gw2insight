@@ -1,5 +1,6 @@
 "use client";
 
+import { hitListHref } from "@/lib/hit-list-href";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -120,21 +121,28 @@ export function HitListCard({
           : `Current rating ${goal.currentRating} · ${goal.targetRating} target`;
 
   return (
-    <article className="rounded-xl border border-line px-4 py-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="font-display text-[1.85rem] leading-tight text-paper">
-          {detailPage ? (
-            "Next steps"
-          ) : savedId ? (
-            <a href={`/goals/${savedId}`} className="text-brass underline underline-offset-4">
-              {goal.title}
-            </a>
-          ) : (
-            goal.title
-          )}
-        </h2>
-      </div>
-      <p className="mt-1 text-sm text-fog">{subtitle}</p>
+    <article className={embedded ? "min-w-0" : "rounded-xl border border-line px-4 py-4"}>
+      {!embedded && (
+        <>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 className="font-display text-[1.85rem] leading-tight text-paper">
+              {detailPage ? (
+                "Next steps"
+              ) : savedId ? (
+                <Link
+                  href={hitListHref(savedId)}
+                  className="text-brass underline underline-offset-4"
+                >
+                  {goal.title}
+                </Link>
+              ) : (
+                goal.title
+              )}
+            </h2>
+          </div>
+          <p className="mt-1 text-sm text-fog">{subtitle}</p>
+        </>
+      )}
       {goal.nextStep ? <p className="mt-1 text-sm text-paper">Next: {goal.nextStep}</p> : null}
       {goal.example ? (
         <p className="mt-1 font-display text-base italic text-mute">Example plan</p>

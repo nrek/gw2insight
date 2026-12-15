@@ -50,12 +50,11 @@ export default async function ExplorePage({
     <section>
       <h1 className="font-display text-4xl md:hidden">Explore Goals</h1>
       <p className="max-w-2xl text-fog">
-        Choose a goal to track on Today.{" "}
         <a className="text-brass underline" href={weaponsOnly ? "/explore" : "/explore?weapons=1"}>
-          {weaponsOnly ? "Show all goals" : "Choose a legendary weapon"}
+          {weaponsOnly ? "Show all goals" : "Legendary weapons only"}
         </a>
       </p>
-      <div className="mt-6">
+      <div className="mt-4">
         <ExploreBoard
           key={String(weaponsOnly)}
           sections={
@@ -63,8 +62,8 @@ export default async function ExplorePage({
               ? [
                   {
                     title: "Legendary weapons",
-                    items: [...board.inProgress, ...board.browse].filter((item) =>
-                      item.facetId.startsWith("weapon-"),
+                    items: [...board.inProgress, ...board.worthStarting, ...board.browse].filter(
+                      (item) => item.facetId.startsWith("weapon-"),
                     ),
                   },
                 ]

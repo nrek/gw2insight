@@ -10,7 +10,6 @@ import {
   loadMountRoutes,
   unlockedMountIds,
 } from "@/lib/progression";
-import { progressionCatalogStates } from "@/lib/progression-catalog";
 import { getActiveProfile } from "@/lib/session";
 import { profileFreshness } from "@/lib/view";
 
@@ -36,13 +35,10 @@ export default async function ProgressionPage() {
   const collectionById = new Map(
     collectionDefinitions.map((definition) => [definition.id, definition]),
   );
-  const catalogStates = progressionCatalogStates(db);
-  const catalogRefreshedAt = catalogStates
-    .map((state) => state.refreshedAt)
-    .sort()
-    .at(0);
   const fractal = fractalProgress(account?.fractal_level, fractalTiers);
-  const mounts = unlockedMountIds(snapshots.get("mount_types")?.payload);
+  const mountSnapshot = snapshots.get("mount_types");
+  const mountsSynced = !mountSnapshot?.error && Array.isArray(mountSnapshot?.payload);
+  const mounts = unlockedMountIds(mountsSynced ? mountSnapshot?.payload : undefined);
   const achievementSnapshot = snapshots.get("achievements");
   const achievementProgress = achievementSnapshot?.error ? null : achievementSnapshot?.payload;
   const nearCollections = nearCompleteAchievementIds(achievementProgress).filter((id) =>
@@ -64,37 +60,27 @@ export default async function ProgressionPage() {
   });
   const masteryPayload = snapshots.get("account_masteries")?.payload;
   const masteries = Array.isArray(masteryPayload) ? masteryPayload : null;
-  const raids = stringRows(snapshots.get("raid_events")?.payload);
-  const dungeons = stringRows(snapshots.get("dungeon_paths")?.payload);
+  const raidSnapshot = snapshots.get("raid_events");
+  const raids = raidSnapshot?.error ? null : raidSnapshot?.payload;
+  const dungeonSnapshot = snapshots.get("dungeon_paths");
+  const dungeons = dungeonSnapshot?.error ? null : dungeonSnapshot?.payload;
   const pvp = asRecord(snapshots.get("pvp_stats")?.payload);
   const wvwRank = typeof account?.wvw_rank === "number" ? account.wvw_rank : null;
 
   return (
     <section>
       <h1 className="mt-2 font-display text-4xl text-paper md:hidden">Progression</h1>
-      <p className="mt-3 max-w-3xl text-fog">
-        Live account evidence leads. Unknown or unsupported history stays explicit so a missing
-        snapshot never becomes a false zero.
-      </p>
-      <p className="mt-2 text-xs text-mute">
-        Public guidance is served from the local progression catalog
-        {catalogRefreshedAt
-          ? `, refreshed ${new Date(catalogRefreshedAt).toLocaleDateString("en-US")}`
-          : ""}
-        . Page views do not call ArenaNet or the Wiki.
-      </p>
-
-      <div className="mt-6 grid gap-4 @min-[60rem]/workspace:grid-cols-3">
+      <div className="grid gap-4 @min-[60rem]/workspace:grid-cols-3">
         <Summary
           title="Mounts"
-          value={snapshots.has("mount_types") ? `${mounts.size} unlocked` : "Unlocks unavailable"}
+          value={mountsSynced ? `${mounts.size} unlocked` : "Unlocks unavailable"}
           action="Compare routes below"
           href="#mounts"
         />
         <Summary
           title="Collections"
           value={
-            snapshots.has("achievements")
+            Array.isArray(achievementProgress)
               ? `${nearCollections.length} nearly complete`
               : "Progress unavailable"
           }
@@ -109,14 +95,15 @@ export default async function ProgressionPage() {
         />
       </div>
 
-      <section id="mounts" className="mt-10 scroll-mt-24">
+      <section id="mounts" className="mt-6 scroll-mt-24">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs tracking-[0.15em] text-brass uppercase">Mount catalog</p>
-            <h2 className="mt-1 font-display text-3xl text-paper">Permanent unlock routes</h2>
+            <h2 className="mt-1 font-display text-3xl text-paper">Mounts</h2>
           </div>
           <p className="text-sm text-mute">
-            {mounts.size} of {mountRoutes.length} verified unlocked
+            {mountsSynced
+              ? `${mounts.size} of ${mountRoutes.length} unlocked`
+              : "Unlocks unavailable"}
           </p>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2 @min-[64rem]/workspace:grid-cols-3">
@@ -168,7 +155,7 @@ export default async function ProgressionPage() {
                       >
                         {unlocked
                           ? "Unlocked"
-                          : snapshots.has("mount_types")
+                          : mountsSynced
                             ? "Available route"
                             : "Unlock unknown"}
                       </p>
@@ -228,15 +215,11 @@ export default async function ProgressionPage() {
         </div>
       </section>
 
-      <section id="collections" className="mt-10 scroll-mt-24">
+      <section id="collections" className="mt-6 scroll-mt-24">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs tracking-[0.15em] text-brass uppercase">Collections</p>
-            <h2 className="mt-1 font-display text-3xl text-paper">Account collection progress</h2>
+            <h2 className="mt-1 font-display text-3xl text-paper">Collections</h2>
           </div>
-          <p className="text-sm text-mute">
-            {collectionDefinitions.length.toLocaleString("en-US")} cached definitions
-          </p>
         </div>
         {collectionCards.length > 0 ? (
           <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -287,16 +270,15 @@ export default async function ProgressionPage() {
           </div>
         ) : (
           <div className="mt-4 rounded-xl border border-line bg-panel p-5 text-sm text-mute">
-            {snapshots.has("achievements")
+            {Array.isArray(achievementProgress)
               ? "No cached collection is within three recorded objectives."
-              : "Sync achievement progress to compare this cached catalog with the account."}
+              : "Sync achievements to see collection progress."}
           </div>
         )}
       </section>
 
-      <section id="modes" className="mt-10 scroll-mt-24">
-        <p className="text-xs tracking-[0.15em] text-brass uppercase">Mode progress</p>
-        <h2 className="mt-1 font-display text-3xl text-paper">Current milestones</h2>
+      <section id="modes" className="mt-6 scroll-mt-24">
+        <h2 className="mt-1 font-display text-3xl text-paper">Mode milestones</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <ModeCard
             title="Fractals"
@@ -316,21 +298,21 @@ export default async function ProgressionPage() {
           <ModeCard
             title="Raid Wings & Raid Encounters (Strikes)"
             state={
-              snapshots.has("raid_events")
-                ? `${raids.length} supported events complete this period`
+              Array.isArray(raids)
+                ? `${stringRows(raids).length} supported events complete this period`
                 : "Weekly event evidence unavailable"
             }
-            next="Choose a remaining wing or encounter; challenge difficulty remains separate unless verified."
+            next="Choose a remaining wing or encounter."
             href="/explore/raid-note"
           />
           <ModeCard
             title="Dungeons"
             state={
-              snapshots.has("dungeon_paths")
-                ? `${dungeons.length} current paths recorded`
+              Array.isArray(dungeons)
+                ? `${stringRows(dungeons).length} current paths recorded`
                 : "Current path evidence unavailable"
             }
-            next="Choose an unfinished story or explorable path and confirm its entrance requirements."
+            next="Check entry requirements for an unfinished path."
             href="/explore/dungeon-note"
           />
           <ModeCard

@@ -41,11 +41,13 @@ const VIEWS = [
   { id: "make", label: "Useful Now" },
   { id: "uses", label: "Valuable Now" },
   { id: "within", label: "Within Reach" },
+  { id: "discover", label: "Discoveries" },
+  { id: "pinned", label: "Pinned" },
 ] as const;
 
 const PREFS = [
   { id: "own", label: "Use what I own" },
-  { id: "gold", label: "Spend less gold" },
+  { id: "gold", label: "Fewest missing units" },
   { id: "steps", label: "Fewest steps" },
 ] as const;
 
@@ -71,12 +73,7 @@ export default async function WorkshopPage({
   if (viewQuery === "bags") {
     redirect(q ? `/inventory?q=${encodeURIComponent(q)}` : "/inventory");
   }
-  const view =
-    VIEWS.some((entry) => entry.id === viewQuery) ||
-    viewQuery === "discover" ||
-    viewQuery === "pinned"
-      ? viewQuery
-      : "make";
+  const view = VIEWS.some((entry) => entry.id === viewQuery) ? viewQuery : "make";
   const pref: WorkshopPreference =
     prefQuery === "gold" || prefQuery === "steps" ? prefQuery : "own";
   const db = getDb();
@@ -279,13 +276,13 @@ export default async function WorkshopPage({
   return (
     <section>
       <h1 className="font-display text-4xl text-paper md:hidden">Workshop</h1>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-fog">Recipes{recipeCount != null ? ` (${recipeCount})` : ""}</p>
         <Link href="/inventory" className="text-sm text-brass underline">
           Bags, Bank &amp; Materials
         </Link>
       </div>
-      <nav className="mt-4 flex flex-wrap gap-2">
+      <nav aria-label="Workshop views" className="mt-4 flex flex-wrap gap-2">
         {VIEWS.map((entry) => (
           <Link
             key={entry.id}
@@ -297,39 +294,19 @@ export default async function WorkshopPage({
           </Link>
         ))}
       </nav>
-      {view === "make" ? (
-        <div className="mt-3 flex flex-wrap gap-3 text-sm text-mute">
-          <span>Actions that can begin with current eligible stock.</span>
-          <Link href="/workshop?view=discover" className="text-brass underline">
-            Review discoveries
-          </Link>
-        </div>
-      ) : view === "uses" ? (
-        <p className="mt-3 text-sm text-mute">
-          Compare verified uses and value without treating owned tradable stock as free.
-        </p>
-      ) : view === "within" ? (
-        <p className="mt-3 text-sm text-mute">
-          Known gaps with a concrete next step, ranked from the current snapshot.
-        </p>
-      ) : null}
       {view === "within" ? (
         <div className="mt-4 flex flex-wrap gap-2 text-sm">
           {PREFS.map((entry) => (
             <Link
               key={entry.id}
               href={hrefFor(view, q, entry.id, disciplineQuery, ratingQuery)}
+              aria-current={pref === entry.id ? "true" : undefined}
               className={pref === entry.id ? "text-brass underline" : "text-fog underline"}
             >
               {entry.label}
             </Link>
           ))}
         </div>
-      ) : null}
-      {pref === "gold" && view === "within" ? (
-        <p className="mt-3 text-sm text-mute">
-          Spend less gold is ordered by how many units are short. Coin prices are not indexed.
-        </p>
       ) : null}
       <form action="/workshop" className="mt-4">
         <input type="hidden" name="view" value={view} />

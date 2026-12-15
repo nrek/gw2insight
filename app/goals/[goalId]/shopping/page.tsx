@@ -27,7 +27,7 @@ export default async function ShoppingPage({ params }: { params: Promise<{ goalI
   const descriptions = descriptionsFor(db, ids);
 
   return (
-    <GoalSection profileName={active.name} title="Shopping list">
+    <GoalSection goalId={goalId} title="Shopping list">
       <ShortageBody
         goalTitle={goal.title}
         list={list}

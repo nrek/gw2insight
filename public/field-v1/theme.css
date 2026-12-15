@@ -243,8 +243,9 @@ body[data-field] {
 }
 .field-tools {
   justify-content: flex-end;
-  gap: 1rem;
-  min-height: 58px;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.875rem;
+  min-height: 52px;
   padding-top: 6px;
 }
 .field-sync[data-stale="true"] {
@@ -273,26 +274,30 @@ body[data-field] {
   max-height: 65dvh;
   overflow: auto;
 }
-.field-shell main :is(article, section).rounded-xl:not(.overflow-hidden),
-.field-shell main :is(article, section) :is(section, article).rounded-xl {
-  background: transparent;
-  border-color: var(--line);
-  box-shadow: none;
+.field-shell main {
+  --panel-inset: clamp(1rem, 1.35vw, 1.25rem);
+  overflow-wrap: anywhere;
 }
-.field-shell main > section.rounded-xl:not(.overflow-hidden),
-.field-shell main > div > section.rounded-xl:not(.overflow-hidden) {
-  border: 0;
-  padding-inline: 0;
+.field-shell main :where(section, article, form, div, aside).rounded-xl.border-line.bg-panel {
+  border-radius: 0.875rem;
+}
+.field-shell main :where(section, article, form, div, aside).rounded-xl.bg-panel:is(.p-4, .p-5, .p-6) {
+  padding: var(--panel-inset);
+}
+.field-shell main :where(p, li, dd) {
+  line-height: 1.5;
 }
 .field-shell main :is(h2, h3).font-display {
   color: var(--paper);
   font-family: var(--display);
 }
 .field-shell main h2.font-display {
-  font-size: clamp(25px, 2.2vw, 34px);
+  font-size: clamp(23px, 1.85vw, 29px);
+  line-height: 1.18;
 }
 .field-shell main h3.font-display {
-  font-size: clamp(21px, 1.85vw, 27px);
+  font-size: clamp(19px, 1.55vw, 23px);
+  line-height: 1.25;
 }
 .field-shell main :where(button:not([role="switch"]), summary, a[role="button"]) {
   min-height: 44px;
@@ -300,8 +305,9 @@ body[data-field] {
 .field-shell main h1.md\:hidden {
   display: none;
 }
-.field-shell main :is(.text-xs, .text-mute) {
-  font-size: max(14px, 0.875rem);
+.field-shell main .text-xs {
+  font-size: 0.875rem;
+  line-height: 1.4;
 }
 .field-shell main :is(th, td) {
   font-variant-numeric: tabular-nums;
@@ -316,8 +322,8 @@ body[data-field] {
   object-fit: contain;
 }
 .field-route {
-  width: 150px;
-  height: 92px;
+  width: 116px;
+  height: 68px;
   margin-right: auto;
 }
 .field-pursuit {
@@ -518,7 +524,7 @@ body[data-field] {
   text-underline-offset: 4px;
 }
 .field-world {
-  margin: 2rem 0;
+  margin: 1.25rem 0;
   gap: 1rem;
 }
 .field-world h2 {
@@ -557,7 +563,7 @@ body[data-field] {
     padding-right: 4px;
   }
   .field-route {
-    height: 74px;
+    height: 56px;
     width: 95px;
   }
   .field-tools {

@@ -1,3 +1,4 @@
+import { hitListHref } from "@/lib/hit-list-href";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Coins } from "@/components/coins";
@@ -6,21 +7,20 @@ import type { CraftRow, NeedList, NeedRow } from "@/lib/needs";
 import { rarityFrame, rarityText } from "@/lib/rarity";
 
 export function GoalSection({
-  profileName,
+  goalId,
   title,
   children,
 }: {
-  profileName: string;
+  goalId: string;
   title: string;
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex max-w-lg flex-col gap-4 pt-2">
-      <p className="text-xs tracking-[0.18em] text-brass uppercase">{profileName}</p>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <h1 className="font-display text-4xl text-paper">{title}</h1>
       {children}
-      <Link href="/" className="w-fit text-brass underline underline-offset-4">
-        Back to Today
+      <Link href={hitListHref(goalId)} className="w-fit text-brass underline underline-offset-4">
+        Back to Hit List
       </Link>
     </div>
   );
