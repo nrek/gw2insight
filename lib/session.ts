@@ -12,6 +12,18 @@ export async function profileIsReady() {
   return jar.get(PROFILE_READY_COOKIE)?.value === "1";
 }
 
+// The hosted layout enters a sole profile without setting selection cookies.
+// Destructive actions must never default to the first of several profiles.
+export function resolveDeletionProfileId(
+  db: ReturnType<typeof getDb>,
+  selectedId: string | undefined,
+  ready: boolean,
+) {
+  const profiles = listProfiles(db);
+  if (profiles.length === 1) return profiles[0].id;
+  return ready ? profiles.find((profile) => profile.id === selectedId)?.id : undefined;
+}
+
 export async function getActiveProfile(): Promise<ProfilePublic | null> {
   const db = getDb();
   const jar = await cookies();

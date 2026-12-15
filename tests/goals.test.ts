@@ -15,6 +15,7 @@ import {
   setStepDone,
 } from "../lib/goals";
 import { createProfile, deleteProfile } from "../lib/profiles";
+import { resolveDeletionProfileId } from "../lib/session";
 
 function memoryDb() {
   return openDatabase(":memory:");
@@ -144,6 +145,24 @@ test("deleting a profile removes its goals", () => {
   const goal = createGoalFromPrompt(db, beta.id, "Craft an item");
   deleteProfile(db, beta.id);
   assert.equal(readGoal(db, goal.id), null);
+  db.close();
+});
+
+test("goal deletion only allows implicit selection for a sole profile", () => {
+  const db = memoryDb();
+  assert.equal(resolveDeletionProfileId(db, undefined, false), undefined);
+  const beta = createProfile(db, { name: "beta" });
+  const goal = createGoalFromPrompt(db, beta.id, "Get Armorsmith to 400");
+  const owner = resolveDeletionProfileId(db, undefined, false);
+  assert.equal(owner, beta.id);
+  deleteGoal(db, owner!, goal.id);
+  assert.equal(readGoal(db, goal.id), null);
+
+  createProfile(db, { name: "Alpha" });
+  assert.equal(resolveDeletionProfileId(db, undefined, false), undefined);
+  assert.equal(resolveDeletionProfileId(db, beta.id, false), undefined);
+  assert.equal(resolveDeletionProfileId(db, "stale", true), undefined);
+  assert.equal(resolveDeletionProfileId(db, beta.id, true), beta.id);
   db.close();
 });
 

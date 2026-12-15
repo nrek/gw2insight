@@ -4,6 +4,7 @@ import { PROFILE_COOKIE, PROFILE_READY_COOKIE } from "@/lib/constants";
 import { getDb } from "@/lib/db";
 import { deleteGoal } from "@/lib/goals";
 import { jsonError } from "@/lib/http";
+import { resolveDeletionProfileId } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,8 +15,13 @@ export async function DELETE(
 ) {
   try {
     const jar = await cookies();
-    const profileId = jar.get(PROFILE_COOKIE)?.value;
-    if (!profileId || jar.get(PROFILE_READY_COOKIE)?.value !== "1") {
+    const db = getDb();
+    const profileId = resolveDeletionProfileId(
+      db,
+      jar.get(PROFILE_COOKIE)?.value,
+      jar.get(PROFILE_READY_COOKIE)?.value === "1",
+    );
+    if (!profileId) {
       return NextResponse.json({ error: "Choose a profile first." }, { status: 400 });
     }
 
@@ -24,7 +30,7 @@ export async function DELETE(
       return NextResponse.json({ error: "That goal is not on this profile." }, { status: 404 });
     }
 
-    deleteGoal(getDb(), profileId, goalId);
+    deleteGoal(db, profileId, goalId);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return jsonError(error, "Could not delete that goal.");
