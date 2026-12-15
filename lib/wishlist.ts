@@ -8,7 +8,7 @@ import {
   CURRENCIES,
   EARNING_SOURCES,
   VENDOR_OFFERS,
-  MARKETPLACE_OFFERS,
+  currentMarketplace,
   currencyById,
   offerById,
   type CostComponent,
@@ -287,7 +287,7 @@ export function wishlistProgress(
   goal: WishlistGoal,
   wallet: WalletState,
   selected: ActivityId[],
-  catalogOffers: VendorOffer[] = MARKETPLACE_OFFERS,
+  catalogOffers: VendorOffer[] = currentMarketplace().offers,
 ): WishlistProgress {
   const offer = catalogOffers.find((candidate) => candidate.id === goal.offerId) ?? null;
   if (!offer) {

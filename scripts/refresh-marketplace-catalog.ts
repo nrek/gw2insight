@@ -682,8 +682,12 @@ async function refreshTradingPost() {
     if (start % 2000 === 0) console.log("Trading Post", start, ids.length);
     await new Promise((resolve) => setTimeout(resolve, 450));
   }
-  if (rows.length < 1000) throw new Error("Refusing incomplete Trading Post snapshot");
-  const target = path.join(OUTPUT_DIR, "marketplace-tp.json");
+  if (
+    rows.length < Math.max(1000, ids.length * 0.8) ||
+    new Set(rows.map((row) => row[0])).size !== rows.length
+  )
+    throw new Error("Refusing incomplete Trading Post snapshot");
+  const target = path.join(process.env.GW2INSIGHT_MARKET_DIR || OUTPUT_DIR, "marketplace-tp.json");
   await writeFile(target + ".next", JSON.stringify({ refreshedAt, rows }) + "\n");
   await rename(target + ".next", target);
   console.log("Listed items", rows.length);

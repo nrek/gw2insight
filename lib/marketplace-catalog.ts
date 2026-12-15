@@ -1,3 +1,5 @@
+import { readFileSync, statSync } from "node:fs";
+import { resolve } from "node:path";
 import type { ActivityId, ActivityRequirement } from "@/lib/activities";
 import currencySnapshot from "@/lib/generated/currencies.json";
 import marketplaceSnapshot from "@/lib/generated/marketplace.json";
@@ -174,8 +176,8 @@ export const VENDOR_OFFERS = [
 ].map((offer) => normalizeOfferRarity(normalizeOfferActivity(offer)));
 
 type Listing = [number, string, CatalogReward["type"], string | null, string | null, number];
-const tradingOffers = (tradingSnapshot.rows as Listing[]).map(
-  ([itemId, name, type, icon, rarity, amount]): VendorOffer => ({
+function buildSnapshot(rows: Listing[], refreshedAt: string) {
+  const tradingOffers = rows.map(([itemId, name, type, icon, rarity, amount]): VendorOffer => ({
     id: "tp-" + itemId,
     source: "trading-post",
     reward: {
@@ -192,14 +194,55 @@ const tradingOffers = (tradingSnapshot.rows as Listing[]).map(
     costs: [{ kind: "coin", amount }],
     requirement: { verified: true, unrestricted: true },
     availability: "verified",
-    verifiedAt: tradingSnapshot.refreshedAt,
+    verifiedAt: refreshedAt,
     sourceUrl: "https://api.guildwars2.com/v2/commerce/prices/" + itemId,
-  }),
-);
-export const MARKETPLACE_OFFERS = [...VENDOR_OFFERS, ...tradingOffers];
-export const MARKETPLACE_REWARD_COUNT = new Set(
-  MARKETPLACE_OFFERS.filter((o) => o.availability !== "retired").map((o) => o.reward.id),
-).size;
+  }));
+
+  const offers = [...VENDOR_OFFERS, ...tradingOffers];
+  const rewardCount = new Set(
+    offers.filter((o) => o.availability !== "retired").map((o) => o.reward.id),
+  ).size;
+  return { offers, rewardCount, refreshedAt };
+}
+
+let snapshot = buildSnapshot(tradingSnapshot.rows as Listing[], tradingSnapshot.refreshedAt);
+let nextCheck = 0;
+
+// The hosted worker atomically replaces the public snapshot in shared storage.
+// Local installs and failed refreshes keep the last complete catalog.
+export function currentMarketplace() {
+  const directory = process.env.GW2INSIGHT_USERDATA_DIR;
+  if (!directory || Date.now() < nextCheck) return snapshot;
+  nextCheck = Date.now() + 60_000;
+  try {
+    const file = resolve(directory, "..", "marketplace-tp.json");
+    const info = statSync(file, { throwIfNoEntry: false });
+    if (!info || info.mtimeMs <= Date.parse(snapshot.refreshedAt) || info.mtimeMs === checkedMtime)
+      return snapshot;
+    const data = JSON.parse(readFileSync(file, "utf8"));
+    if (Date.parse(data.refreshedAt) > Date.parse(snapshot.refreshedAt)) {
+      if (
+        !Array.isArray(data.rows) ||
+        data.rows.length < 1000 ||
+        !data.rows.every(
+          (row: unknown) =>
+            Array.isArray(row) &&
+            Number.isSafeInteger(row[0]) &&
+            typeof row[1] === "string" &&
+            Number.isSafeInteger(row[5]) &&
+            row[5] > 0,
+        )
+      )
+        throw Error("Invalid snapshot");
+      snapshot = buildSnapshot(data.rows, data.refreshedAt);
+    }
+    checkedMtime = info.mtimeMs;
+  } catch {
+    console.warn("Marketplace refresh unavailable. Keeping previous snapshot.");
+  }
+  return snapshot;
+}
+let checkedMtime = 0;
 const retiredOffers = VENDOR_OFFERS.filter((o) => o.availability === "retired").length;
 export const CATALOG_META = {
   refreshedAt: marketplaceSnapshot.refreshedAt,
@@ -222,11 +265,11 @@ export function currencyById(id: number) {
 }
 
 export function offerById(id: string) {
-  return MARKETPLACE_OFFERS.find((offer) => offer.id === id) ?? null;
+  return currentMarketplace().offers.find((offer) => offer.id === id) ?? null;
 }
 
 export function offersForReward(rewardId: string) {
-  return MARKETPLACE_OFFERS.filter((offer) => offer.reward.id === rewardId);
+  return currentMarketplace().offers.filter((offer) => offer.reward.id === rewardId);
 }
 
 export function activityIdsForCatalog(): ActivityId[] {

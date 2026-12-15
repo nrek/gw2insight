@@ -1,12 +1,7 @@
 import { MarketplaceBrowser } from "@/components/marketplace-browser";
 import { readActivityPreferences, type ActivityView } from "@/lib/activities";
 import { getDb } from "@/lib/db";
-import {
-  MARKETPLACE_OFFERS,
-  MARKETPLACE_REWARD_COUNT,
-  CURRENCIES,
-  VENDOR_OFFERS,
-} from "@/lib/marketplace-catalog";
+import { currentMarketplace, CURRENCIES, VENDOR_OFFERS } from "@/lib/marketplace-catalog";
 import {
   buildMarketplaceResults,
   MARKETPLACE_CATEGORIES,
@@ -92,8 +87,9 @@ export default async function MarketplacePage({
       stringParam(params.seed) ||
       `${profile?.id ?? "public"}:${new Date().toISOString().slice(0, 10)}`,
   };
+  const catalog = currentMarketplace();
   const results = buildMarketplaceResults(
-    MARKETPLACE_OFFERS,
+    catalog.offers,
     filters,
     selectedActivities,
     wallet,
@@ -144,7 +140,7 @@ export default async function MarketplacePage({
       page={page}
       columns={columns}
       total={results.filteredTotal}
-      fullCatalogTotal={MARKETPLACE_REWARD_COUNT}
+      fullCatalogTotal={catalog.rewardCount}
       savedCount={goals.length}
       currencyOptions={CURRENCIES.filter(
         (currency) =>

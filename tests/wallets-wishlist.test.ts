@@ -15,7 +15,7 @@ import {
   CURRENCIES,
   EARNING_SOURCES,
   NON_COIN_CURRENCIES,
-  MARKETPLACE_OFFERS,
+  currentMarketplace,
   VENDOR_OFFERS,
   activityIdsForCatalog,
   type VendorOffer,
@@ -326,6 +326,7 @@ test("published catalog contains coin vendors and searchable Trading Post sell q
         o.availability === "verified" && o.costs.length && o.costs.every((c) => c.kind === "coin"),
     ),
   );
+  const MARKETPLACE_OFFERS = currentMarketplace().offers;
   const listing = MARKETPLACE_OFFERS.find(
     (o) => o.source === "trading-post" && o.reward.type === "recipe",
   )!;
