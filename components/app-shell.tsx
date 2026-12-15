@@ -44,7 +44,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
     label: "Progression",
     icon: "explore",
     children: [
-      { href: "/progression", label: "Progression Overview" },
+      { href: "/progression", label: "Overview" },
       { href: "/explore", label: "Explore Goals" },
       { href: "/mastery", label: "Masteries" },
       { href: "/hall", label: "Hall of Monuments" },
@@ -55,8 +55,8 @@ const NAV_GROUPS: readonly NavGroup[] = [
     label: "World",
     icon: "explore",
     children: [
-      { href: "/world", label: "World Overview" },
-      { href: "/events", label: "World Events" },
+      { href: "/world", label: "Overview" },
+      { href: "/events", label: "Events" },
     ],
   },
   {
@@ -64,7 +64,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
     label: "Workshop",
     icon: "bag",
     children: [
-      { href: "/workshop", label: "Workshop Overview" },
+      { href: "/workshop", label: "Overview" },
       { href: "/inventory", label: "Bags, Bank & Materials" },
       { href: "/disciplines", label: "Disciplines" },
       { href: "/forge", label: "Mystic Forge" },

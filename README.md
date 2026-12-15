@@ -1,84 +1,120 @@
+![A watercolor panorama of snow-covered mountain peaks](public/field-v1/art/peaks.webp)
+
 # GW2 Insight
 
-A self-hosted second screen for Guild Wars 2. Run it on your own PC, open it from any phone or browser on your home network, and track crafting goals, world events, mastery, the Mystic Forge, and the Wizard's Vault against your live account data.
+GW2 Insight is a self-hosted companion for Guild Wars 2. Pick a goal, see what you already own across characters, and work out what to craft or buy next. Keep it open on a second monitor or follow your checklist on a phone.
 
-Profiles are local: each profile stores its own ArenaNet API key in a local SQLite file. There are no accounts, no servers, and no telemetry — your API key never leaves your machine except to call the official ArenaNet API. A hosted version is planned at [gw2insight.com](https://gw2insight.com); this repository is the open-source local app.
+[Requirements](#requirements) · [Quick start](#quick-start) · [Features](#features) · [Data imports](#data-imports) · [Phone setup](#phone-setup)
 
-| Key   | Value                                                |
-| ----- | ---------------------------------------------------- |
-| App   | `http://127.0.0.1:3042`                              |
-| Phone | `http://<pc-lan-ipv4>:3042` on the same Wi-Fi        |
-| Data  | `data/gw2.sqlite` (created on first run, gitignored) |
+## Requirements
 
-## Setup
+- **Node.js 24 LTS** with npm is the recommended setup. The app uses Node's built-in `node:sqlite`. You don't need a separate database server.
+- **A writable copy of this repository** and a modern browser. Use Git to clone the repository or extract the source ZIP.
+- **Internet access** to install dependencies, sync your account, and refresh public data.
+- **An ArenaNet API key** for personalized results. You can start the app and browse public catalogs without one.
 
-```bash
-npm install
-npm test
+## Quick start
+
+Open a terminal in the repository root, the folder containing `package.json` and `package-lock.json`. Check that `node --version` reports v24.x, then run:
+
+```sh
+npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:3042`. The first visit shows the profile chooser — create a profile, then open Settings and paste an ArenaNet API key ([create one here](https://account.arena.net/applications)). The app checks the key with `/v2/tokeninfo` before saving it. The full key is not shown again after that.
+Open **[http://127.0.0.1:3042](http://127.0.0.1:3042)** and leave the terminal running. Press `Ctrl+C` to stop the server. After the first install, just run `npm run dev` to start it again.
 
-The header switches the active profile. That choice is a cookie in the browser, so each device can sit on a different profile. Header **Sync now** refreshes the active profile.
+The app creates `data/gw2.sqlite` and its tables on first use. The repository includes public data snapshots, so you can skip all import commands on your first run.
 
-To run a second local instance against a disposable database, set `GW2_SQLITE_PATH` to an absolute path and start Next on a different port, e.g. `npx next dev -H 127.0.0.1 -p 3043`.
+> **Network access:** `npm run dev` listens on all interfaces. Profiles have no passwords. On a shared or untrusted network, use `npx next dev -H 127.0.0.1 -p 3042` instead to keep the app on this computer.
 
-## What the pages do
+### Connect your account
 
-| Route          | What it reads                                                                                                                    |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `/`            | Pinned next steps, plus the Wizard's Vault and current focus                                                                     |
-| `/disciplines` | Level a discipline or search its recipes for an item goal; the next verified batch also appears on Hit List and Home when pinned |
-| `/lists`       | Saved goals, suggestions, and live batches for pinned crafting goals                                                             |
-| `/mastery`     | Central Tyria mastery catalog plus `/v2/account/achievements` when the key has progression                                       |
-| `/forge`       | Validated Mystic Forge recipes against bags, bank, materials, and shared slots                                                   |
-| `/events`      | Versioned UTC schedules. Completion since daily reset needs `account` and `progression`                                          |
+1. Enter a profile name and choose **Create profile**. Each profile has its own key, snapshots, and goals.
+2. [Create an API key on your ArenaNet account](https://account.arena.net/applications). Choose permissions for the features you want from the table below.
+3. Open **Settings → API key**, paste the key, and choose **Save API key**. Check the permissions shown after validation.
+4. Return to **Today** and let the first sync finish. Check **Characters** or **Wallets** against your account. Use the profile icon to switch profiles. Each browser remembers its selection.
 
-A missing permission, a failed response, or a malformed payload stays unavailable. It is not shown as an empty inventory or a finished goal.
+| What you want to see                                               | Key permissions                        |
+| ------------------------------------------------------------------ | -------------------------------------- |
+| Account details, Wizard's Vault, achievements and boss completions | `account`, `progression`               |
+| Characters, equipment and builds                                   | `account`, `characters`, `builds`      |
+| Character bags, bank, material storage and shared slots            | `account`, `characters`, `inventories` |
+| Currency balances                                                  | `wallet`                               |
+| Mounts and unlocked recipes                                        | `account`, `unlocks`                   |
+| PvP statistics                                                     | `pvp`                                  |
 
-## Catalogs
+If a section is unavailable, check the key's permissions before assuming you have no items or progress. Replace the key in Settings if you need additional permissions.
 
-Validated rows live in `lib/insight/catalog.ts`, `lib/insight/mastery.ts`, `lib/insight/forge.ts`, and `lib/insight/events.ts`. Each row names the wiki or API source it was checked against.
+**Keep the database private.** The local SQLite file contains API keys and account data. Keep it out of Git and shared folders. To use another database, set `GW2_SQLITE_PATH` to an absolute file path in the shell that runs the app and any SQLite refresh commands.
 
-To add a row, copy an existing object, keep the source URL, and add a test that would fail if the new row were treated as live account data. `npm test` runs those checks. The tests use the catalog constants and in-memory SQLite. They do not call ArenaNet.
+## Features
 
-Disciplines uses a shared, public recipe index in local SQLite. The first visit starts a background import; starter recipes are available while it runs. The index refreshes after a week on the next visit, and a failed refresh leaves the previous catalog intact. Run `npm run recipes:refresh` to refresh it manually or warm it before visiting. This command does not use any profile's ArenaNet key.
+| Where to go                                  | What you can do                                                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Today and Hit List                           | Review Wizard's Vault objectives, pin goals, check off steps and see suggested crafting batches.                                      |
+| Explore Goals                                | Plan a legendary weapon or another goal. Follow ingredient trees, compare requirements with your inventory and build a shopping list. |
+| Characters and Inventory                     | Inspect equipment, upgrades and story progress. Search bags, shared slots, the bank and material storage for an item.                 |
+| Workshop, Disciplines and Mystic Forge       | Plan discipline levels, find recipes and discoveries, and see what you can craft with shared materials.                               |
+| Wallets, Marketplace and Wishlist            | Look up currency sources, browse vendors by map, compare costs with balances and save rewards for later.                              |
+| Progression, Masteries and Hall of Monuments | Track mounts, collections, mastery progress and milestones across fractals, raids, dungeons, PvP and WvW.                             |
+| World and World Events                       | Browse regions and vendor locations, check event timers and see supported boss completions since reset.                               |
 
-## Phone on the same Wi-Fi
+## Data imports
 
-1. Leave `npm run dev` running. It listens on all interfaces, port **3042**.
-2. Find this PC's IPv4 address (Windows):
+**Account sync** reads private ArenaNet data into SQLite. **Catalog refreshes** fetch public reference data from the [Guild Wars 2 API](https://wiki.guildwars2.com/wiki/API:Main) and the [Guild Wars 2 Wiki](https://wiki.guildwars2.com/wiki/Main_Page). Public refreshes need no account key or Wiki login.
 
-```powershell
-Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.PrefixOrigin -ne 'WellKnown' }
+### Sync account data
+
+The app checks for updates about every five minutes while the selected profile has a key and the tab is visible. To run a one-time sync for **every profile with a saved key**, run `npm run sync`. Review the per-profile summary and any reported problems. This command does not rebuild the vendor or recipe catalogs.
+
+### Update public recipes
+
+Open **Disciplines** or **Workshop** to trigger a background import when the recipe index is missing or a week old. Starter recipes are available during the first import. To populate SQLite ahead of time, run `npm run recipes:refresh`. Look for the indexed recipe count. If a refresh is already running, let it finish.
+
+### Refresh Wiki and API snapshots
+
+These commands are optional. They replace tracked files under [lib/generated](lib/generated). Run them from the repository root, one at a time. To update vendor offers and currency sources together, run these in order:
+
+```sh
+npm run catalog:refresh
+npm run catalog:coin
+npm run wallet-sources:refresh
 ```
 
-3. On the phone, open `http://<that-address>:3042` and bookmark it.
-4. Pick your profile and put your API key in Settings.
+1. **catalog:refresh** combines ArenaNet currencies and item metadata with Wiki vendor records. It writes `currencies.json`, `marketplace.json` and `marketplace-item-rarities.json`. Check the printed offer and rejection counts.
+2. **catalog:coin** processes coin-only offers separately and writes `marketplace-coin.json`.
+3. **wallet-sources:refresh** reads `currencies.json`, looks up earning sources on the Wiki and writes `wallet-currency-sources.json`.
 
-If Windows firewall blocks the phone, run this in an elevated PowerShell. It allows the port on private networks only:
+Run these independently when you need the corresponding data:
 
-```powershell
-New-NetFirewallRule -DisplayName "GW2 Insight" -Direction Inbound -Protocol TCP -LocalPort 3042 -Action Allow -Profile Private
-```
+| Command                       | Source and result                                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run catalog:tp`          | Fetch listed items and sell prices from the Trading Post API into `marketplace-tp.json`. Prices reflect the time of import.      |
+| `npm run progression:refresh` | Combine API and Wiki data for mounts, collections and fractals. Update `progression-catalog.json` and the local SQLite database. |
+| `npm run catalog:images`      | Look up missing reward images on the Wiki for existing offers in `marketplace.json`.                                             |
+| `npm run catalog:rarities`    | Refresh item rarities from the API for existing offers in `marketplace-item-rarities.json`.                                      |
 
-On Windows you can also double-click `Start GW2 Insight.vbs` to run the dev server with no console window; `powershell -NoProfile -ExecutionPolicy Bypass -File .\start-server.ps1 -Stop` stops it.
+**Verify the import.** Check the final counts and run `npm test`. If using Git, review `git diff --stat -- lib/generated`. Restart the dev server or rebuild a production installation to pick up changed snapshots. If the Wiki or API rate-limits requests, wait before retrying the failed command. If an importer rejects an incomplete snapshot, check the error and retry before running dependent steps.
 
-HTTPS is not set up. This is a home-LAN tool. Do not commit `data/gw2.sqlite` or any file containing an API key.
+## Phone setup
 
-## Scripts
+1. Start `npm run dev` on your computer and connect your phone to the same trusted Wi-Fi network.
+2. Find the computer's LAN IPv4 address in network settings. For example, if it is `192.168.1.20`, open `http://192.168.1.20:3042` on the phone.
+3. Select the existing profile. If the page won't load, check that your firewall allows TCP port 3042 on the private network.
 
-| Command                   | What it does                                                    |
-| ------------------------- | --------------------------------------------------------------- |
-| `npm run dev`             | Start the dev server on `0.0.0.0:3042`                          |
-| `npm run build`           | Create and type-check the production build                      |
-| `npm run format`          | Apply the repository's readability and formatting rules         |
-| `npm run format:check`    | Verify formatting without changing files                        |
-| `npm test`                | Run the test suite against in-memory SQLite                     |
-| `npm run seed`            | Create the database file and schema without starting the server |
-| `npm run recipes:refresh` | Refresh the public recipe index                                 |
-| `npm run sync`            | One-off account sync from the command line                      |
+The server uses plain HTTP. Enter keys on the host computer and keep the port off the public internet.
+
+## Other local commands
+
+| Command                          | Purpose                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `npm run build` then `npm start` | Build and serve the production app on port 3042.                                                             |
+| `npm run seed`                   | Initialize the default `data/gw2.sqlite` without starting the app. This script always uses the default path. |
+| `npm test`                       | Run the automated test suite.                                                                                |
+| `npm run format:check`           | Check formatting. Use `npm run format` to apply changes.                                                     |
+
+On Windows, after installing dependencies, double-click **Start GW2 Insight.vbs** to run the dev server without a console. Stop it from PowerShell with `powershell -NoProfile -ExecutionPolicy Bypass -File .\start-server.ps1 -Stop`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the readability rules and review checklist used by
 maintainers.
