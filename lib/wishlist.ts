@@ -8,6 +8,7 @@ import {
   CURRENCIES,
   EARNING_SOURCES,
   VENDOR_OFFERS,
+  MARKETPLACE_OFFERS,
   currencyById,
   offerById,
   type CostComponent,
@@ -286,7 +287,7 @@ export function wishlistProgress(
   goal: WishlistGoal,
   wallet: WalletState,
   selected: ActivityId[],
-  catalogOffers: VendorOffer[] = VENDOR_OFFERS,
+  catalogOffers: VendorOffer[] = MARKETPLACE_OFFERS,
 ): WishlistProgress {
   const offer = catalogOffers.find((candidate) => candidate.id === goal.offerId) ?? null;
   if (!offer) {
@@ -393,7 +394,10 @@ export function wishlistHitTask(
       goalId: goal.id,
       title: offer.reward.name,
       state: "vendor",
-      detail: `Visit ${place} with the full price.`,
+      detail:
+        offer.source === "trading-post"
+          ? "Check the current sell price on the Trading Post."
+          : `Visit ${place} with the full price.`,
       href,
       map: offer.location?.map ?? null,
       mapSlug: offer.location?.mapSlug ?? null,

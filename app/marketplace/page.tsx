@@ -1,7 +1,12 @@
 import { MarketplaceBrowser } from "@/components/marketplace-browser";
 import { readActivityPreferences, type ActivityView } from "@/lib/activities";
 import { getDb } from "@/lib/db";
-import { CATALOG_META, CURRENCIES, VENDOR_OFFERS } from "@/lib/marketplace-catalog";
+import {
+  MARKETPLACE_OFFERS,
+  MARKETPLACE_REWARD_COUNT,
+  CURRENCIES,
+  VENDOR_OFFERS,
+} from "@/lib/marketplace-catalog";
 import {
   buildMarketplaceResults,
   MARKETPLACE_CATEGORIES,
@@ -56,14 +61,26 @@ export default async function MarketplacePage({
         : canPersonalize
           ? "buy"
           : "all";
-  const activities: ActivityView = stringParam(params.activities) === "all" ? "all" : "mine";
+  // Wiki rows frequently lack activity evidence. Keep those discoverable in searches.
+  const requestedActivities = stringParam(params.activities);
+  const browsing =
+    !profile || params.q || params.source || params.coinOnly || params.currency === "1";
+  const activities: ActivityView =
+    requestedActivities === "mine" || requestedActivities === "all"
+      ? requestedActivities
+      : browsing
+        ? "all"
+        : "mine";
   const sortValue = stringParam(params.sort);
   const sort: MarketplaceSort = sortValue === "az" || sortValue === "za" ? sortValue : "random";
   const allowedCategories = new Set<string>(MARKETPLACE_CATEGORIES);
   const categories = stringParam(params.categories)
     .split(",")
     .filter((value): value is MarketplaceCategory => allowedCategories.has(value));
+  const source = stringParam(params.source);
   const filters: MarketplaceFilters = {
+    source: source === "vendor" || source === "trading-post" ? source : undefined,
+    coinOnly: stringParam(params.coinOnly) === "1",
     query: stringParam(params.q).toLowerCase().trim(),
     currencyId: numberParam(params.currency, 0, 0, Number.MAX_SAFE_INTEGER) || null,
     mapSlug: stringParam(params.map),
@@ -76,7 +93,7 @@ export default async function MarketplacePage({
       `${profile?.id ?? "public"}:${new Date().toISOString().slice(0, 10)}`,
   };
   const results = buildMarketplaceResults(
-    VENDOR_OFFERS,
+    MARKETPLACE_OFFERS,
     filters,
     selectedActivities,
     wallet,
@@ -127,12 +144,14 @@ export default async function MarketplacePage({
       page={page}
       columns={columns}
       total={results.filteredTotal}
-      fullCatalogTotal={CATALOG_META.counts.rewards}
+      fullCatalogTotal={MARKETPLACE_REWARD_COUNT}
       savedCount={goals.length}
-      currencyOptions={CURRENCIES.filter((currency) =>
-        VENDOR_OFFERS.some((offer) =>
-          offer.costs.some((cost) => cost.kind === "currency" && cost.currencyId === currency.id),
-        ),
+      currencyOptions={CURRENCIES.filter(
+        (currency) =>
+          currency.id === 1 ||
+          VENDOR_OFFERS.some((offer) =>
+            offer.costs.some((cost) => cost.kind === "currency" && cost.currencyId === currency.id),
+          ),
       ).map((currency) => ({ id: currency.id, name: currency.name }))}
       mapOptions={[
         ...new Map(

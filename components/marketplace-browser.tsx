@@ -109,6 +109,8 @@ export function MarketplaceBrowser({
   const gridRef = useRef<HTMLDivElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filterCount =
+    Number(Boolean(filters.source)) +
+    Number(Boolean(filters.coinOnly)) +
     filters.categories.length +
     Number(Boolean(filters.currencyId)) +
     Number(Boolean(filters.mapSlug)) +
@@ -201,7 +203,7 @@ export function MarketplaceBrowser({
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl text-paper md:hidden">Marketplace</h1>
-          <p className="text-sm text-mute">{fullCatalogTotal.toLocaleString()} vendor rewards</p>
+          <p className="text-sm text-mute">{fullCatalogTotal.toLocaleString()} rewards</p>
         </div>
         <div className="flex items-center gap-3 text-sm">
           <button
@@ -287,7 +289,10 @@ export function MarketplaceBrowser({
                     </span>
                     <span className="mt-1 text-xs text-mute">
                       {reward.offer.quantity > 1 ? `${reward.offer.quantity} received · ` : ""}
-                      {reward.offers.length} offer{reward.offers.length === 1 ? "" : "s"}
+                      {reward.offer.source === "trading-post"
+                        ? "Trading Post · snapshot"
+                        : "Vendor"}
+                      {reward.offers.length > 1 && ` · ${reward.offers.length} offers`}
                     </span>
                     <span className="mt-auto pt-4">
                       <CostList costs={reward.offer.costs} names={currencyNames} />
@@ -388,6 +393,45 @@ export function MarketplaceBrowser({
             </button>
           </div>
           <div id="marketplace-filters" className={filtersOpen ? "block" : "hidden lg:block"}>
+            <label className="mt-4 grid gap-2 text-sm font-semibold text-paper">
+              Source
+              <select
+                className="min-h-11 rounded-md border border-line bg-ink px-3 text-sm font-normal text-paper"
+                value={filters.source ?? ""}
+                onChange={(event) =>
+                  navigate(
+                    {
+                      source: event.target.value || null,
+                      ...(event.target.value === "trading-post"
+                        ? { map: null, currency: null }
+                        : {}),
+                    },
+                    { resetPage: true },
+                  )
+                }
+              >
+                <option value="">All sources</option>
+                <option value="vendor">Vendors</option>
+                <option value="trading-post">Trading Post</option>
+              </select>
+            </label>
+            <label className="mt-3 flex items-center gap-2 text-sm text-mute">
+              <input
+                type="checkbox"
+                className="h-4 w-4"
+                checked={!!filters.coinOnly}
+                onChange={(event) =>
+                  navigate(
+                    {
+                      coinOnly: event.target.checked ? "1" : null,
+                      ...(event.target.checked ? { currency: null } : {}),
+                    },
+                    { resetPage: true },
+                  )
+                }
+              />
+              Coin only
+            </label>
             <fieldset className="mt-5">
               <legend className="text-sm font-semibold text-paper">Categories</legend>
               <div className="mt-2 grid gap-2">
@@ -420,13 +464,18 @@ export function MarketplaceBrowser({
                 <label className="grid gap-1 text-xs text-mute">
                   Currency
                   <select
+                    disabled={filters.coinOnly || filters.source === "trading-post"}
                     value={filters.currencyId ?? ""}
                     onChange={(event) =>
                       navigate({ currency: event.target.value || null }, { resetPage: true })
                     }
                     className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
                   >
-                    <option value="">Any currency</option>
+                    <option value="">
+                      {filters.coinOnly || filters.source === "trading-post"
+                        ? "Coin"
+                        : "Any currency"}
+                    </option>
                     {currencyOptions.map((currency) => (
                       <option key={currency.id} value={currency.id}>
                         {currency.name}
@@ -437,6 +486,7 @@ export function MarketplaceBrowser({
                 <label className="grid gap-1 text-xs text-mute">
                   Map or mode
                   <select
+                    disabled={filters.source === "trading-post"}
                     value={filters.mapSlug}
                     onChange={(event) =>
                       navigate({ map: event.target.value || null }, { resetPage: true })
@@ -456,10 +506,7 @@ export function MarketplaceBrowser({
                   <select
                     value={filters.activities}
                     onChange={(event) =>
-                      navigate(
-                        { activities: event.target.value === "all" ? "all" : null },
-                        { resetPage: true },
-                      )
+                      navigate({ activities: event.target.value }, { resetPage: true })
                     }
                     className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
                   >
@@ -471,7 +518,16 @@ export function MarketplaceBrowser({
                   type="button"
                   onClick={() =>
                     navigate(
-                      { q: null, categories: null, currency: null, map: null },
+                      {
+                        q: null,
+                        source: null,
+                        coinOnly: null,
+                        categories: null,
+                        currency: null,
+                        map: null,
+                        activities: null,
+                        mode: "all",
+                      },
                       { resetPage: true },
                     )
                   }
@@ -575,9 +631,11 @@ export function MarketplaceBrowser({
                     <div>
                       <h3 className="text-paper">{offer.vendor}</h3>
                       <p className="text-xs text-mute">
-                        {offer.location
-                          ? `${offer.location.map} · ${offer.location.area}`
-                          : "Account-wide or game-mode vendor"}
+                        {offer.source === "trading-post"
+                          ? "Lowest sell price per item at refresh"
+                          : offer.location
+                            ? `${offer.location.map} · ${offer.location.area}`
+                            : "Account-wide or game-mode vendor"}
                       </p>
                     </div>
                     {offer.id === details.offer.id ? (
@@ -599,7 +657,11 @@ export function MarketplaceBrowser({
                       rel="noreferrer"
                       className="text-xs text-brass underline"
                     >
-                      Source · verified {offer.verifiedAt}
+                      {offer.source === "trading-post"
+                        ? "Price snapshot · " +
+                          offer.verifiedAt.slice(0, 16).replace("T", " ") +
+                          " UTC"
+                        : "Source · verified " + offer.verifiedAt}
                     </a>
                     {details.savedGoalId ? (
                       <Link

@@ -15,6 +15,7 @@ import {
   CURRENCIES,
   EARNING_SOURCES,
   NON_COIN_CURRENCIES,
+  MARKETPLACE_OFFERS,
   VENDOR_OFFERS,
   activityIdsForCatalog,
   type VendorOffer,
@@ -272,6 +273,78 @@ test("marketplace constraints stay on the same offer and affordability requires 
   assert.equal(mismatch.filteredTotal, 0);
   assert.equal(offerIsAffordable(FIXTURE_OFFERS[0], wallet), true);
   assert.equal(offerIsAffordable(FIXTURE_OFFERS[0], { ...wallet, state: "stale" }), false);
+});
+
+test("coin and source filters apply to individual routes before grouping", () => {
+  const db = openDatabase(":memory:");
+  const profile = createProfile(db, { name: "Coin" });
+  saveCompleteHoldings(db, profile.id);
+  const wallet = readWalletState(db, profile.id);
+  wallet.balances.set(1, 100);
+  const coin: VendorOffer = {
+    ...FIXTURE_OFFERS[0],
+    id: "coin-vendor",
+    costs: [{ kind: "coin", amount: 100 }],
+  };
+  const mixed: VendorOffer = {
+    ...coin,
+    id: "mixed",
+    costs: [...coin.costs, { kind: "currency", currencyId: 2, amount: 1 }],
+  };
+  const tp: VendorOffer = {
+    ...coin,
+    id: "tp-9001",
+    source: "trading-post",
+    location: null,
+    quantity: 1,
+    vendor: "Trading Post",
+    costs: [{ kind: "coin", amount: 101 }],
+  };
+  const routes = (filters: Partial<MarketplaceFilters>) =>
+    buildMarketplaceResults(
+      [tp, mixed, coin],
+      marketplaceFilters(filters),
+      ["open-world"],
+      wallet,
+    ).rewards.flatMap((r) => r.offers.map((o) => o.id));
+  assert.deepEqual(routes({ source: "vendor", coinOnly: true }), [coin.id]);
+  assert.deepEqual(routes({ currencyId: 1 }), [coin.id, mixed.id, tp.id]);
+  assert.deepEqual(routes({ source: "trading-post" }), [tp.id]);
+  assert.deepEqual(routes({ source: "trading-post", mapSlug: "shared-fixture-map" }), []);
+  assert.deepEqual(routes({ coinOnly: true, mode: "buy" }), [coin.id]);
+  assert.equal(wishlistProgress(fixtureGoal(tp.id), wallet, [], [tp]).components[0].required, 1212);
+  db.close();
+});
+
+test("published catalog contains coin vendors and searchable Trading Post sell quotes", () => {
+  const db = openDatabase(":memory:");
+  const profile = createProfile(db, { name: "Listings" });
+  const wallet = readWalletState(db, profile.id);
+  assert.ok(
+    VENDOR_OFFERS.some(
+      (o) =>
+        o.availability === "verified" && o.costs.length && o.costs.every((c) => c.kind === "coin"),
+    ),
+  );
+  const listing = MARKETPLACE_OFFERS.find(
+    (o) => o.source === "trading-post" && o.reward.type === "recipe",
+  )!;
+  assert.ok(listing);
+  const results = buildMarketplaceResults(
+    MARKETPLACE_OFFERS,
+    marketplaceFilters({
+      query: listing.reward.name.toLowerCase(),
+      source: "trading-post",
+      categories: ["Recipes"],
+      coinOnly: true,
+    }),
+    [],
+    wallet,
+  );
+  assert.ok(results.rewards.some((r) => r.offer.id === listing.id));
+  const goal = createWishlistGoal(db, profile.id, { offerId: listing.id });
+  assert.equal(wishlistProgress(goal, wallet, []).offer?.id, listing.id);
+  db.close();
 });
 
 test("marketplace columns respect the card width, actual gutter and route limits", () => {

@@ -17,6 +17,8 @@ export type MarketplaceCategory = (typeof MARKETPLACE_CATEGORIES)[number];
 export type MarketplaceSort = "random" | "az" | "za";
 
 export type MarketplaceFilters = {
+  source?: "vendor" | "trading-post";
+  coinOnly?: boolean;
   query: string;
   currencyId: number | null;
   mapSlug: string;
@@ -50,6 +52,7 @@ export type MarketplaceResults = {
 export { marketplaceHeading, marketplacePageForResize } from "./marketplace-layout";
 
 export function marketplaceCategory(offer: VendorOffer): MarketplaceCategory {
+  if (/^recipe:/i.test(offer.reward.name)) return "Recipes";
   switch (offer.reward.type) {
     case "gear":
       return "Gear";
@@ -103,7 +106,9 @@ export function offerMatchesMarketplace(
   selectedActivities: ActivityId[],
   wallet: WalletState,
 ) {
-  if (offer.availability === "retired" || !offer.costs.some((cost) => cost.kind !== "coin")) {
+  if (filters.source && (offer.source ?? "vendor") !== filters.source) return false;
+  if (filters.coinOnly && !offer.costs.every((cost) => cost.kind === "coin")) return false;
+  if (offer.availability === "retired" || !offer.costs.length) {
     return false;
   }
   if (
@@ -114,7 +119,11 @@ export function offerMatchesMarketplace(
   if (!offerMatchesText(offer, filters.query)) return false;
   if (
     filters.currencyId &&
-    !offer.costs.some((cost) => cost.kind === "currency" && cost.currencyId === filters.currencyId)
+    !offer.costs.some((cost) =>
+      cost.kind === "coin"
+        ? filters.currencyId === 1
+        : cost.kind === "currency" && cost.currencyId === filters.currencyId,
+    )
   ) {
     return false;
   }
@@ -151,8 +160,20 @@ export function buildMarketplaceResults(
     MARKETPLACE_CATEGORIES.map((category) => [category, 0]),
   ) as Record<MarketplaceCategory, number>;
   const allRewards = [...grouped.entries()].map(([key, matches]) => {
-    const ordered = matches.toSorted((left, right) => left.id.localeCompare(right.id));
-    const preferred = ordered.find((offer) => offerIsAffordable(offer, wallet)) ?? ordered[0];
+    const ordered =
+      matches.length === 1
+        ? matches
+        : matches.toSorted(
+            (left, right) =>
+              Number(left.source === "trading-post") - Number(right.source === "trading-post") ||
+              left.id.localeCompare(right.id),
+          );
+    // Buy mode already checked every matching route against this wallet.
+    const affordable =
+      filters.mode === "buy"
+        ? ordered[0]
+        : ordered.find((offer) => offerIsAffordable(offer, wallet));
+    const preferred = affordable ?? ordered[0];
     const category = marketplaceCategory(preferred);
     categoryCounts[category] += 1;
     return {
@@ -165,7 +186,7 @@ export function buildMarketplaceResults(
       offer: preferred,
       offers: ordered,
       savedGoalId: savedByReward.get(key) ?? null,
-      affordable: offerIsAffordable(preferred, wallet),
+      affordable: Boolean(affordable),
     } satisfies MarketplaceReward;
   });
 
@@ -173,15 +194,16 @@ export function buildMarketplaceResults(
   const rewards = allRewards.filter(
     (reward) => selected.size === 0 || selected.has(reward.category),
   );
+  const scores = new Map<string, number>();
+  if (filters.sort === "random") {
+    for (const reward of rewards) scores.set(reward.key, seededScore(filters.seed, reward.key));
+  }
   rewards.sort((left, right) => {
     if (filters.sort === "az")
       return left.name.localeCompare(right.name) || left.key.localeCompare(right.key);
     if (filters.sort === "za")
       return right.name.localeCompare(left.name) || left.key.localeCompare(right.key);
-    return (
-      seededScore(filters.seed, left.key) - seededScore(filters.seed, right.key) ||
-      left.key.localeCompare(right.key)
-    );
+    return scores.get(left.key)! - scores.get(right.key)! || left.key.localeCompare(right.key);
   });
 
   return {

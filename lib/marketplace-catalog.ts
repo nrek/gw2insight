@@ -1,6 +1,8 @@
 import type { ActivityId, ActivityRequirement } from "@/lib/activities";
 import currencySnapshot from "@/lib/generated/currencies.json";
 import marketplaceSnapshot from "@/lib/generated/marketplace.json";
+import coinSnapshot from "@/lib/generated/marketplace-coin.json";
+import tradingSnapshot from "@/lib/generated/marketplace-tp.json";
 import marketplaceRaritySnapshot from "@/lib/generated/marketplace-item-rarities.json";
 
 export type CatalogLocation = {
@@ -48,6 +50,7 @@ export type CatalogReward = {
 };
 
 export type VendorOffer = {
+  source?: "vendor" | "trading-post";
   id: string;
   sourceKey?: string;
   reward: CatalogReward;
@@ -165,13 +168,50 @@ function normalizeOfferRarity(offer: VendorOffer): VendorOffer {
   return rarity ? { ...offer, reward: { ...offer.reward, rarity } } : offer;
 }
 
-export const VENDOR_OFFERS = (marketplaceSnapshot.offers as VendorOffer[]).map((offer) =>
-  normalizeOfferRarity(normalizeOfferActivity(offer)),
+export const VENDOR_OFFERS = [
+  ...(marketplaceSnapshot.offers as VendorOffer[]),
+  ...(coinSnapshot.offers as VendorOffer[]),
+].map((offer) => normalizeOfferRarity(normalizeOfferActivity(offer)));
+
+type Listing = [number, string, CatalogReward["type"], string | null, string | null, number];
+const tradingOffers = (tradingSnapshot.rows as Listing[]).map(
+  ([itemId, name, type, icon, rarity, amount]): VendorOffer => ({
+    id: "tp-" + itemId,
+    source: "trading-post",
+    reward: {
+      id: "item:" + itemId,
+      itemId,
+      name,
+      type: /^recipe:/i.test(name) ? "recipe" : type,
+      icon: icon ?? undefined,
+      rarity: rarity ?? undefined,
+    },
+    vendor: "Trading Post",
+    quantity: 1,
+    location: null,
+    costs: [{ kind: "coin", amount }],
+    requirement: { verified: true, unrestricted: true },
+    availability: "verified",
+    verifiedAt: tradingSnapshot.refreshedAt,
+    sourceUrl: "https://api.guildwars2.com/v2/commerce/prices/" + itemId,
+  }),
 );
+export const MARKETPLACE_OFFERS = [...VENDOR_OFFERS, ...tradingOffers];
+export const MARKETPLACE_REWARD_COUNT = new Set(
+  MARKETPLACE_OFFERS.filter((o) => o.availability !== "retired").map((o) => o.reward.id),
+).size;
+const retiredOffers = VENDOR_OFFERS.filter((o) => o.availability === "retired").length;
 export const CATALOG_META = {
   refreshedAt: marketplaceSnapshot.refreshedAt,
   sourceRows: marketplaceSnapshot.sourceRows,
-  counts: marketplaceSnapshot.counts,
+  counts: {
+    ...marketplaceSnapshot.counts,
+    offers: VENDOR_OFFERS.length,
+    retiredOffers,
+    activeOffers: VENDOR_OFFERS.length - retiredOffers,
+    vendors: new Set(VENDOR_OFFERS.map((o) => o.vendor)).size,
+    rewards: new Set(VENDOR_OFFERS.map((o) => o.reward.id)).size,
+  },
   rejected: marketplaceSnapshot.rejected,
   families: marketplaceSnapshot.families,
   gaps: marketplaceSnapshot.gaps,
@@ -182,11 +222,11 @@ export function currencyById(id: number) {
 }
 
 export function offerById(id: string) {
-  return VENDOR_OFFERS.find((offer) => offer.id === id) ?? null;
+  return MARKETPLACE_OFFERS.find((offer) => offer.id === id) ?? null;
 }
 
 export function offersForReward(rewardId: string) {
-  return VENDOR_OFFERS.filter((offer) => offer.reward.id === rewardId);
+  return MARKETPLACE_OFFERS.filter((offer) => offer.reward.id === rewardId);
 }
 
 export function activityIdsForCatalog(): ActivityId[] {

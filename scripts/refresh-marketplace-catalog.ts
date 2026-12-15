@@ -23,6 +23,7 @@ type Item = {
   type: string;
   icon?: string;
   rarity?: string;
+  flags?: string[];
   details?: { type?: string };
 };
 type WikiPageImageResponse = {
@@ -140,9 +141,8 @@ async function fetchAllVendorRows(currencies: Currency[]) {
   const gaps: string[] = [];
   const add = (rows: WikiResult[]) => rows.forEach((row) => unique.set(row.fulltext, row));
 
-  // Query by every public non-Coin currency. This avoids Semantic MediaWiki's
-  // silent offset reset above 5,000 while retaining mixed-payment rows.
-  for (const currency of currencies.filter((entry) => entry.id !== 1)) {
+  // Coin runs independently so it can be refreshed without retiring other routes.
+  for (const currency of currencies.filter((entry) => coinPass === (entry.id === 1))) {
     const filter = `[[Has item cost.Has item currency::${currency.name}]]`;
     const result = await fetchVendorRows(filter, currency.name);
     if (!result.truncated) {
@@ -167,6 +167,10 @@ async function fetchAllVendorRows(currencies: Currency[]) {
       );
   }
 
+  if (coinPass) {
+    if (gaps.length) throw new Error(gaps.join("\n"));
+    return { rows: [...unique.values()], gaps };
+  }
   // One bounded general pass discovers item-token payments that are not part
   // of ArenaNet's public currency registry. It is explicitly reported as a
   // bounded supplemental source rather than pretending to be exhaustive.
@@ -414,6 +418,7 @@ async function refreshMarketplaceRarities() {
   );
 }
 
+const coinPass = process.argv.includes("--coin-only");
 async function main() {
   await mkdir(OUTPUT_DIR, { recursive: true });
   const refreshedAt = new Date().toISOString();
@@ -424,7 +429,15 @@ async function main() {
     throw new Error(`Refusing incomplete currency snapshot (${currencies.length})`);
 
   const vendorSnapshot = await fetchAllVendorRows(currencies);
-  const rows = vendorSnapshot.rows;
+  const rows = coinPass
+    ? vendorSnapshot.rows.filter((row) => {
+        const costs = row.printouts["Has item cost"] ?? [];
+        return (
+          costs.length > 0 &&
+          costs.every((raw) => normalized(semanticText(raw, "Has item currency") ?? "") === "coin")
+        );
+      })
+    : vendorSnapshot.rows;
   if (rows.length < 1_000)
     throw new Error(`Refusing incomplete Wiki vendor snapshot (${rows.length})`);
 
@@ -494,8 +507,8 @@ async function main() {
       reject(unresolved ? "unresolved cost component" : "missing cost");
       continue;
     }
-    if (costs.every((cost) => cost.kind === "coin")) {
-      reject("coin-only offer");
+    if (coinPass !== costs.every((cost) => cost.kind === "coin")) {
+      reject("handled by separate payment pass");
       continue;
     }
     const rewardId = firstNumber(row.printouts["Reward game id"]);
@@ -527,6 +540,7 @@ async function main() {
         type: rewardType(rewardItem),
         ...(rewardId > 0 ? { itemId: rewardId } : {}),
         ...(rewardIcon ? { icon: rewardIcon } : {}),
+        ...(coinPass && rewardItem?.rarity ? { rarity: rewardItem.rarity } : {}),
       },
       quantity: Math.max(1, firstNumber(row.printouts["Has item quantity"], 1)),
       vendor: vendorPage.fulltext,
@@ -550,6 +564,16 @@ async function main() {
   }
 
   const unique = new Map(offers.map((offer) => [String(offer.id), offer]));
+  if (coinPass) {
+    if (unique.size < 1000) throw new Error("Incomplete Coin offers");
+    const published = [...unique.values()];
+    await atomicWrite(path.join(OUTPUT_DIR, "marketplace-coin.json"), {
+      refreshedAt,
+      offers: published,
+    });
+    console.log({ coinOffers: published.length, rejected });
+    return;
+  }
   const prior = await previousOffers();
   for (const raw of prior) {
     if (!raw || typeof raw !== "object" || !("id" in raw)) continue;
@@ -634,11 +658,44 @@ async function main() {
   );
 }
 
-(process.argv.includes("--images-only")
-  ? refreshExistingMarketplaceImages()
-  : process.argv.includes("--rarities-only")
-    ? refreshMarketplaceRarities()
-    : main()
+async function refreshTradingPost() {
+  const refreshedAt = new Date().toISOString();
+  const ids = await getJson<number[]>(API + "/commerce/prices");
+  const rows = [];
+  type Quote = { id: number; sells: { quantity: number; unit_price: number } };
+  for (let start = 0; start < ids.length; start += 200) {
+    const batch = ids.slice(start, start + 200);
+    const quotes = await getJson<Quote[]>(API + "/commerce/prices?ids=" + batch.join(","));
+    const listed = quotes.filter((q) => q.sells.quantity > 0 && q.sells.unit_price > 0);
+    if (!listed.length) continue;
+    const items = await fetchItems(listed.map((q) => q.id));
+    for (const { id, sells } of listed) {
+      const item = items.get(id);
+      if (
+        !item ||
+        !item.name ||
+        item.flags?.some((flag) => ["AccountBound", "SoulbindOnAcquire"].includes(flag))
+      )
+        continue;
+      rows.push([id, item.name, rewardType(item), item.icon, item.rarity, sells.unit_price]);
+    }
+    if (start % 2000 === 0) console.log("Trading Post", start, ids.length);
+    await new Promise((resolve) => setTimeout(resolve, 450));
+  }
+  if (rows.length < 1000) throw new Error("Refusing incomplete Trading Post snapshot");
+  const target = path.join(OUTPUT_DIR, "marketplace-tp.json");
+  await writeFile(target + ".next", JSON.stringify({ refreshedAt, rows }) + "\n");
+  await rename(target + ".next", target);
+  console.log("Listed items", rows.length);
+}
+
+(process.argv.includes("--trading-post")
+  ? refreshTradingPost()
+  : process.argv.includes("--images-only")
+    ? refreshExistingMarketplaceImages()
+    : process.argv.includes("--rarities-only")
+      ? refreshMarketplaceRarities()
+      : main()
 ).catch((error) => {
   console.error(error);
   process.exitCode = 1;
