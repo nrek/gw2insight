@@ -168,8 +168,11 @@ export function collectionCard(
       (input.owned.get(bit.id) ?? 0) > 0;
     missing.sort((a, b) => Number(inStorage(b)) - Number(inStorage(a)));
     const steps = missing
-      .slice(0, CHECKLIST_LIMIT)
-      .map((entry, index) => bitStep(entry.bit, input, index === 0));
+      .slice(0, limit === Infinity ? missing.length : CHECKLIST_LIMIT)
+      .map((entry, index) => ({
+        ...bitStep(entry.bit, input, index === 0),
+        objectiveIndex: entry.index,
+      }));
     const ownedUncredited = inStorage(missing[0]);
     const result = card(
       row.id,

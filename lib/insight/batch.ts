@@ -109,6 +109,7 @@ export type Action = {
   count: number;
   detail: string;
   checkedAt?: string;
+  copper?: number;
 };
 export type Block = { name: string; itemId?: number; count: number; detail: string };
 export type Batch = {
@@ -191,20 +192,32 @@ export function groupActions(actions: Action[]) {
   const grouped: Action[] = [];
   const indexes = new Map<string, number>();
   for (const action of actions) {
+    // A later purchase or actor switch must precede the crafts that depend on it.
+    if (action.tag === "Switch" || action.tag === "Retrieve") indexes.clear();
     const key = JSON.stringify([
       action.tag,
       action.name,
       action.itemId ?? null,
       action.recipeId ?? null,
-      action.detail,
+      action.tag === "Buy" && action.checkedAt ? "Trading Post" : action.detail,
       action.checkedAt ?? null,
     ]);
     const index = indexes.get(key);
     if (index === undefined) {
-      indexes.set(key, grouped.length);
+      if (action.tag === "Buy") {
+        for (const [key, index] of indexes) {
+          if (grouped[index].tag !== "Buy" && grouped[index].tag !== "Owned") indexes.delete(key);
+        }
+      }
+      if (action.tag !== "Switch") indexes.set(key, grouped.length);
       grouped.push({ ...action });
     } else {
-      grouped[index] = { ...grouped[index], count: grouped[index].count + action.count };
+      const previous = grouped[index];
+      previous.count += action.count;
+      if (action.tag === "Buy" && action.checkedAt) {
+        previous.copper = (previous.copper ?? 0) + (action.copper ?? 0);
+        previous.detail = `Trading Post sell orders: ${previous.copper} copper.`;
+      }
     }
   }
   return grouped;
@@ -274,7 +287,12 @@ function purchase(
   partial = false,
 ) {
   const listing = r.input.listings?.get(id);
-  if (!listing || (r.input.now ?? Date.now()) - Date.parse(listing.checkedAt) > MAX_AGE) return 0;
+  if (
+    !listing ||
+    !Number.isFinite(Date.parse(listing.checkedAt)) ||
+    (r.input.now ?? Date.now()) - Date.parse(listing.checkedAt) > MAX_AGE
+  )
+    return 0;
   const already = s.fills.get(id) ?? 0;
   const fill = sellFill(listing, units, already);
   if (!fill.filled || (!partial && fill.filled < units) || !charge(s, r, 1, fill.copper)) return 0;
@@ -286,6 +304,7 @@ function purchase(
     count: fill.filled,
     detail: `Trading Post sell orders: ${fill.copper} copper.`,
     checkedAt: listing.checkedAt,
+    copper: fill.copper,
   });
   return fill.filled;
 }
@@ -636,6 +655,13 @@ function evaluate(
   };
 }
 
+function operations(batch: Batch) {
+  return batch.actions.reduce(
+    (n, a) => n + (a.tag === "Craft" || a.tag === "Refine" || a.tag === "Discover" ? a.count : 0),
+    0,
+  );
+}
+
 export function nextBatch(input: PlannerInput) {
   const { request, rating } = input;
   const eligible = input.recipes.filter((row) => row.discipline === request.discipline);
@@ -646,7 +672,7 @@ export function nextBatch(input: PlannerInput) {
           request.target,
           request.checkpoint != null && request.checkpoint > rating
             ? request.checkpoint
-            : Math.floor(rating / 50) * 50 + 50,
+            : rating + 1,
         );
   if (
     rating === null ||
@@ -685,7 +711,10 @@ export function nextBatch(input: PlannerInput) {
     .slice(0, 32);
   const initial = candidates.map((r) => evaluate(input, r, producers, checkpoint, false));
   const buy = initial
-    .filter((b) => !b.progress || (request.intent === "item" && !b.fulfilled && !b.crafts))
+    .filter(
+      (b) =>
+        !b.fulfilled && input.inventoryComplete && (input.listings?.size || input.vendor?.length),
+    )
     .flatMap((b) => [
       evaluate(input, b.recipe, producers, checkpoint, true),
       ...(request.intent === "item"
@@ -704,9 +733,11 @@ export function nextBatch(input: PlannerInput) {
             Number(b.recipe.id !== request.focusRecipeId)
           : 0) ||
         (request.preference === "owned" ? Number(a.buying) - Number(b.buying) : 0) ||
-        (request.preference === "fast" ? a.actions.length - b.actions.length : 0) ||
+        (request.preference === "fast" ? operations(a) - operations(b) : 0) ||
         (request.preference === "gold" ? a.copper - b.copper : 0) ||
-        b.progress - a.progress ||
+        (a.fulfilled && b.fulfilled && request.intent === "level"
+          ? operations(a) - operations(b)
+          : b.progress - a.progress) ||
         a.copper - b.copper ||
         a.actions.length - b.actions.length ||
         a.recipe.id - b.recipe.id,

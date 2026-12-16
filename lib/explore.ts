@@ -1,4 +1,5 @@
 export type ExploreStep = {
+  objectiveIndex?: number;
   group: string;
   title: string;
   detail: string;

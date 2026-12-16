@@ -1,3 +1,4 @@
+import { materialSteps } from "../lib/guide";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { DatabaseSync } from "node:sqlite";
@@ -75,6 +76,15 @@ test("Bolt expands missing gifts, skips owned branches and prices only deficits"
   assert.equal(clovers.short, 72);
   assert.equal(ecto.short, 193);
   assert.equal(ecto.sell, 20);
+  const guide = materialSteps(trees.get(root.recipeId)!.map(toMaterialProgress));
+  const purchase = guide.findIndex((step) => step.title === "Buy 193 × " + ecto.name);
+  assert.ok(purchase >= 0);
+  assert.match(guide[purchase].detail!, /3860 copper/);
+  assert.ok(guide.findIndex((step) => step.title.startsWith("Make " + fortune.name)) > purchase);
+  assert.equal(
+    guide.some((step) => step.title.startsWith("Make " + gift.name)),
+    false,
+  );
   assert.equal(might.children.length, 0);
   assert.equal(magic.children.length, 4);
   assert.equal(magic.children.find((c) => c.itemId === 24277)?.children.length, 0);

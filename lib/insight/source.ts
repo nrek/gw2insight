@@ -1,3 +1,4 @@
+import { syncGrace } from "@/lib/guide";
 import { createHash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
@@ -31,6 +32,7 @@ const numberList = (value: unknown): number[] | null =>
 
 type ConfirmedProgress = {
   revision: string;
+  confirmedAt: number;
   actor: string;
   discipline: string;
   generation: string;
@@ -44,13 +46,13 @@ type ConfirmedProgress = {
 function pendingProgress(db: DatabaseSync, profileId: string) {
   const rows = db
     .prepare(
-      `SELECT c.revision, c.payload FROM craft_confirmations c
+      `SELECT c.revision, c.payload, c.confirmed_at FROM craft_confirmations c
       JOIN insight_goals g ON g.id = c.goal_id
       WHERE g.profile_id = ? AND c.reconciled_at IS NULL
       ORDER BY c.confirmed_at, c.revision`,
     )
-    .all(profileId) as { revision: string; payload: string }[];
-  return rows.flatMap(({ revision, payload }) => {
+    .all(profileId) as { revision: string; payload: string; confirmed_at: string }[];
+  return rows.flatMap(({ revision, payload, confirmed_at }) => {
     try {
       const value = JSON.parse(payload) as Partial<ConfirmedProgress>;
       if (
@@ -62,11 +64,32 @@ function pendingProgress(db: DatabaseSync, profileId: string) {
         !numeric(value.minimumRating)
       )
         return [];
-      return [{ ...value, revision } as ConfirmedProgress];
+      return [{ ...value, revision, confirmedAt: Date.parse(confirmed_at) } as ConfirmedProgress];
     } catch {
       return [];
     }
   });
+}
+
+export function progressSuperseded(coverage: Coverage[], confirmedAt: number, learned: boolean) {
+  const updated = (label: string) =>
+    coverage.some(
+      (c) =>
+        c.source === label &&
+        c.state === "fresh" &&
+        c.at &&
+        Date.parse(c.at) >= confirmedAt + syncGrace,
+    );
+  return (
+    [
+      "Discipline rating",
+      "Selected character bags",
+      "Bank",
+      "Material storage",
+      "Shared inventory",
+    ].every(updated) &&
+    (!learned || updated("Account recipe unlocks") || updated("Character recipe list"))
+  );
 }
 
 function projectConfirmedProgress(
@@ -114,7 +137,7 @@ function projectConfirmedProgress(
       row.reportedRating <= 500
         ? row.reportedRating
         : null;
-    input.rating = Math.max(input.rating ?? 0, row.minimumRating, reported ?? 0);
+    input.rating = Math.max(input.rating ?? 0, reported ?? row.minimumRating);
   }
 }
 
@@ -380,9 +403,21 @@ export function readCraftSource(
     stock,
     [...known].sort((a, b) => a - b),
   ]);
-  const confirmations = projectConfirmed ? pendingProgress(db, profileId) : [];
+  const confirmations = projectConfirmed
+    ? pendingProgress(db, profileId).filter(
+        (row) => !progressSuperseded(coverage, row.confirmedAt, row.discover.length > 0),
+      )
+    : [];
   projectConfirmedProgress(input, confirmations, accountGeneration);
+  // A corrected plan can match the pre-confirmation stock exactly. Give it a
+  // new revision so confirming it isn't mistaken for retrying the old request.
+  const lastConfirmation = db
+    .prepare(
+      "SELECT c.revision FROM craft_confirmations c JOIN insight_goals g ON g.id = c.goal_id WHERE g.profile_id = ? ORDER BY c.confirmed_at DESC, c.revision DESC LIMIT 1",
+    )
+    .get(profileId)?.revision;
   const version = digest([
+    lastConfirmation,
     observation,
     input.rating,
     input.stock,
@@ -460,7 +495,8 @@ export async function planForProfile(
   }
   let plan = nextBatch(input);
   const needsEvidence = () =>
-    !plan.primary || (request.intent === "item" && !plan.primary.crafts && !plan.primary.fulfilled);
+    !plan.primary ||
+    (!plan.primary.fulfilled && !!plan.primary.blocker?.itemId && input.inventoryComplete);
   if (
     input.rating !== null &&
     (input.active === true || request.intent === "item") &&

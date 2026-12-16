@@ -165,6 +165,7 @@ export default async function HomePage() {
   const panels = [
     vault && (
       <VaultBoard
+        profileId={active?.id}
         daily={vault.daily}
         weekly={vault.weekly}
         hasApiKey={Boolean(active?.hasApiKey)}
@@ -219,6 +220,7 @@ export default async function HomePage() {
       {vault ? (
         <div className="mx-auto w-full max-w-lg">
           <VaultBoard
+            profileId={active?.id}
             daily={vault.daily}
             weekly={vault.weekly}
             hasApiKey={Boolean(active?.hasApiKey)}

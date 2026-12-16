@@ -105,6 +105,7 @@ function vaultLane(
   period: "daily" | "weekly",
   now: Date,
 ): {
+  observed?: number;
   status: "ready" | "missing" | "expired" | "error";
   error: string | null;
   objectives: VaultObjective[];
@@ -129,7 +130,13 @@ function vaultLane(
       completed: null,
     };
   }
-  return { status: "ready", error: row.error, objectives, completed: completedCount(row.payload) };
+  return {
+    status: "ready",
+    observed: Date.parse(row.succeededAt ?? "") || 0,
+    error: row.error,
+    objectives,
+    completed: completedCount(row.payload),
+  };
 }
 
 export function locationCount(value: number | null) {

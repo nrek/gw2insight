@@ -1,7 +1,12 @@
+import { StepGuide } from "@/components/step-guide";
 import Link from "next/link";
 import { ownedForProfile } from "@/lib/needs";
 import { CollectionReference } from "@/components/collection-reference";
-import { discoverCollections, nearCompleteAchievementIds } from "@/lib/collections";
+import {
+  parseAchievementProgress,
+  discoverCollections,
+  nearCompleteAchievementIds,
+} from "@/lib/collections";
 import { getDb } from "@/lib/db";
 import {
   fractalProgress,
@@ -41,6 +46,11 @@ export default async function ProgressionPage() {
   const mounts = unlockedMountIds(mountsSynced ? mountSnapshot?.payload : undefined);
   const achievementSnapshot = snapshots.get("achievements");
   const achievementProgress = achievementSnapshot?.error ? null : achievementSnapshot?.payload;
+  const credited = new Set(
+    parseAchievementProgress(achievementProgress)
+      ?.filter((row) => row.done)
+      .map((row) => row.id),
+  );
   const nearCollections = nearCompleteAchievementIds(achievementProgress).filter((id) =>
     collectionById.has(id),
   );
@@ -166,6 +176,44 @@ export default async function ProgressionPage() {
                 </summary>
                 {!unlocked ? (
                   <div className="mt-4 grid gap-3 text-sm">
+                    {profile && (
+                      <StepGuide
+                        scope={JSON.stringify([profile.id, "mount", mount.id])}
+                        steps={[
+                          {
+                            id: "gate",
+                            title:
+                              mount.id === "griffon"
+                                ? "Complete the Path of Fire story."
+                                : mount.firstStep,
+                            url: mount.sourceUrl,
+                          },
+                          ...(mount.id === "roller_beetle"
+                            ? mount.branches.map((name) => ({
+                                id: name,
+                                title: "Complete " + name,
+                                url: mount.sourceUrl,
+                              }))
+                            : []),
+                          ...(mount.id === "griffon"
+                            ? routeCollections
+                                .filter((c) => !credited.has(c.id))
+                                .map((c) => ({
+                                  id: String(c.id),
+                                  title: "Complete " + c.name,
+                                  url: c.sourceUrl,
+                                }))
+                            : []),
+                          {
+                            id: "unlock",
+                            title:
+                              "Finish the " + mount.name + " unlock and check your Mounts panel.",
+                            url: mount.sourceUrl,
+                          },
+                        ]}
+                        finish="Unlock reported. Sync to verify the mount on your account."
+                      />
+                    )}
                     <div className="rounded-lg border border-line p-3">
                       <p className="text-[0.68rem] font-semibold tracking-[0.12em] text-brass uppercase">
                         1 · Unlock gate

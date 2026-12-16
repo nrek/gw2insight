@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { ProfileError } from "@/lib/errors";
 import { craftRequest, type CraftRequest } from "@/lib/insight/batch";
 import { listInsightGoals, saveInsightGoal, type InsightGoalRow } from "@/lib/insight/goals";
-import { digest, planForProfile, readCraftSource } from "@/lib/insight/source";
+import { digest, planForProfile, progressSuperseded, readCraftSource } from "@/lib/insight/source";
 
 type Pin = { request: CraftRequest; generation: string };
 export type CraftView = Awaited<ReturnType<typeof planForProfile>>;
@@ -123,26 +123,26 @@ export function craftHistory(
       "Material storage",
       "Shared inventory",
     ].every(latest);
-    const ratingNew = latest("Discipline rating") && (source.input.rating ?? -1) >= p.minimumRating;
+    const ratingNew =
+      latest("Discipline rating") &&
+      (source.input.rating ?? -1) >= (p.reportedRating ?? p.minimumRating);
     const unlockNew =
       p.discover.length === 0 ||
       ((latest("Account recipe unlocks") || latest("Character recipe list")) &&
         p.discover.every((id) => source.input.known.has(id)));
     if (
-      ((!p.consumed.length && !p.output) || inventoryNew) &&
-      source.observation !== p.observation
-    ) {
-      if (
+      progressSuperseded(source.coverage, Date.parse(entry.confirmed_at), p.discover.length > 0) ||
+      (((!p.consumed.length && !p.output) || inventoryNew) &&
+        source.observation !== p.observation &&
         ratingNew &&
         unlockNew &&
         p.consumed.every(([id, remaining]) => available(source, id) <= remaining) &&
-        (!p.output || available(source, p.output[0]) >= p.output[1])
-      ) {
-        db.prepare(
-          "UPDATE craft_confirmations SET reconciled_at = ? WHERE goal_id = ? AND revision = ? AND reconciled_at IS NULL",
-        ).run(new Date().toISOString(), entry.goal_id, entry.revision);
-        continue;
-      }
+        (!p.output || available(source, p.output[0]) >= p.output[1]))
+    ) {
+      db.prepare(
+        "UPDATE craft_confirmations SET reconciled_at = ? WHERE goal_id = ? AND revision = ? AND reconciled_at IS NULL",
+      ).run(new Date().toISOString(), entry.goal_id, entry.revision);
+      continue;
     }
     if (entry.goal_id === goalId) pending = true;
   }

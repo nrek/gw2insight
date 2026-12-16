@@ -256,7 +256,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
             />
           </label>
           <label className="grid gap-1">
-            Next checkpoint (optional)
+            Next checkpoint (defaults to one rating gain)
             <input
               name="checkpoint"
               type="number"

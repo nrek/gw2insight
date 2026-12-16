@@ -1,3 +1,6 @@
+import { profileFreshness } from "@/lib/view";
+import { StepGuide } from "./step-guide";
+import { materialSteps } from "@/lib/guide";
 import type { DatabaseSync } from "node:sqlite";
 import { Coins } from "@/components/coins";
 import { MaterialRow } from "@/components/craft-progress";
@@ -9,7 +12,8 @@ import { ensureItems } from "@/lib/recipes";
 
 const sources: Record<number, string> = {
   19675: "Check the Wizard’s Vault and reward tracks for Mystic Clovers.",
-  19676: "Buy Icy Runestones from Rojan the Penitent after defeating the Claw of Jormag.",
+  19676:
+    "Buy Icy Runestones from Rojan the Penitent in Frostgorge Sound after defeating the Claw of Jormag.",
   19677: "Complete the core Tyria world map for two Gifts of Exploration.",
   19678: "Complete the Gift of Battle Item Reward Track in WvW.",
   19721: "Salvage level 68+ rare or exotic gear for a chance at ectoplasm.",
@@ -53,6 +57,18 @@ export async function weaponMaterials(db: DatabaseSync, profileId: string, facet
     }
   }
   rows.forEach(describe);
+  const snapshots = profileFreshness(db, profileId).rows;
+  const observed = Math.min(
+    ...["characters", "bank", "materials", "shared"].map(
+      (resource) =>
+        Date.parse(
+          snapshots.find((row) => row.resource === resource && !row.error)?.succeededAt ?? "",
+        ) || 0,
+    ),
+  );
+  const guide = materialSteps(rows);
+  if (!limited)
+    guide.push({ id: "forge", title: "Combine the four final ingredients in the Mystic Forge." });
   const next = rows.every((row) => !row.shortfall && row.have === row.need)
     ? undefined
     : limited
@@ -66,6 +82,8 @@ export async function weaponMaterials(db: DatabaseSync, profileId: string, facet
     next,
     panel: (
       <section className="mt-5 border-t border-line pt-4">
+        {limited && <p className="text-brass">Check missing storage before buying materials.</p>}
+        <StepGuide observed={observed} scope={JSON.stringify([profileId, facetId])} steps={guide} />
         <h3 className="font-display text-2xl text-paper">Ingredient breakdown</h3>
         <p className="mb-3 text-sm text-fog">
           {limited ? (

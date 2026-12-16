@@ -1,3 +1,4 @@
+import { vaultSteps, reconcileMarks, syncGrace } from "../lib/guide";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { openDatabase } from "../lib/db";
@@ -45,6 +46,23 @@ const daily = {
     },
   ],
 };
+
+test("guide keeps stale reports, drops credited IDs and reopens fresh contradictions", () => {
+  const marks = { a: 100, b: 200 };
+  assert.deepEqual(reconcileMarks(["b"], marks, 150), { b: 200 });
+  assert.deepEqual(reconcileMarks(["a", "b"], marks, 100 + syncGrace), { b: 200 });
+  assert.deepEqual(reconcileMarks(["a", "b"], marks, 0), marks);
+});
+
+test("vault guide stops at the chest, separates claims and resets objective IDs", () => {
+  const rows = incompleteObjectives(daily)!;
+  const objectives = [...rows, { ...rows[0], id: 4, progressCurrent: 4 }];
+  const today = vaultSteps("daily", new Date("2026-12-06"), 3, objectives);
+  assert.equal(today.length, 2);
+  assert.match(today[0].title, /Claim/);
+  assert.match(today[1].detail, /1 remaining/);
+  assert.notEqual(today[1].id, vaultSteps("daily", new Date("2026-12-07"), 3, objectives)[1].id);
+});
 
 test("claimed vault objectives are left off and a finished one is ready to claim", () => {
   const rows = incompleteObjectives(daily);

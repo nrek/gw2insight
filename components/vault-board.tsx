@@ -1,8 +1,11 @@
+import { StepGuide } from "./step-guide";
+import { vaultSteps } from "@/lib/guide";
 import { VaultCountdown } from "@/components/vault-countdown";
 import { VaultExtras } from "@/components/vault-extras";
 import { ASTRAL_ACCLAIM_ICON, VAULT_COMPLETE_AT, type VaultObjective } from "@/lib/vault";
 
 export type VaultLane = {
+  observed?: number;
   status: "ready" | "missing" | "expired" | "error";
   error: string | null;
   objectives: VaultObjective[];
@@ -10,11 +13,13 @@ export type VaultLane = {
 };
 
 export function VaultBoard({
+  profileId,
   daily,
   weekly,
   hasApiKey,
   initialNow,
 }: {
+  profileId?: string;
   daily: VaultLane;
   weekly: VaultLane;
   hasApiKey: boolean;
@@ -27,6 +32,7 @@ export function VaultBoard({
         <p className="mt-3 text-sm text-mute">Add an ArenaNet key to load these.</p>
       ) : null}
       <VaultGroup
+        profileId={profileId}
         title="Daily"
         period="daily"
         lane={daily}
@@ -34,6 +40,7 @@ export function VaultBoard({
         initialNow={initialNow}
       />
       <VaultGroup
+        profileId={profileId}
         title="Weekly"
         period="weekly"
         lane={weekly}
@@ -45,12 +52,14 @@ export function VaultBoard({
 }
 
 function VaultGroup({
+  profileId,
   title,
   period,
   lane,
   hasApiKey,
   initialNow,
 }: {
+  profileId?: string;
   title: string;
   period: "daily" | "weekly";
   lane: VaultLane;
@@ -124,6 +133,14 @@ function VaultGroup({
       {lane.status === "ready" && !done && lane.objectives.length === 0 ? (
         <p className="mt-2 text-sm text-paper">{title} vault is clear.</p>
       ) : null}
+      {profileId && !done && completed !== null && !lane.error && (
+        <StepGuide
+          scope={JSON.stringify([profileId, "vault", period])}
+          steps={vaultSteps(period, new Date(initialNow), completed, lane.objectives)}
+          observed={lane.observed}
+          finish="Check the chest in game and sync for account credit."
+        />
+      )}
       {lane.objectives.length > 0 ? (
         done ? (
           <VaultExtras period={period} count={lane.objectives.length}>

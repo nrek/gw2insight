@@ -1,3 +1,6 @@
+import { StepGuide } from "@/components/step-guide";
+import { actionSteps } from "@/lib/guide";
+import { wikiPageUrl } from "@/lib/wiki";
 import Link from "next/link";
 import type { DatabaseSync } from "node:sqlite";
 import { cache, Suspense } from "react";
@@ -18,7 +21,7 @@ import {
   type CraftView,
 } from "@/lib/insight/craft-goals";
 import type { InsightGoalRow } from "@/lib/insight/goals";
-import { planForProfile } from "@/lib/insight/source";
+import { digest, planForProfile } from "@/lib/insight/source";
 import { ensureItems } from "@/lib/recipes";
 
 function firstAction(steps: Action[]) {
@@ -92,7 +95,8 @@ export async function CraftBatchCard({
   const { input, plan } = view;
   const { request } = input;
   const batch = plan.primary;
-  const materialsBatch = !view.changed ? (batch ?? plan.blocked[0]) : null;
+  const materialsBatch =
+    !view.changed && !batch?.purchasedOutput ? (batch ?? plan.blocked[0]) : null;
   const head = batch ? firstAction(batch.actions) : null;
   const issue = batch?.blocker ?? plan.blocked.find((b) => b.blocker)?.blocker;
   const inputIssues = view.coverage.filter((c) => c.state !== "fresh");
@@ -189,6 +193,11 @@ export async function CraftBatchCard({
           </div>
         )}
       </header>
+      {request.intent === "level" && actionable && (
+        <p className="text-sm text-mute">
+          Stop at rating {plan.checkpoint}, even if you reach it while making components.
+        </p>
+      )}
       {history?.count ? (
         <p className="text-sm text-mute">
           {history.count} batch{history.count === 1 ? "" : "es"} marked complete by you.
@@ -220,27 +229,29 @@ export async function CraftBatchCard({
         </p>
       ) : batch ? (
         <>
-          {head ? (
-            <p className="font-medium text-paper">
-              {!embedded && "First action: "}
-              {head.tag}{" "}
-              {head.itemId != null ? (
-                <ItemChip
-                  id={head.itemId}
-                  name={head.name}
-                  catalog={catalog}
-                  prefix={`${head.count} × `}
-                />
-              ) : (
-                `${head.count} × ${head.name}`
-              )}{" "}
-              <span className="font-normal text-mute">· {head.detail}</span>
-            </p>
-          ) : null}
+          {head && view.revision && (
+            <StepGuide
+              scope={digest([profileId, view.accountGeneration, request])}
+              steps={actionSteps(batch.actions).map((step) => ({
+                ...step,
+                id: [history?.count ?? 0, input.rating, batch.recipe.id, step.id].join(":"),
+              }))}
+              observed={Math.min(
+                ...view.coverage
+                  .slice(0, 5)
+                  .map((c) => (c.state === "fresh" && c.at ? Date.parse(c.at) : 0)),
+              )}
+              finish={
+                goalId
+                  ? "Confirm the batch below with your in-game rating to replan now."
+                  : "Pin this plan to confirm the batch, or sync to replan."
+              }
+            />
+          )}
           <p className="text-sm text-paper">
             {sameCraft ? null : batch.crafts ? (
               <>
-                Make{" "}
+                Batch output ·{" "}
                 <ItemChip
                   id={batch.recipe.outputItemId}
                   name={batch.recipe.name}
@@ -251,7 +262,7 @@ export async function CraftBatchCard({
               </>
             ) : batch.purchasedOutput ? (
               <>
-                Buy{" "}
+                Batch purchase ·{" "}
                 <ItemChip
                   id={batch.recipe.outputItemId}
                   name={batch.recipe.name}
@@ -297,7 +308,7 @@ export async function CraftBatchCard({
                 ) : (
                   `${issue.name} × ${issue.count}`
                 )}
-                .
+                . {issue.detail}
               </>
             ) : (
               ""
@@ -325,6 +336,16 @@ export async function CraftBatchCard({
             </p>
           ) : null}
         </div>
+      )}
+      {!view.changed && issue?.itemId && !batch?.fulfilled && wikiPageUrl(issue.name) && (
+        <a
+          className="text-sm text-brass underline"
+          target="_blank"
+          rel="noreferrer"
+          href={wikiPageUrl(issue.name)!}
+        >
+          Find {issue.name} · sources and locations ↗
+        </a>
       )}
       {materialsBatch ? (
         <details open={embedded} className="[&[open]>summary_.craft-caret]:rotate-90">

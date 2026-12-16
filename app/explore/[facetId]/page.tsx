@@ -1,3 +1,12 @@
+import { StepGuide } from "@/components/step-guide";
+import { vaultSteps } from "@/lib/guide";
+import { profileFreshness, vaultView } from "@/lib/view";
+import {
+  evaluateActivityRequirement,
+  readActivityPreferences,
+  vaultActivity,
+} from "@/lib/activities";
+import { wikiPageUrl } from "@/lib/wiki";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExploreCard, type ExploreGoal } from "@/components/explore-card";
@@ -31,6 +40,64 @@ export default async function ExploreFacetPage({
     active && details?.steps.length && facetId.startsWith("weapon-")
       ? await weaponMaterials(db, active.id, facetId)
       : null;
+  let guide = null;
+  if (
+    active &&
+    details &&
+    details.progress !== "done" &&
+    details.steps.length &&
+    !details.blocked
+  ) {
+    const collection = facetId.startsWith("collection-");
+    if (collection || facetId === "mounts-note") {
+      const snapshot = profileFreshness(db, active.id).rows.find(
+        (row) => row.resource === (collection ? "achievements" : "mount_types"),
+      );
+      const steps = details.steps
+        .filter((s) => s.title !== "Entries are not listed")
+        .map((s) => ({
+          id: String(s.objectiveIndex ?? s.title),
+          title: s.title,
+          detail: s.detail,
+          url: collection ? wikiPageUrl(s.title) : "/progression#mounts",
+        }));
+      if (steps.length)
+        guide = (
+          <StepGuide
+            scope={JSON.stringify([active.id, facetId])}
+            steps={steps}
+            observed={snapshot?.error ? 0 : Date.parse(snapshot?.succeededAt ?? "") || 0}
+          />
+        );
+    } else if (facetId === "vault-note") {
+      const now = new Date();
+      const lanes = vaultView(profileFreshness(db, active.id).rows, now);
+      const activities = readActivityPreferences(db, active.id);
+      const guides = (["daily", "weekly"] as const).flatMap((period) => {
+        const lane = lanes[period];
+        if (lane.error || lane.completed === null) return [];
+        const steps = vaultSteps(
+          period,
+          now,
+          lane.completed,
+          lane.objectives.filter(
+            (o) => evaluateActivityRequirement(vaultActivity(o.track), activities).included,
+          ),
+        );
+        return steps.length
+          ? [
+              <StepGuide
+                key={period}
+                scope={JSON.stringify([active.id, "vault", period])}
+                steps={steps.map((step) => ({ ...step, detail: period + " · " + step.detail }))}
+                observed={lane.observed}
+              />,
+            ]
+          : [];
+      });
+      if (guides.length) guide = guides;
+    }
+  }
   return (
     <section className={facetId.startsWith("weapon-") ? "mx-auto max-w-2xl" : "mx-auto max-w-lg"}>
       <Link href="/explore" className="text-sm text-brass underline underline-offset-4">
@@ -38,6 +105,7 @@ export default async function ExploreFacetPage({
       </Link>
       <div className="mt-4">
         <ExploreCard
+          guide={guide}
           facet={facet}
           goal={goal}
           blocked={permissionBlock(active?.permissions ?? [], facet.permission)}

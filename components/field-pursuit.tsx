@@ -64,14 +64,14 @@ export async function FieldPursuit({
     const step = batch?.actions.find((a) => a.tag !== "Owned");
     if (view?.changed || !view || view.coverage.some((c) => c.state === "stale")) {
       action = "Refresh your crafting data to verify the next step.";
-    } else if (issue && !batch?.fulfilled) {
-      action = `Needed: ${issue.count} × ${issue.name}`;
-      if (issue.itemId) icon = (await batchCatalog(db, view)).get(issue.itemId)?.icon ?? null;
-    } else if (!batch || batch.fulfilled) {
-      action = "Review the current discipline rating and available recipes.";
     } else if (step) {
       action = `${step.tag} ${step.count} × ${step.name}`;
       if (step.itemId) icon = (await batchCatalog(db, view)).get(step.itemId)?.icon ?? null;
+    } else if (issue && !batch?.fulfilled) {
+      action = `Needed: ${issue.count} × ${issue.name}`;
+      if (issue.itemId) icon = (await batchCatalog(db, view)).get(issue.itemId)?.icon ?? null;
+    } else {
+      action = view.plan.message;
     }
   }
   const explanation = goal?.facetId?.startsWith("weapon-") ? "" : task?.explanation;

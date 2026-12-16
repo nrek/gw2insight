@@ -25,8 +25,10 @@ export function ExploreCard({
   goal,
   blocked,
   details,
+  guide,
   children,
 }: {
+  guide?: React.ReactNode;
   children?: React.ReactNode;
   facet: ExploreFacet;
   goal: ExploreGoal | null;
@@ -131,11 +133,22 @@ export function ExploreCard({
       <p className="text-paper">{details?.why ?? facet.summary}</p>
       <p className="mt-3 text-sm text-fog">{isCollection ? "Recorded progress" : "What remains"}</p>
       <p className="text-paper">{details?.remains ?? "Unknown"}</p>
-      <p className="mt-3 text-sm text-fog">{isCollection ? "Next objective" : "Next action"}</p>
-      <p className="flex flex-wrap items-center gap-3 text-paper">
-        <span>{details?.next ?? facet.next}</span>
-        {inProgress && !weapon ? <WikiLink title={details?.next ?? facet.next} /> : null}
-      </p>
+      {guide ??
+        (!(weapon && children) && (
+          <>
+            <p className="mt-3 text-sm text-fog">
+              {isCollection ? "Next objective" : "Next action"}
+            </p>
+            <p className="flex flex-wrap items-center gap-3 text-paper">
+              <span>
+                {goal && !liveChecklist && steps.length
+                  ? (steps.find((s) => !s.done)?.title ?? "Checklist complete")
+                  : (details?.next ?? facet.next)}
+              </span>
+              {inProgress && !weapon ? <WikiLink title={details?.next ?? facet.next} /> : null}
+            </p>
+          </>
+        ))}
       <p className="mt-3 text-sm text-fog">Who benefits</p>
       <p className="text-paper">{details?.benefits ?? facet.benefit}</p>
       {blocked ? <p className="mt-3 text-sm text-bad">{blocked}</p> : null}
@@ -223,7 +236,7 @@ export function ExploreCard({
                     </button>
                   ) : null}
                   <div className="min-w-0 flex-1">
-                    {group ? (
+                    {group && !guide ? (
                       <span className="mb-1 block text-[0.68rem] font-semibold tracking-[0.12em] text-brass uppercase">
                         {group}
                       </span>

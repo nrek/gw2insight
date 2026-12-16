@@ -222,6 +222,13 @@ test("cached exact recipes explain owned cotton bolts without treating thread as
   }
 });
 
+test("automatic leveling stops at the first rating gain even with surplus materials", () => {
+  const plan = nextBatch(input({ request: { ...request, checkpoint: null }, stock: components }));
+  assert.equal(plan.checkpoint, 104);
+  assert.equal(plan.primary?.crafts, 1);
+  assert.equal(plan.primary?.fulfilled, true);
+});
+
 test("103 → checkpoint 150 → target 400: five crafts, finished stock affects only an item goal", () => {
   const withHelm = nextBatch(input({ stock: [...components, ...stock([10405, 1])] }));
   assert.equal(withHelm.checkpoint, 150);
@@ -369,6 +376,28 @@ test("paid planning recommends the full affordable quantity instead of one purch
   assert.equal(batch.copper, 10);
   assert.equal(batch.actions.find((action) => action.tag === "Buy")?.count, 10);
   assert.equal(batch.actions.find((action) => action.tag === "Craft")?.count, 10);
+});
+
+test("partial stock buys only the remaining inputs and stops at the requested yield", () => {
+  const recipe = { ...helm, outputCount: 2, ingredients: [{ itemId: 123, name: "Ore", count: 2 }] };
+  const batch = nextBatch(
+    input({
+      request: { ...request, intent: "item", recipeId: recipe.id, quantity: 6 },
+      recipes: [recipe],
+      stock: stock([recipe.outputItemId, 2], [123, 3]),
+      listings: new Map([
+        [123, { checkedAt: new Date().toISOString(), offers: [{ count: 50, copper: 7 }] }],
+      ]),
+      wallet: new Map([[1, 1000]]),
+    }),
+  ).primary!;
+  assert.equal(batch.crafts, 2);
+  assert.equal(batch.copper, 7);
+  assert.equal(batch.actions.find((a) => a.tag === "Buy")?.count, 1);
+  assert.deepEqual(
+    batch.actions.filter((a) => a.tag !== "Owned").map((a) => a.tag),
+    ["Discover", "Buy", "Craft"],
+  );
 });
 
 test("an eligible alternate can make a transferable component without earning the target XP", () => {
@@ -614,7 +643,7 @@ test("actor-bound stacks, last-good storage, profile isolation, and idempotent p
     assert.equal(craftHistory(db, profile.id, id, view).pending, true);
     assert.equal(craftHistory(db, profile.id, id, view).reportedRating, 110);
     const projected = readCraftSource(db, profile.id, request);
-    assert.equal(projected.input.rating, view.plan.primary!.rating);
+    assert.equal(projected.input.rating, 110);
     assert.equal(
       projected.input.stock
         .filter((row) => components.some((component) => component.itemId === row.itemId))
@@ -622,6 +651,9 @@ test("actor-bound stacks, last-good storage, profile isolation, and idempotent p
       0,
     );
     assert.ok((await planForProfile(db, profile.id, request)).plan.blocked.length > 0);
+    const future = Date.now() + 11 * 60_000;
+    save(104, 0, new Date(future).toISOString());
+    assert.equal(readCraftSource(db, profile.id, request, future).input.rating, 104);
     const later = new Date(Date.now() + 1000).toISOString();
     save(view.plan.primary!.rating, 0, later);
     const fresh = readCraftSource(db, profile.id, request);
