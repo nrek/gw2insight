@@ -7,7 +7,14 @@ import { ingredientTrees, treeItemIds } from "@/lib/ingredient-tree";
 import { pricesFor, unitWorth, type PriceRow } from "@/lib/prices";
 import { ensureItems } from "@/lib/recipes";
 import type { CatalogItem } from "@/lib/snapshots";
-import { listCraftables, recipeCategory, type Station } from "@/lib/workshop-craftables";
+import { RecipeTypeSelect } from "@/components/recipe-type-select";
+import {
+  listDisciplineRecipes,
+  recipeView,
+  recipeCategory,
+  type RecipeView,
+  type Station,
+} from "@/lib/workshop-craftables";
 import { unreservedStock, type PlannerInput, type Stock } from "@/lib/insight/batch";
 import Link from "next/link";
 
@@ -114,36 +121,39 @@ export async function StationRecipes({
   station,
   query,
   category,
-  page,
+  recipes,
+  page: requestedPage,
 }: {
   db: DatabaseSync;
   input: PlannerInput;
   station: Station;
   query: string;
   category: string;
+  recipes?: string;
   page: number;
 }) {
   const stock = unreservedStock(input).filter((s) => s.count > 0);
   const counts = new Map<number, number>();
   for (const slot of stock) counts.set(slot.itemId, (counts.get(slot.itemId) ?? 0) + slot.count);
   const size = 12;
+  const view = recipeView(recipes, category);
   const {
     rows,
     coverage,
-    truncated,
-    categories,
+    types,
     category: selected,
-    total,
-  } = listCraftables(db, {
-    stations: [station],
+    totals,
+    page,
+    pages,
+  } = listDisciplineRecipes(db, {
+    station,
     counts,
     known: input.known,
-    unlockCoverage: true,
-    includeRefinements: true,
     query,
     category,
+    view,
     limit: size,
-    offset: (page - 1) * size,
+    page: requestedPage,
   });
   const ids = rows.flatMap(billIds);
   const [trees, prices] = await Promise.all([
@@ -151,29 +161,51 @@ export async function StationRecipes({
     pricesFor(db, ids),
   ]);
   const catalog = await ensureItems(db, [...ids, ...treeItemIds(trees)]);
-  const href = (n: number, filter = selected, search = query) =>
+  const href = (n: number, mode: RecipeView = view, filter = selected, search = query) =>
     "/disciplines?" +
     new URLSearchParams({
       tab: station.discipline,
       character: input.request.actor,
       ...(search ? { q: search } : {}),
-      ...(filter ? { category: filter } : {}),
+      recipes: mode,
+      ...(mode === "type" && filter ? { category: filter } : {}),
       ...(n > 1 ? { page: String(n) } : {}),
     }) +
     "#ready";
+  const pill = (mode: RecipeView, label: string) => (
+    <Link
+      className="recipe-pill"
+      aria-current={view === mode ? "page" : undefined}
+      href={href(1, mode)}
+      prefetch={false}
+    >
+      {label} <span className="text-xs tabular-nums">{totals[mode]}</span>
+    </Link>
+  );
   return (
     <div id="ready" className="scroll-mt-24 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-lg font-semibold text-paper">
-          {input.active === true
-            ? "Ready to craft"
-            : input.active === false
-              ? "After reactivation"
-              : "Check station status"}
-        </h3>
+      <nav aria-label="Discipline recipes" className="flex flex-wrap items-center gap-2 text-sm">
+        {pill("ready", "Ready to Craft")}
+        {pill("materials", "Craft Materials")}
+        <RecipeTypeSelect
+          href={href(1, "type", "")}
+          active={view === "type"}
+          selected={selected}
+          total={totals.type}
+          types={types}
+        />
+        <span
+          aria-hidden="true"
+          className="mx-1 hidden h-6 w-px bg-control @min-[50rem]/workspace:block"
+        />
+        {pill("unlocked", "Unlocked Recipes")}
+        {pill("needed", "Needed Recipes")}
+      </nav>
+      <div className="flex flex-wrap items-center gap-3">
         <form key={query} action="/disciplines#ready" className="flex max-w-full gap-2 text-sm">
           <input type="hidden" name="tab" value={station.discipline} />
           <input type="hidden" name="character" value={input.request.actor} />
+          <input type="hidden" name="recipes" value={view} />
           {selected && <input type="hidden" name="category" value={selected} />}
           <input
             type="search"
@@ -185,26 +217,22 @@ export async function StationRecipes({
           />
           <button className="rounded-md border border-line px-3 text-brass">Find</button>
         </form>
+        {query && (
+          <Link href={href(1, view, selected, "")} className="text-sm text-brass underline">
+            Clear search
+          </Link>
+        )}
       </div>
-      {(categories.length > 0 || query) && (
-        <nav aria-label="Recipe categories" className="flex flex-wrap items-center gap-2 text-sm">
-          {[["", total] as const, ...categories].map(([label, count]) => (
-            <Link
-              key={label}
-              href={href(1, label)}
-              prefetch={false}
-              aria-current={selected === label ? "page" : undefined}
-              className={`rounded-full border px-3 py-1.5 ${selected === label ? "border-brass bg-brass text-ink" : "border-line text-paper hover:border-brass"}`}
-            >
-              {label || "All"} <span className="ml-1 text-xs tabular-nums">{count}</span>
-            </Link>
-          ))}
-          {query && (
-            <Link href={href(1, selected, "")} className="text-brass underline">
-              Clear search
-            </Link>
-          )}
-        </nav>
+      {!input.unlockCoverage && (
+        <p className="text-sm text-brass">
+          Recipe sync is incomplete. Needed Recipes may include recipes you already know.{" "}
+          <Link href="/settings" className="underline">
+            Check sync
+          </Link>
+        </p>
+      )}
+      {input.active === null && (
+        <p className="text-sm text-brass">Check that this discipline is active in game.</p>
       )}
       {input.active === false && (
         <p className="text-sm text-brass">Reactivate {station.discipline} at a trainer first.</p>
@@ -222,11 +250,12 @@ export async function StationRecipes({
       {!rows.length ? (
         <p className="rounded-lg border border-line p-4 text-sm text-fog">
           {query
-            ? "No matching recipes with available materials."
-            : "No confirmed recipes with enough materials."}{" "}
-          <Link href="/settings" className="text-brass underline">
-            Check sync
-          </Link>
+            ? "No matching recipes in this view."
+            : view === "ready"
+              ? "No unlocked recipes with enough materials."
+              : view === "needed" && coverage === "ready"
+                ? "No missing recipes at this level."
+                : "No recipes in this view at this level."}
         </p>
       ) : (
         <div className="grid items-start gap-3 sm:grid-cols-2">
@@ -243,7 +272,21 @@ export async function StationRecipes({
                   <div className="border-t border-line px-3 py-2">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fog">
                       <span>{recipeCategory(row)}</span>
-                      <span className="text-brass">Can make × {row.crafts * row.outputCount}</span>
+                      <span className="text-brass">
+                        {!row.unlockConfirmed
+                          ? !input.unlockCoverage
+                            ? "Unlock unverified"
+                            : row.unlock === "recipe-sheet"
+                              ? "Recipe sheet needed"
+                              : row.unlock === "discoverable"
+                                ? "Discover at station"
+                                : "Not unlocked"
+                          : !row.crafts
+                            ? "Unlocked · Missing materials"
+                            : input.active === true
+                              ? "Can make × " + row.crafts * row.outputCount
+                              : "Materials for × " + row.crafts * row.outputCount}
+                      </span>
                     </div>
                     <IngredientTree nodes={trees.get(row.recipeId) ?? []} catalog={catalog} />
                   </div>
@@ -255,7 +298,7 @@ export async function StationRecipes({
       )}
       <div className="flex justify-between text-sm text-brass">
         {page > 1 && <Link href={href(page - 1)}>← Previous</Link>}
-        {truncated && (
+        {page < pages && (
           <Link className="ml-auto" href={href(page + 1)}>
             More recipes →
           </Link>

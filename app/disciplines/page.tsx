@@ -29,6 +29,7 @@ type Query = {
   tab?: string;
   q?: string;
   category?: string;
+  recipes?: string;
   page?: string;
   discipline?: string;
   rating?: string;
@@ -211,7 +212,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
       : "/lists";
   const page = Number(query.page);
   return (
-    <section className="mx-auto w-full max-w-4xl">
+    <section>
       <h1 className="font-display text-4xl text-paper md:hidden">Disciplines</h1>
       <nav aria-label="Discipline tabs" className="mt-4 flex flex-wrap gap-1 border-b border-line">
         {tabs.map((row) => (
@@ -298,13 +299,14 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
           </div>
           {rating != null && (
             <Suspense
-              key={[character, discipline, query.q, query.category, page].join(":")}
+              key={[character, discipline, query.q, query.recipes, query.category, page].join(":")}
               fallback={<p className="text-fog">Checking ingredients…</p>}
             >
               <StationRecipes
                 db={db}
                 input={source}
                 station={{ discipline, rating }}
+                recipes={query.recipes}
                 category={typeof query.category === "string" ? query.category : ""}
                 query={typeof query.q === "string" ? query.q.slice(0, 100) : ""}
                 page={Number.isSafeInteger(page) && page > 0 ? page : 1}

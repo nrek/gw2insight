@@ -8,6 +8,8 @@ import type { RefinementView } from "../lib/refinements";
 import {
   activeStations,
   listCraftables,
+  listDisciplineRecipes,
+  recipeView,
   listDiscoveries,
   pickStation,
   ratingBands,
@@ -460,6 +462,98 @@ test("an unindexed catalog returns null consumers unless the curated catalog kno
     assert.equal(consumersFor(db, 424242, 1), null);
     const curated = consumersFor(db, 19720, 9);
     assert.ok(curated && curated.items.some((use) => use.name === "Malign Jute Insignia"));
+  } finally {
+    db.close();
+  }
+});
+
+test("discipline views separate level, unlock and material availability", () => {
+  const db = openDatabase(":memory:");
+  try {
+    const chef = { discipline: "Chef" as const, minRating: 75 };
+    index(db, [
+      recipe({ ...chef, id: 881, name: "Fresh soup", type: "Soup" }),
+      recipe({ ...chef, id: 882, name: "Apple tart", type: "Dessert", unlock: "recipe-sheet" }),
+      recipe({
+        ...chef,
+        id: 883,
+        name: "Dough",
+        type: "Ingredient",
+        ingredients: [{ itemId: 2, name: "Flour", count: 1 }],
+      }),
+      recipe({ ...chef, id: 884, name: "Spicy stew", type: "Meal", unlock: "discoverable" }),
+      recipe({ ...chef, id: 885, name: "Feast", type: "Feast", minRating: 101 }),
+      recipe({
+        discipline: "Armorsmith",
+        id: 886,
+        type: "UpgradeComponent",
+        name: "Superior Rune of Testing",
+        unlock: "recipe-sheet",
+      }),
+      recipe({
+        discipline: "Armorsmith",
+        id: 887,
+        type: "UpgradeComponent",
+        name: "Superior Sigil of Testing",
+        unlock: "recipe-sheet",
+      }),
+      recipe({ discipline: "Armorsmith", id: 888, type: "Sword", name: "Test blade" }),
+    ]);
+    const base = {
+      station: { discipline: chef.discipline, rating: 100 },
+      counts: new Map([[1, 2]]),
+      known: new Set([882]),
+      query: "",
+      category: "",
+      page: 1,
+      limit: 12,
+    };
+    const list = (view: Parameters<typeof listDisciplineRecipes>[1]["view"], category = "") =>
+      listDisciplineRecipes(db, { ...base, view, category });
+    assert.deepEqual(
+      list("ready").rows.map((r) => r.name),
+      ["Apple tart", "Fresh soup"],
+    );
+    assert.deepEqual(
+      list("materials").rows.map((r) => r.name),
+      ["Dough"],
+    );
+    // The curated Chef catalog contributes an automatic level-zero recipe.
+    assert.deepEqual(
+      list("unlocked").rows.map((r) => r.name),
+      ["Apple tart", "Dough", "Fresh soup", "Loaf of Bread"],
+    );
+    assert.equal(list("needed").rows[0]?.name, "Spicy stew");
+    assert.equal(list("type", "Food").rows.length, 4);
+    assert.equal(list("type", "Dessert").rows.length, 1);
+    assert.equal(list("type").rows.length, 5);
+    const armor = listDisciplineRecipes(db, {
+      ...base,
+      station: { discipline: "Armorsmith", rating: 100 },
+      counts: new Map(),
+      view: "type",
+      category: "Rune",
+    });
+    assert.equal(armor.totals.ready, 0);
+    assert.equal(armor.rows[0]?.recipeId, 886);
+    assert.deepEqual(
+      armor.types
+        .map(([type]) => type)
+        .filter((type) => ["Rune", "Sigil", "Sword", "Weapon", "Food"].includes(type)),
+      ["Rune", "Sigil", "Sword", "Weapon"],
+    );
+    const searched = listDisciplineRecipes(db, {
+      ...base,
+      view: "type",
+      query: "stew",
+      category: "Food",
+      page: 8,
+      limit: 1,
+    });
+    assert.equal(searched.page, 1);
+    assert.equal(searched.rows[0]?.unlockConfirmed, false);
+    assert.equal(recipeView(undefined, "Rune"), "type");
+    assert.equal(recipeView(undefined, undefined), "ready");
   } finally {
     db.close();
   }

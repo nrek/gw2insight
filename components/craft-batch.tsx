@@ -474,6 +474,8 @@ export async function CraftBatchCard({
           key={view.revision}
           profileId={profileId}
           id={goalId}
+          discipline={request.discipline}
+          estimatedLevel={batch?.rating}
           revision={actionable ? view.revision : null}
         />
       )}

@@ -127,6 +127,42 @@ a[aria-current="page"] {
   border-color: var(--color-selection);
 }
 
+.recipe-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  border-radius: 999px;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--color-control);
+  color: var(--color-paper);
+  background-color: var(--color-panel);
+  white-space: nowrap;
+}
+
+.recipe-pill:hover {
+  border-color: var(--color-selection);
+}
+
+.recipe-pill[aria-current="page"] {
+  background-color: var(--color-action);
+  border-color: var(--color-action);
+  color: #10241f;
+  font-weight: 600;
+}
+
+select.recipe-pill[aria-current="page"] {
+  appearance: auto;
+  background-image: none;
+  padding-right: 0.75rem;
+  color-scheme: light;
+}
+
+.recipe-pill option {
+  color: var(--color-paper);
+  background: var(--color-panel);
+}
+
 button.border-brass,
 a.border-brass {
   border-color: var(--color-selection);

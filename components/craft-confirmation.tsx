@@ -7,10 +7,14 @@ export function CraftConfirmation({
   id,
   revision,
   profileId,
+  discipline,
+  estimatedLevel,
 }: {
   id: string;
   revision: string | null;
   profileId: string;
+  discipline: string;
+  estimatedLevel?: number | null;
 }) {
   const router = useRouter();
   const controls = useRef<HTMLDivElement>(null);
@@ -88,26 +92,29 @@ export function CraftConfirmation({
               event.preventDefault();
               void submit(String(new FormData(event.currentTarget).get("rating") ?? ""));
             }}
-            className="flex flex-wrap items-end justify-between gap-2"
+            className="flex flex-wrap items-center gap-3"
           >
-            <label className="grid gap-1 text-sm text-mute">
-              Rating in game (optional)
+            <label className="flex flex-wrap items-center gap-2 text-sm text-paper">
+              <span>
+                {discipline} level after this batch <span className="text-mute">(optional)</span>
+              </span>
               <input
                 name="rating"
                 type="number"
+                placeholder={estimatedLevel != null ? `e.g. ${estimatedLevel}` : undefined}
                 min={0}
                 max={500}
                 step={1}
                 disabled={!ready || busy}
-                className="w-32 rounded-md border border-line bg-ink px-2 py-1 text-paper"
+                className="min-h-11 w-28 rounded-md border border-line bg-ink px-2 py-1 text-paper placeholder:text-mute"
               />
             </label>
             <button
               type="submit"
               disabled={!ready || busy}
-              className="rounded-md bg-brass px-3 py-1 text-sm text-ink disabled:opacity-60"
+              className="min-h-11 rounded-md bg-brass px-4 py-2 text-sm font-medium text-ink disabled:opacity-60"
             >
-              {busy ? "Updating…" : "Batch done · Next →"}
+              {busy ? "Updating…" : "Mark batch complete"}
             </button>
           </form>
         </div>
