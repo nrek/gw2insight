@@ -114,7 +114,7 @@ export default async function CurrencyPage({
                   <h3 className="font-semibold text-paper">Wiki acquisition guide</h3>
                   <span className="text-xs text-mute">Wiki fallback</span>
                 </div>
-                <p className="mt-2 text-sm text-mute">{wikiFallback.summary}</p>
+                <p className="mt-2 whitespace-pre-line text-sm text-mute">{wikiFallback.summary}</p>
                 <p className="mt-2 text-xs text-mute">
                   Earning locations are not provided by the ArenaNet API.
                 </p>

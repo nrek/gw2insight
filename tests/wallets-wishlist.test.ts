@@ -31,7 +31,7 @@ import { createProfile } from "../lib/profiles";
 import { saveSnapshot } from "../lib/snapshots";
 import { formatWalletBalance, hideEmptyWalletBalance } from "../lib/wallet-view";
 import { normalizeWalletShow, walletOrder, walletRowMatches } from "../lib/wallet-filters";
-import { WIKI_CURRENCY_SOURCES, wikiCurrencyFallbackFor } from "../lib/wallet-currency-sources";
+import { formatAcquisitionSummary, WIKI_CURRENCY_SOURCES, wikiCurrencyFallbackFor } from "../lib/wallet-currency-sources";
 import {
   createWishlistGoal,
   listWishlistGoals,
@@ -160,6 +160,16 @@ test("every public Wallet currency has a Wiki fallback without replacing detaile
   }
   assert.equal(wikiCurrencyFallbackFor(2, EARNING_SOURCES), null);
   assert.equal(wikiCurrencyFallbackFor(25, EARNING_SOURCES)?.currencyName, "Geode");
+});
+
+test("wiki acquisition headings separate sellers from rewards", () => {
+  assert.match(wikiCurrencyFallbackFor(78, [])?.summary ?? "", /^Sold by: None\nRewarded by •/);
+  assert.equal(
+    formatAcquisitionSummary("Sold by • Merchant Rewarded by • Event"),
+    "Sold by • Merchant\nRewarded by • Event",
+  );
+  assert.equal(formatAcquisitionSummary("Rewarded by • Event"), "Rewarded by • Event");
+  assert.equal(formatAcquisitionSummary("Sold by Contained in • Chest"), "Sold by: None\nContained in • Chest");
 });
 
 test("Gem costs use singular only for exactly one Gem", () => {

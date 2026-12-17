@@ -23,10 +23,19 @@ export function wikiCurrencySourceFor(currencyId: number) {
   return sourceByCurrencyId.get(currencyId) ?? null;
 }
 
+// The wiki snapshot flattens section headings and their lists into one line.
+export function formatAcquisitionSummary(summary: string) {
+  return summary
+    .replace(/\bSold by:?(?=\s*(?:Rewarded by\b|Contained in\b|Gathered from\b|$))/g, "Sold by: None")
+    .replace(/\s+(?=(?:Sold by|Rewarded by|Contained in|Gathered from)\b)/g, "\n")
+    .trim();
+}
+
 export function wikiCurrencyFallbackFor(
   currencyId: number,
   detailedSources: readonly { currencyId: number }[],
 ) {
   if (detailedSources.some((source) => source.currencyId === currencyId)) return null;
-  return wikiCurrencySourceFor(currencyId);
+  const source = wikiCurrencySourceFor(currencyId);
+  return source ? { ...source, summary: formatAcquisitionSummary(source.summary) } : null;
 }

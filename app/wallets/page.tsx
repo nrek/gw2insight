@@ -330,7 +330,7 @@ export default async function WalletsPage({
                                     Guild Wars 2 Wiki
                                   </a>
                                 </div>
-                                <p className="mt-1 text-sm text-mute">{wikiFallback.summary}</p>
+                                <p className="mt-1 whitespace-pre-line text-sm text-mute">{wikiFallback.summary}</p>
                                 <p className="mt-2 text-xs text-mute">
                                   Wiki fallback · earning locations are not provided by the ArenaNet
                                   API.
