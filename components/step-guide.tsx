@@ -8,13 +8,14 @@ type Props = {
   steps: GuideStep[];
   observed?: number;
   finish?: string;
+  checklist?: boolean;
 };
 
 export function StepGuide(props: Props) {
   return <Progress key={props.scope} {...props} />;
 }
 
-function Progress({ scope, steps, observed = 0, finish }: Props) {
+function Progress({ scope, steps, observed = 0, finish, checklist }: Props) {
   const key = "gw2:guide:" + scope;
   const ids = JSON.stringify(steps.map((s) => s.id));
   const [marks, setMarks] = useState<Record<string, number>>({});
@@ -45,11 +46,25 @@ function Progress({ scope, steps, observed = 0, finish }: Props) {
   if (!steps.length) return null;
   return (
     <section className="my-3 rounded-lg border border-brass/40 bg-brass/5 p-3 text-sm">
+      {checklist && (
+        <div className="mb-3 flex items-center justify-between gap-3 border-b border-line pb-2">
+          <h3 className="text-base font-semibold text-paper">Batch checklist</h3>
+          <progress
+            className="mx-1 h-1.5 min-w-0 flex-1 accent-brass"
+            aria-label="Steps checked"
+            value={pending.length}
+            max={steps.length}
+          />
+          <span className="tabular-nums text-fog">
+            {pending.length} / {steps.length} checked
+          </span>
+        </div>
+      )}
       <div aria-live="polite">
         <p className="text-xs tracking-wide text-brass uppercase">
           {next ? "Next step" : "Steps checked"}
         </p>
-        <p className="font-medium text-paper">
+        <p className="text-base font-semibold text-paper">
           {next?.title ?? finish ?? "Refresh account data to check for remaining steps."}
         </p>
         {next?.detail && <p className="break-words text-mute">{next.detail}</p>}
@@ -66,7 +81,7 @@ function Progress({ scope, steps, observed = 0, finish }: Props) {
             className="rounded-md bg-brass px-3 py-2 font-semibold text-ink"
             onClick={() => save({ ...marks, [next.id]: Date.now() })}
           >
-            Done · What’s next?
+            {checklist ? "✓ Mark done" : "Done · What’s next?"}
           </button>
         )}
         {previous && (
@@ -83,10 +98,42 @@ function Progress({ scope, steps, observed = 0, finish }: Props) {
           </button>
         )}
       </div>
+      {checklist && steps.length > 1 && (
+        <details className="mt-2 border-t border-line">
+          <summary className="cursor-pointer py-2 text-brass">All batch steps</summary>
+          <ol className="list-decimal space-y-2 pl-6 marker:tabular-nums">
+            {steps.map((step) => (
+              <li
+                key={step.id}
+                aria-current={step === next ? "step" : undefined}
+                className={
+                  marks[step.id]
+                    ? "text-mute line-through"
+                    : step === next
+                      ? "font-semibold text-brass"
+                      : "text-fog"
+                }
+              >
+                {step.title}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
       {previous && (
         <p className="mt-2 text-xs text-mute">
-          {pending.length} marked by you {temporary ? "on this page" : "in this browser"} · Account
-          credit unverified.
+          {checklist ? (
+            temporary ? (
+              "Saved on this page only"
+            ) : (
+              "Saved in this browser"
+            )
+          ) : (
+            <>
+              {pending.length} marked by you {temporary ? "on this page" : "in this browser"} ·
+              Account credit unverified.
+            </>
+          )}
         </p>
       )}
     </section>

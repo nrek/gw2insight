@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function CraftConfirmation({
   id,
@@ -13,8 +13,10 @@ export function CraftConfirmation({
   profileId: string;
 }) {
   const router = useRouter();
+  const controls = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const [note, setNote] = useState("");
   useEffect(() => setReady(true), []);
 
@@ -37,7 +39,11 @@ export function CraftConfirmation({
           router.refresh();
           return;
         }
-        setNote("Marked complete by you. Loading your next batch…");
+        setConfirmed(true);
+        const plan = controls.current?.closest("article");
+        plan?.focus({ preventScroll: true });
+        plan?.scrollIntoView({ block: "start" });
+        setNote("Batch recorded · updating your next step…");
         router.refresh();
         void fetch("/api/sync", {
           method: "POST",
@@ -65,8 +71,8 @@ export function CraftConfirmation({
   }
 
   return (
-    <div className="mt-3 space-y-2">
-      {!revision ? (
+    <div ref={controls} className="mt-3 space-y-2">
+      {confirmed ? null : !revision ? (
         <button
           type="button"
           disabled={!ready || busy}
@@ -76,14 +82,13 @@ export function CraftConfirmation({
           Refresh from ArenaNet
         </button>
       ) : (
-        <details>
-          <summary className="cursor-pointer text-sm text-brass">I finished this batch</summary>
+        <div className="rounded-lg border border-brass/30 bg-brass/5 p-3">
           <form
             onSubmit={(event) => {
               event.preventDefault();
               void submit(String(new FormData(event.currentTarget).get("rating") ?? ""));
             }}
-            className="mt-2 flex flex-wrap items-end gap-2"
+            className="flex flex-wrap items-end justify-between gap-2"
           >
             <label className="grid gap-1 text-sm text-mute">
               Rating in game (optional)
@@ -102,10 +107,10 @@ export function CraftConfirmation({
               disabled={!ready || busy}
               className="rounded-md bg-brass px-3 py-1 text-sm text-ink disabled:opacity-60"
             >
-              Confirm and refresh
+              {busy ? "Updating…" : "Batch done · Next →"}
             </button>
           </form>
-        </details>
+        </div>
       )}
       <p role="status" className="text-sm text-mute">
         {note}

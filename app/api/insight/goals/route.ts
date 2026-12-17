@@ -5,7 +5,7 @@ import { craftRequest } from "@/lib/insight/batch";
 import { pinCraft } from "@/lib/insight/craft-goals";
 import { deleteInsightGoal, getInsightGoal, saveInsightGoal } from "@/lib/insight/goals";
 import { jsonError, readJson } from "@/lib/http";
-import { getActiveProfile, profileIsReady } from "@/lib/session";
+import { getActiveProfile, selectedProfileId } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Say which goal to pin." }, { status: 400 });
   }
   if (body.kind === "craft") {
-    if (body.profileId !== profile.id || !(await profileIsReady()))
+    if (body.profileId !== profile.id || (await selectedProfileId()) !== profile.id)
       return NextResponse.json(
         { error: "The active profile changed. Open the plan again." },
         { status: 409 },

@@ -9,10 +9,14 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CraftConfirmation } from "@/components/craft-confirmation";
 import { Coins } from "@/components/coins";
 import { CraftMaterials, RatingProgress } from "@/components/craft-progress";
+import { EditRating } from "@/components/edit-rating";
 import { PinButton } from "@/components/insight-controls";
 import { ItemChip } from "@/components/item-chip";
 import { TimeAgo } from "@/components/relative-time";
-import { craftRequest, type Action } from "@/lib/insight/batch";
+import { RecipeBill, billIds } from "@/components/recipe-bill";
+import { pricesFor } from "@/lib/prices";
+import { milestoneXp } from "@/lib/craft-xp";
+import { craftRequest, milestoneCrafts, unreservedStock, type Action } from "@/lib/insight/batch";
 import {
   craftHistory,
   craftHref,
@@ -60,10 +64,15 @@ export const batchCatalog = cache(async (db: DatabaseSync, view: CraftView) => {
   const { request } = input;
   const batch = plan.primary;
   const targetRecipe =
-    batch?.recipe ?? input.recipes.find((r) => r.id === request.recipeId) ?? null;
+    batch?.recipe ??
+    plan.blocked[0]?.recipe ??
+    input.recipes.find((r) => r.id === request.recipeId) ??
+    null;
   const issue = batch?.blocker ?? plan.blocked.find((b) => b.blocker)?.blocker;
   return ensureItems(db, [
-    ...(targetRecipe ? [targetRecipe.outputItemId] : []),
+    ...(targetRecipe
+      ? [targetRecipe.outputItemId, ...targetRecipe.ingredients.map((i) => i.itemId)]
+      : []),
     ...(batch?.actions ?? []).flatMap((step) => (step.itemId != null ? [step.itemId] : [])),
     ...(issue?.itemId != null ? [issue.itemId] : []),
     ...plan.blocked.flatMap((b) => [
@@ -79,6 +88,7 @@ export async function CraftBatchCard({
   profileId,
   history,
   goalId,
+  listedHref,
   edit = false,
   pin = false,
   embedded = false,
@@ -88,6 +98,7 @@ export async function CraftBatchCard({
   profileId: string;
   history?: ReturnType<typeof craftHistory>;
   goalId?: string;
+  listedHref?: string | null;
   edit?: boolean;
   pin?: boolean;
   embedded?: boolean;
@@ -106,7 +117,29 @@ export async function CraftBatchCard({
     request.intent === "level"
       ? `${request.discipline} to ${request.target}`
       : `Make or obtain ${request.quantity} × ${targetRecipe?.name ?? "item"}`;
-  const catalog = await batchCatalog(db, view);
+  const candidate = materialsBatch?.recipe;
+  const discoverFirst =
+    candidate?.unlock === "discoverable" && input.unlockCoverage && !input.known.has(candidate.id);
+  const bill =
+    candidate &&
+    request.intent === "level" &&
+    (batch?.crafts ||
+      candidate.unlock === "automatic" ||
+      input.known.has(candidate.id) ||
+      discoverFirst)
+      ? {
+          ...candidate,
+          ingredients: candidate.ingredients.map((i) => ({ ...i, need: i.count })),
+        }
+      : null;
+  const [catalog, prices] = await Promise.all([
+    batchCatalog(db, view),
+    bill ? pricesFor(db, billIds(bill)) : null,
+  ]);
+  const planned =
+    materialsBatch && bill && input.rating != null && plan.checkpoint != null
+      ? milestoneCrafts(materialsBatch, input.rating, plan.checkpoint, discoverFirst)
+      : null;
   const freshness = view.coverage.find((c) => c.source === "Discipline rating");
   const stale =
     freshness?.state === "stale" ||
@@ -121,12 +154,6 @@ export async function CraftBatchCard({
   const actionable = Boolean(batch && (batch.crafts || batch.purchasedOutput));
   const targetReached =
     request.intent === "level" && input.rating !== null && input.rating >= request.target;
-  const sameCraft =
-    embedded &&
-    batch &&
-    head?.tag === "Craft" &&
-    head.recipeId === batch.recipe.id &&
-    head.count === batch.crafts;
   const heading = batchHeading({
     changed: view.changed,
     targetReached,
@@ -138,13 +165,15 @@ export async function CraftBatchCard({
   });
   return (
     <article
+      tabIndex={-1}
+      style={{ scrollMarginTop: "6rem" }}
       className={
         embedded
           ? "min-w-0 space-y-2"
           : "min-w-0 space-y-2 rounded-xl border border-line bg-panel p-4"
       }
     >
-      <header>
+      <header className={goalId && edit && !embedded ? "pr-10" : undefined}>
         {(!embedded || heading !== "Craft now") && (
           <p className="text-xs tracking-wide text-brass uppercase">{heading}</p>
         )}
@@ -165,12 +194,6 @@ export async function CraftBatchCard({
                 : input.active === true
                   ? " · active"
                   : " · activation unknown"}
-              {request.intent === "level" &&
-              plan.checkpoint != null &&
-              input.rating !== null &&
-              input.rating < request.target
-                ? ` · next checkpoint ${plan.checkpoint}`
-                : ""}
             </p>
           </>
         )}
@@ -186,18 +209,47 @@ export async function CraftBatchCard({
             {input.active !== true && (
               <span>{input.active === false ? "Discipline inactive" : "Activation unknown"}</span>
             )}
-            {plan.checkpoint != null &&
-              input.rating !== null &&
-              input.rating < request.target &&
-              plan.checkpoint < request.target && <span>Next checkpoint {plan.checkpoint}</span>}
           </div>
         )}
       </header>
-      {request.intent === "level" && actionable && (
-        <p className="text-sm text-mute">
-          Stop at rating {plan.checkpoint}, even if you reach it while making components.
-        </p>
-      )}
+      {request.intent === "level" &&
+        !view.changed &&
+        input.rating != null &&
+        plan.checkpoint != null &&
+        input.rating < request.target && (
+          <div className="rounded-lg bg-canopy/60 p-3 text-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <strong className="text-brass">
+                Milestone {input.rating} → {plan.checkpoint}
+              </strong>
+              <span className="tabular-nums text-fog">
+                ~{milestoneXp(input.rating, plan.checkpoint).toLocaleString()} XP needed
+              </span>
+            </div>
+            {batch && (
+              <>
+                <div className="my-2 h-2 overflow-hidden rounded-full bg-line">
+                  <div
+                    className="h-full rounded-full bg-brass"
+                    style={{
+                      width:
+                        Math.min(
+                          100,
+                          (100 * batch.xp) / milestoneXp(input.rating, plan.checkpoint),
+                        ) + "%",
+                    }}
+                  />
+                </div>
+                <div className="flex flex-wrap justify-between gap-1 text-paper">
+                  <span>
+                    +{batch.xp.toLocaleString()} XP · est. rating {batch.rating}
+                  </span>
+                  <span>Stop at {plan.checkpoint}</span>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       {history?.count ? (
         <p className="text-sm text-mute">
           {history.count} batch{history.count === 1 ? "" : "es"} marked complete by you.
@@ -213,14 +265,11 @@ export async function CraftBatchCard({
         </p>
       ) : null}
       {stale && !history?.pending ? (
-        <p className="text-sm text-mute">
-          Some inputs are stale. Check stock and rating in game before crafting.
-        </p>
+        <p className="text-sm text-mute">Older data · check stock and rating in game.</p>
       ) : null}
       {history?.pending ? (
         <p className="rounded-md border border-brass/40 bg-brass/5 p-3 text-sm text-paper">
-          Showing the next batch using progress you marked complete. ArenaNet verification is still
-          pending, so confirm the quantities in game before crafting.
+          Updated from your last batch · awaiting ArenaNet sync.
         </p>
       ) : null}
       {view.changed ? (
@@ -229,8 +278,64 @@ export async function CraftBatchCard({
         </p>
       ) : batch ? (
         <>
+          {bill && prices && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap justify-between gap-2 text-sm">
+                <strong className="text-paper">
+                  {batch.buying ? "After purchases" : "This batch"} · {batch.crafts}{" "}
+                  {batch.crafts === 1 ? "craft" : "crafts"}
+                </strong>
+                <span className="text-brass">
+                  {batch.copper > 0 ? (
+                    <>
+                      <Coins copper={batch.copper} /> to spend
+                    </>
+                  ) : (
+                    "No coin required"
+                  )}
+                </span>
+              </div>
+              <RecipeBill
+                recipe={bill}
+                crafts={batch.crafts}
+                prices={prices}
+                catalog={catalog}
+                stock={unreservedStock(input)}
+              />
+              {batch.costs
+                .filter(([id]) => id !== 1)
+                .map(([id, count]) => (
+                  <p key={id} className="text-sm text-fog">
+                    {count} of currency {id}
+                  </p>
+                ))}
+              {planned && planned > batch.crafts ? (
+                <details className="text-sm">
+                  <summary className="cursor-pointer py-1 text-brass">
+                    ~{planned} crafts total to reach {plan.checkpoint} · see all materials
+                  </summary>
+                  <p className="mb-2 text-xs text-fog">
+                    Includes this batch. Extra component XP can reduce the total.
+                  </p>
+                  <RecipeBill
+                    recipe={bill}
+                    crafts={planned}
+                    prices={prices}
+                    catalog={catalog}
+                    stock={unreservedStock(input)}
+                  />
+                </details>
+              ) : !planned && !batch.fulfilled ? (
+                <p className="text-sm text-fog">
+                  This recipe stops giving XP before the milestone. Finish this batch to find the
+                  next recipe.
+                </p>
+              ) : null}
+            </div>
+          )}
           {head && view.revision && (
             <StepGuide
+              checklist
               scope={digest([profileId, view.accountGeneration, request])}
               steps={actionSteps(batch.actions).map((step) => ({
                 ...step,
@@ -243,81 +348,108 @@ export async function CraftBatchCard({
               )}
               finish={
                 goalId
-                  ? "Confirm the batch below with your in-game rating to replan now."
-                  : "Pin this plan to confirm the batch, or sync to replan."
+                  ? "Confirm below to update your plan."
+                  : listedHref
+                    ? "Open your saved goal on the Hit List, or sync to replan."
+                    : edit
+                      ? "Enable batch tracking below to confirm your progress."
+                      : "Add this plan to your Hit List to confirm the batch, or sync to replan."
               }
             />
           )}
-          <p className="text-sm text-paper">
-            {sameCraft ? null : batch.crafts ? (
-              <>
-                Batch output ·{" "}
+          {!bill && (
+            <div className="grid gap-2 rounded-lg border border-line px-3 py-2 sm:grid-cols-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-mute">
+                  Batch result
+                </p>
+                <p className="text-sm text-paper">
+                  {batch.crafts ? (
+                    <>
+                      Make{" "}
+                      <ItemChip
+                        id={batch.recipe.outputItemId}
+                        name={batch.recipe.name}
+                        catalog={catalog}
+                        prefix={`${batch.crafts * batch.recipe.outputCount} × `}
+                        size={16}
+                      />
+                    </>
+                  ) : batch.purchasedOutput ? (
+                    <>
+                      Buy{" "}
+                      <ItemChip
+                        id={batch.recipe.outputItemId}
+                        name={batch.recipe.name}
+                        catalog={catalog}
+                        prefix={`${batch.purchasedOutput} × `}
+                        size={16}
+                      />
+                    </>
+                  ) : (
+                    `${batch.progress} of ${request.quantity} already owned`
+                  )}
+                  {batch.discovered
+                    ? ` · discover 1${batch.crafts > 1 ? `, then craft ${batch.crafts - 1}` : ""}`
+                    : ""}
+                  {request.intent === "level" && (
+                    <span className="block text-fog">
+                      Estimated rating {batch.rating} · {batch.xp.toLocaleString()} XP
+                    </span>
+                  )}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-mute">
+                  Estimated cost
+                </p>
+                <p className="text-sm text-paper">
+                  {batch.copper ? <Coins copper={batch.copper} /> : "No coin required."}
+                  {batch.costs
+                    .filter(([currency]) => currency !== 1)
+                    .map(([currency, cost]) => ` ${cost} of currency ${currency}.`)}
+                </p>
+                <p className="text-sm text-mute">{plan.message}</p>
+              </div>
+            </div>
+          )}
+          {issue && !batch.fulfilled && (
+            <p className="text-sm text-fog">
+              Next shortage:{" "}
+              {issue.itemId != null ? (
                 <ItemChip
-                  id={batch.recipe.outputItemId}
-                  name={batch.recipe.name}
+                  id={issue.itemId}
+                  name={issue.name}
                   catalog={catalog}
-                  prefix={`${batch.crafts * batch.recipe.outputCount} × `}
-                  size={16}
+                  suffix={` × ${issue.count}`}
+                  size={14}
                 />
-              </>
-            ) : batch.purchasedOutput ? (
-              <>
-                Batch purchase ·{" "}
-                <ItemChip
-                  id={batch.recipe.outputItemId}
-                  name={batch.recipe.name}
-                  catalog={catalog}
-                  prefix={`${batch.purchasedOutput} × `}
-                  size={16}
-                />
-              </>
-            ) : (
-              `${batch.progress} of ${request.quantity} already owned`
-            )}
-            {batch.discovered
-              ? ` · discover 1${batch.crafts > 1 ? `, then craft ${batch.crafts - 1}` : ""}`
-              : ""}
-            {request.intent === "level"
-              ? `${sameCraft ? "Estimated" : " · estimated"} rating ${batch.rating} from ${batch.xp.toLocaleString()} crafting XP`
-              : ""}
-          </p>
-          <p className="text-sm text-mute">
-            {plan.message}{" "}
-            {batch.copper ? (
-              <>
-                <Coins copper={batch.copper} /> at observed prices.
-              </>
-            ) : (
-              "No coin required."
-            )}
-            {batch.costs
-              .filter(([currency]) => currency !== 1)
-              .map(([currency, cost]) => ` ${cost} of currency ${currency}.`)}
-            {issue && !batch.fulfilled ? (
-              <>
-                {" "}
-                After this batch:{" "}
-                {issue.itemId != null ? (
-                  <ItemChip
-                    id={issue.itemId}
-                    name={issue.name}
-                    catalog={catalog}
-                    suffix={` × ${issue.count}`}
-                    size={14}
-                  />
-                ) : (
-                  `${issue.name} × ${issue.count}`
-                )}
-                . {issue.detail}
-              </>
-            ) : (
-              ""
-            )}
-          </p>
+              ) : (
+                `${issue.name} × ${issue.count}`
+              )}
+              . {issue.detail}
+            </p>
+          )}
         </>
       ) : (
         <div className="text-sm text-paper">
           <p>{plan.message}</p>
+          {bill && prices && (
+            <div className="my-3 space-y-2">
+              <strong>
+                {planned
+                  ? `Estimated materials to reach ${plan.checkpoint}`
+                  : "Materials for one craft"}
+              </strong>
+              <RecipeBill
+                recipe={bill}
+                crafts={planned ?? 1}
+                prices={prices}
+                catalog={catalog}
+                stock={unreservedStock(input)}
+              />
+            </div>
+          )}
           {issue ? (
             <p className="mt-1">
               First blocker:{" "}
@@ -337,6 +469,14 @@ export async function CraftBatchCard({
           ) : null}
         </div>
       )}
+      {goalId && (
+        <CraftConfirmation
+          key={view.revision}
+          profileId={profileId}
+          id={goalId}
+          revision={actionable ? view.revision : null}
+        />
+      )}
       {!view.changed && issue?.itemId && !batch?.fulfilled && wikiPageUrl(issue.name) && (
         <a
           className="text-sm text-brass underline"
@@ -348,14 +488,14 @@ export async function CraftBatchCard({
         </a>
       )}
       {materialsBatch ? (
-        <details open={embedded} className="[&[open]>summary_.craft-caret]:rotate-90">
+        <details className="[&[open]>summary_.craft-caret]:rotate-90">
           <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-brass [&::-webkit-details-marker]:hidden">
             <FontAwesomeIcon
               icon={faCaretRight}
               aria-hidden="true"
               className="craft-caret size-3 transition-transform"
             />
-            Recipe paths, ordered steps and pull list
+            Recipes and material locations
           </summary>
           <Suspense fallback={<p className="mt-2 text-sm text-mute">Looking up recipe paths…</p>}>
             <CraftMaterials
@@ -495,17 +635,22 @@ export async function CraftBatchCard({
           </div>
         </details>
       ) : null}
-      {goalId ? (
-        <CraftConfirmation
-          profileId={profileId}
-          id={goalId}
-          revision={actionable ? view.revision : null}
-        />
-      ) : null}
+
       <div className="flex flex-wrap gap-3 text-sm">
-        {pin && view.hasActor ? (
-          <PinButton kind="craft" title={title} payload={request} profileId={profileId} />
+        {pin && !listedHref && view.hasActor ? (
+          <PinButton
+            kind="craft"
+            label={edit ? "Enable batch tracking" : undefined}
+            title={title}
+            payload={request}
+            profileId={profileId}
+          />
         ) : null}
+        {(goalId || listedHref) && !edit && (
+          <Link href={listedHref ?? "/lists"} className="text-brass underline">
+            View on Hit List →
+          </Link>
+        )}
         {edit ? (
           <Link href={craftHref(request)} className="text-brass underline">
             Open in Disciplines
@@ -541,10 +686,15 @@ export async function PinnedCraftCard({
     view.input.rating !== null &&
     view.input.rating >= pin.request.target
   )
-    return <p className="text-sm text-mute">{goal.title} · Target reached</p>;
+    return (
+      <article className="relative rounded-xl border border-line py-4 pl-4 pr-12">
+        <EditRating id={goal.id} title={goal.title} rating={pin.request.target} />
+        <p className="text-sm text-mute">{goal.title} · Target reached</p>
+      </article>
+    );
   const history = craftHistory(db, goal.profileId, goal.id, view);
   issueBatch(db, goal.id, view);
-  return (
+  const card = (
     <CraftBatchCard
       db={db}
       view={view}
@@ -554,6 +704,13 @@ export async function PinnedCraftCard({
       embedded={embedded}
       edit
     />
+  );
+  if (embedded || pin.request.intent !== "level") return card;
+  return (
+    <div className="relative">
+      <EditRating id={goal.id} title={goal.title} rating={pin.request.target} />
+      {card}
+    </div>
   );
 }
 

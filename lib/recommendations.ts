@@ -255,7 +255,6 @@ export function hitListSuggestions(
     (item) =>
       item.checked &&
       evaluateActivityRequirement(facetActivity(item.facetId), activities).included &&
-      item.facetId !== "loose-ends-note" &&
       item.facetId !== "craft-armorsmith-400" &&
       !savedFacets.has(item.facetId),
   );
@@ -745,59 +744,6 @@ function checkAccountFacet(
           detail: "Cross-reference the current Wiki recipe and collection chain.",
         },
       ],
-    };
-  }
-
-  if (facetId === "loose-ends-note") {
-    const important = [
-      ["achievements", "achievement progress"],
-      ["mount_types", "mount unlocks"],
-      ["account_masteries", "mastery training"],
-      ["raid_events", "raid events"],
-      ["dungeon_paths", "dungeon paths"],
-      ["worldbosses", "world bosses"],
-    ] as const;
-    const missing = important.filter(([resource]) => !snapshots.has(resource));
-    return {
-      ...base,
-      name:
-        missing.length > 0
-          ? "Reconnect incomplete account progress"
-          : "Review unsupported account gaps",
-      progress: "partial",
-      blocked: missing.length > 0,
-      remainingWork: missing.length,
-      why:
-        missing.length > 0
-          ? `${missing.length} important account ${missing.length === 1 ? "domain is" : "domains are"} missing a last-usable snapshot.`
-          : "The major supported progression domains are synchronized for this profile.",
-      remains:
-        missing.length > 0
-          ? missing.map(([, label]) => label).join(", ")
-          : "Story position, live mastery experience, reward tracks, and some difficulty-specific clears remain outside current API proof.",
-      next:
-        missing.length > 0
-          ? `Restore ${missing[0]?.[1] ?? "the missing account domain"}.`
-          : "Choose one unsupported fact to track as player-confirmed instead of inferred.",
-      steps:
-        missing.length > 0
-          ? missing.slice(0, CHECKLIST_LIMIT).map(([, label], index) => ({
-              group: index === 0 ? "Do now" : "Get next",
-              title: `Restore ${label}`,
-              detail: "Refresh the API key after confirming the required scope is present.",
-            }))
-          : [
-              {
-                group: "Manual only",
-                title: "Confirm the next story step",
-                detail: "ArenaNet does not expose current story position.",
-              },
-              {
-                group: "Manual only",
-                title: "Record a reward-track checkpoint",
-                detail: "Reward-track position is not available from the synchronized endpoints.",
-              },
-            ],
     };
   }
 

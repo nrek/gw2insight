@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { openDatabase } from "../lib/db";
 import { craftRequest, nextBatch } from "../lib/insight/batch";
-import { craftHref, pinCraft, readCraftPin } from "../lib/insight/craft-goals";
+import { craftHref, pinCraft, readCraftPin, updateCraftRating } from "../lib/insight/craft-goals";
 import {
   disciplineGoalId,
   disciplineRecipe,
@@ -211,6 +211,60 @@ test("selected catalog recipes round-trip by exact ID and quantity through the p
     assert.deepEqual(fromPin, request);
     assert.match(craftHref(request), /[?&]item=11540&quantity=6(?:&|$)/);
     assert.equal((await planForProfile(db, profile.id, fromPin!, now)).revision, result.revision);
+  } finally {
+    db.close();
+  }
+});
+
+test("editing a pinned level plan preserves history and allows re-adding its original target", () => {
+  const db = openDatabase(":memory:");
+  try {
+    const owner = createProfile(db, { name: "Fixture", apiKey: null, permissions: [] });
+    saveSnapshot(
+      db,
+      owner.id,
+      "characters",
+      {
+        ok: true,
+        payload: [
+          {
+            name: "Fixture",
+            level: 80,
+            crafting: [{ discipline: "Chef", rating: 200, active: true }],
+          },
+        ],
+      },
+      new Date().toISOString(),
+    );
+    const request = craftRequest({
+      actor: "Fixture",
+      discipline: "Chef",
+      intent: "level",
+      target: 400,
+      quantity: 1,
+      checkpoint: 350,
+      preference: "gold",
+      protected: [[42, 3]],
+    })!;
+    const id = pinCraft(db, owner.id, request);
+    db.prepare("INSERT INTO craft_batches VALUES (?, 'old', '{}', 'now')").run(id);
+    db.prepare(
+      "INSERT INTO craft_confirmations (goal_id,revision,payload,confirmed_at) VALUES (?, 'done', '{}','now')",
+    ).run(id);
+    assert.throws(() => updateCraftRating(db, "other", id, 250));
+    updateCraftRating(db, owner.id, id, 250);
+    const edited = listInsightGoals(db, owner.id)[0];
+    assert.equal(edited.title, "Chef to 250");
+    const lowered = { ...request, target: 250, checkpoint: null };
+    assert.deepEqual(readCraftPin(edited)?.request, lowered);
+    assert.ok(!db.prepare("SELECT 1 FROM craft_batches WHERE goal_id=?").get(id));
+    assert.ok(db.prepare("SELECT 1 FROM craft_confirmations WHERE goal_id=?").get(id));
+    db.prepare("DELETE FROM craft_confirmations").run();
+    assert.equal(pinCraft(db, owner.id, lowered), id);
+    assert.notEqual(pinCraft(db, owner.id, request), id);
+    updateCraftRating(db, owner.id, id, 500);
+    assert.equal(pinCraft(db, owner.id, { ...lowered, target: 500 }), id);
+    assert.equal(listInsightGoals(db, owner.id).length, 2);
   } finally {
     db.close();
   }

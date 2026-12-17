@@ -10,7 +10,7 @@ export type FeatureDirectoryEntry = {
 export function FeatureDirectory({ entries }: { entries: FeatureDirectoryEntry[] }) {
   return (
     <section aria-label="World activities">
-      <div className="grid gap-4 @min-[38rem]/workspace:grid-cols-2 @min-[60rem]/workspace:grid-cols-3">
+      <div className="grid gap-4 @min-[38rem]/workspace:grid-cols-2">
         {entries.map((entry) => (
           <article
             key={`${entry.title}-${entry.href}`}

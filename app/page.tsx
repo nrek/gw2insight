@@ -3,6 +3,7 @@ import { PursuitGallery } from "@/components/pursuit-gallery";
 import { FieldPursuit } from "@/components/field-pursuit";
 import Link from "next/link";
 import { PinnedCraftCard, SavedCraftCard } from "@/components/craft-batch";
+import { savedGoalLinks } from "@/lib/hit-list-href";
 import { HitListBuilder } from "@/components/hit-list-builder";
 import { HitListCard } from "@/components/hit-list-card";
 import { TodayScreen } from "@/components/today-screen";
@@ -54,6 +55,7 @@ export default async function HomePage() {
     ? listInsightGoals(db, active.id).filter((goal) => goal.pinned && goal.kind !== "craft-plan")
     : [];
   const craft = pinned.filter(readCraftPin);
+  const savedLinks = savedGoalLinks(goals, craft);
   const otherPins = pinned.filter((goal) => !readCraftPin(goal));
   const recommendations = active ? hitListSuggestions(db, active.id, goals) : [];
   const inferredTodayItems = active
@@ -185,7 +187,7 @@ export default async function HomePage() {
       ) : (
         <HitListCard goal={checklist} showGroups />
       )),
-    <HitListBuilder key="builder" />,
+    <HitListBuilder key="builder" saved={savedLinks} />,
     hasCrafting && crafting,
     remainingPins.length > 0 && (
       <ul
@@ -210,6 +212,7 @@ export default async function HomePage() {
   const mobilePanels = (
     <div className="grid gap-4 @min-[52rem]/workspace:hidden">
       <TodayScreen
+        saved={savedLinks}
         key={editionKey}
         goal={checklist}
         tracked={tracked}
@@ -296,7 +299,7 @@ export default async function HomePage() {
         </div>
       ) : (
         <div className="hidden @min-[52rem]/workspace:block">
-          <HitListBuilder />
+          <HitListBuilder saved={savedLinks} />
         </div>
       )}
       {!active && mobilePanels}

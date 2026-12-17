@@ -1,4 +1,10 @@
-import { applyCraftXp, craftExperience, rarityBonus } from "@/lib/craft-xp";
+import {
+  milestoneXp,
+  nextMilestone,
+  applyCraftXp,
+  craftExperience,
+  rarityBonus,
+} from "@/lib/craft-xp";
 import { CRAFTING_DISCIPLINES, type CatalogRecipe } from "@/lib/insight/catalog";
 
 export type CraftRequest = {
@@ -655,6 +661,32 @@ function evaluate(
   };
 }
 
+// Continue the chosen batch's XP curve assuming ready-made inputs. Extra
+// component XP can reduce this estimate. Never promise a grey recipe will finish.
+export function milestoneCrafts(
+  batch: Batch,
+  start: number,
+  milestone: number,
+  discoverFirst = false,
+) {
+  let rating = batch.rating;
+  let bank = Math.max(0, batch.xp - milestoneXp(start, rating));
+  const recipe = batch.recipe;
+  let crafts = batch.crafts;
+  while (rating < milestone) {
+    const gain = craftExperience(
+      rating,
+      recipe.minRating,
+      recipe.xpKind,
+      rarityBonus(recipe.xpKind, recipe.rarity, discoverFirst && crafts === 0),
+    );
+    if (gain <= 0 || crafts >= 10000) return null;
+    ({ rating, bank } = applyCraftXp(rating, bank, gain));
+    crafts++;
+  }
+  return crafts;
+}
+
 function operations(batch: Batch) {
   return batch.actions.reduce(
     (n, a) => n + (a.tag === "Craft" || a.tag === "Refine" || a.tag === "Discover" ? a.count : 0),
@@ -666,14 +698,7 @@ export function nextBatch(input: PlannerInput) {
   const { request, rating } = input;
   const eligible = input.recipes.filter((row) => row.discipline === request.discipline);
   const checkpoint =
-    rating === null
-      ? null
-      : Math.min(
-          request.target,
-          request.checkpoint != null && request.checkpoint > rating
-            ? request.checkpoint
-            : rating + 1,
-        );
+    rating === null ? null : nextMilestone(rating, request.target, request.checkpoint);
   if (
     rating === null ||
     checkpoint === null ||
@@ -699,7 +724,14 @@ export function nextBatch(input: PlannerInput) {
   }
   for (const rows of producers.values())
     rows.sort((a, b) => a.minRating - b.minRating || a.id - b.id);
-  const stocked = new Set(input.stock.map((s) => s.itemId));
+  const stocked = new Map<number, number>();
+  for (const slot of unreservedStock(input))
+    if (slot.count > 0) stocked.set(slot.itemId, (stocked.get(slot.itemId) ?? 0) + slot.count);
+  const ready = (r: CatalogRecipe) =>
+    Number(
+      (r.unlock === "automatic" || input.known.has(r.id)) &&
+        r.ingredients.every((i) => (stocked.get(i.itemId) ?? 0) >= i.count),
+    );
   const direct = (r: CatalogRecipe) => r.ingredients.filter((i) => stocked.has(i.itemId)).length;
   const candidates = eligible
     .filter((r) =>
@@ -707,7 +739,14 @@ export function nextBatch(input: PlannerInput) {
         ? r.id === request.recipeId
         : craftExperience(rating, r.minRating, r.xpKind, 1) > 0,
     )
-    .sort((a, b) => direct(b) - direct(a) || b.minRating - a.minRating || a.id - b.id)
+    .sort(
+      (a, b) =>
+        Number(b.id === request.focusRecipeId) - Number(a.id === request.focusRecipeId) ||
+        ready(b) - ready(a) ||
+        direct(b) - direct(a) ||
+        b.minRating - a.minRating ||
+        a.id - b.id,
+    )
     .slice(0, 32);
   const initial = candidates.map((r) => evaluate(input, r, producers, checkpoint, false));
   const buy = initial

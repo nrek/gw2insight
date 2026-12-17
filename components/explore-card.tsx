@@ -3,7 +3,7 @@
 import { hitListHref } from "@/lib/hit-list-href";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useChecklist, nextChecklistStep } from "./use-checklist";
 import { StepInsightPanel, type StepInsight } from "@/components/hit-list-card";
 import { WikiLink } from "@/components/wiki-link";
 import type { ExploreFacet } from "@/lib/explore";
@@ -23,6 +23,7 @@ export type ExploreGoal = {
 export function ExploreCard({
   facet,
   goal,
+  pinned = false,
   blocked,
   details,
   guide,
@@ -32,6 +33,7 @@ export function ExploreCard({
   children?: React.ReactNode;
   facet: ExploreFacet;
   goal: ExploreGoal | null;
+  pinned?: boolean;
   blocked: string | null;
   details?: {
     name?: string;
@@ -45,13 +47,10 @@ export function ExploreCard({
   } | null;
 }) {
   const router = useRouter();
-  const [pending, setPending] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [steps, setSteps] = useState(goal?.steps ?? []);
-
-  useEffect(() => {
-    setSteps(goal?.steps ?? []);
-  }, [goal]);
+  const { pending, setPending, steps, error, setError, toggle, focus, advance } = useChecklist(
+    goal?.id,
+    goal?.steps,
+  );
 
   async function save(focus: boolean) {
     setError(null);
@@ -67,36 +66,6 @@ export function ExploreCard({
         setError(body?.error ?? "Could not save that goal.");
         return;
       }
-      router.refresh();
-    } finally {
-      setPending(null);
-    }
-  }
-
-  async function toggle(step: ExploreGoal["steps"][number]) {
-    if (!goal) return;
-    setError(null);
-    setPending(step.id);
-    try {
-      const response = await fetch(`/api/goals/${goal.id}/steps/${step.id}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ done: !step.done }),
-      });
-      const body = (await response.json().catch(() => null)) as {
-        error?: string;
-        goal?: { steps: ExploreGoal["steps"] };
-      } | null;
-      if (!response.ok || !body?.goal) {
-        setError(body?.error ?? "Could not update that step.");
-        return;
-      }
-      setSteps(
-        body.goal.steps.map((step) => ({
-          ...step,
-          insight: steps.find((current) => current.id === step.id)?.insight ?? null,
-        })),
-      );
       router.refresh();
     } finally {
       setPending(null);
@@ -142,7 +111,7 @@ export function ExploreCard({
             <p className="flex flex-wrap items-center gap-3 text-paper">
               <span>
                 {goal && !liveChecklist && steps.length
-                  ? (steps.find((s) => !s.done)?.title ?? "Checklist complete")
+                  ? (nextChecklistStep(steps)?.title ?? "Checklist complete")
                   : (details?.next ?? facet.next)}
               </span>
               {inProgress && !weapon ? <WikiLink title={details?.next ?? facet.next} /> : null}
@@ -155,9 +124,9 @@ export function ExploreCard({
       {error ? <p className="mt-3 text-sm text-bad">{error}</p> : null}
       {details?.progress !== "done" && (
         <div className="mt-4 flex flex-wrap gap-2">
-          {goal ? (
+          {goal || pinned ? (
             <Link
-              href={hitListHref(goal.id)}
+              href={goal ? hitListHref(goal.id) : "/lists"}
               className="rounded-md border border-line px-3 py-2 text-sm text-brass"
             >
               View on Hit List
@@ -203,6 +172,11 @@ export function ExploreCard({
           Saved checklist and history
         </Link>
       )}
+      {advance && !advance.id && (
+        <p role="status" className="text-brass">
+          Checklist complete
+        </p>
+      )}
       {children ?? (
         <ol className={isCollection ? "mt-2" : "mt-5 border-t border-line"}>
           {planned.map((step, index) => {
@@ -223,12 +197,13 @@ export function ExploreCard({
                     <button
                       type="button"
                       disabled={pending !== null}
+                      ref={advance?.id === saved.id ? focus : undefined}
                       aria-pressed={saved.done}
                       aria-label={
                         saved.done ? `Mark not done: ${step.title}` : `Mark done: ${step.title}`
                       }
                       onClick={() => void toggle(saved)}
-                      className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-[3px] border border-brass text-xs disabled:opacity-60 ${
+                      className={`mt-0.5 grid scroll-my-24 h-5 w-5 shrink-0 place-items-center rounded-[3px] border border-brass text-xs disabled:opacity-60 ${
                         saved.done ? "bg-brass text-ink" : "bg-transparent text-transparent"
                       }`}
                     >
@@ -236,7 +211,9 @@ export function ExploreCard({
                     </button>
                   ) : null}
                   <div className="min-w-0 flex-1">
-                    {group && !guide ? (
+                    {advance?.id && saved?.id === advance.id ? (
+                      <span className="text-xs font-semibold text-brass">Next</span>
+                    ) : group && !guide ? (
                       <span className="mb-1 block text-[0.68rem] font-semibold tracking-[0.12em] text-brass uppercase">
                         {group}
                       </span>
@@ -247,7 +224,11 @@ export function ExploreCard({
                       {step.title}
                     </span>
                     {saved?.insight ? (
-                      <StepInsightPanel label={step.detail} insight={saved.insight} />
+                      <StepInsightPanel
+                        reveal={advance ? advance.id === saved.id : undefined}
+                        label={step.detail}
+                        insight={saved.insight}
+                      />
                     ) : step.detail ? (
                       <span className="mt-1 block text-sm text-mute">{step.detail}</span>
                     ) : null}

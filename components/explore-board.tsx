@@ -21,11 +21,13 @@ export function ExploreBoard({
   sections,
   facets,
   goals,
+  pinnedFacets = [],
   blocked,
 }: {
   sections: { title: string; items: ExploreBoardItem[] }[];
   facets: ExploreFacet[];
   goals: Record<string, ExploreGoal>;
+  pinnedFacets?: string[];
   blocked: Record<string, string | null>;
 }) {
   const [query, setQuery] = useState("");
@@ -80,7 +82,8 @@ export function ExploreBoard({
               <ul className="mt-2">
                 {section.items.map((item) => {
                   const on = selected?.facetId === item.facetId;
-                  const tracked = Boolean(goals[item.facetId]);
+                  const tracked =
+                    Boolean(goals[item.facetId]) || pinnedFacets.includes(item.facetId);
                   return (
                     <li key={item.facetId} className="border-t border-line">
                       <button
@@ -124,6 +127,7 @@ export function ExploreBoard({
             key={goals[selected.facetId]?.id ?? selected.facetId}
             facet={selectedFacet}
             goal={goals[selected.facetId] ?? null}
+            pinned={pinnedFacets.includes(selected.facetId)}
             blocked={blocked[selected.facetId] ?? null}
             details={selected}
           />

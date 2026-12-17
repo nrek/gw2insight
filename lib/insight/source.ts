@@ -1,3 +1,4 @@
+import { stationRecipes } from "@/lib/workshop-craftables";
 import { syncGrace } from "@/lib/guide";
 import { createHash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
@@ -204,6 +205,13 @@ function addBags(stock: Stock[], bags: unknown, actor: string, name: string) {
   return valid;
 }
 
+export function craftGeneration(payload: unknown, keyCheckedAt: string | null | undefined) {
+  const account = record(payload);
+  return typeof account?.id === "string"
+    ? `account:${account.id}`
+    : `key:${keyCheckedAt ?? "none"}`;
+}
+
 export function readCraftSource(
   db: DatabaseSync,
   profileId: string,
@@ -217,12 +225,10 @@ export function readCraftSource(
   const exact = snapshots.get("craft_characters");
   const roster = Array.isArray(characters?.payload) ? characters.payload : [];
   const actor = roster.find((c) => record(c)?.name === request.actor);
-  const account = record(snapshots.get("account")?.payload);
-  // Realm identity remains stable across key rotations when the API publishes the account ID.
-  const accountGeneration =
-    typeof account?.id === "string"
-      ? `account:${account.id}`
-      : `key:${profile?.keyCheckedAt ?? "none"}`;
+  const accountGeneration = craftGeneration(
+    snapshots.get("account")?.payload,
+    profile?.keyCheckedAt,
+  );
   const crafting = details(exact, request.actor, "crafting");
   const targetedStamp = typeof crafting?.at === "string" ? crafting.at : null;
   const useExact =
@@ -492,6 +498,23 @@ export async function planForProfile(
     ) {
       input.recipes = [...input.recipes, selected];
     }
+  }
+  if (request.intent === "level" && input.rating != null && input.rating < request.target) {
+    // Start with the same verified recipes as the discipline tab, preserving
+    // curated discovery and recipe-sheet paths for the resolver.
+    const indexed = stationRecipes(db, { discipline: request.discipline, rating: input.rating });
+    const seen = new Set(
+      input.recipes.filter((r) => r.discipline === request.discipline).map((r) => r.id),
+    );
+    input.recipes = [
+      ...input.recipes,
+      ...indexed.filter(
+        (r) =>
+          !seen.has(r.id) &&
+          r.ingredients.length > 0 &&
+          (r.unlock === "automatic" || input.known.has(r.id)),
+      ),
+    ];
   }
   let plan = nextBatch(input);
   const needsEvidence = () =>

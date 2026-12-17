@@ -35,3 +35,11 @@ export async function getActiveProfile(): Promise<ProfilePublic | null> {
   const all = listProfiles(db);
   return all[0] ?? null;
 }
+export async function selectedProfileId() {
+  const jar = await cookies();
+  return resolveDeletionProfileId(
+    getDb(),
+    jar.get(PROFILE_COOKIE)?.value,
+    jar.get(PROFILE_READY_COOKIE)?.value === "1",
+  );
+}

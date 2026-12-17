@@ -22,6 +22,20 @@ export function xpRequired(level: number) {
   return value;
 }
 
+export function nextMilestone(rating: number, target: number, checkpoint?: number | null) {
+  return Math.min(
+    target,
+    checkpoint != null && checkpoint > rating ? checkpoint : (Math.floor(rating / 25) + 1) * 25,
+  );
+}
+
+// The API reports the rating, but not partial progress inside it.
+export function milestoneXp(rating: number, milestone: number) {
+  let total = 0;
+  for (let level = rating + 1; level <= milestone; level++) total += xpRequired(level);
+  return total;
+}
+
 export function xpKind(type: string, rarity: string | null): XpKind {
   if (type === "Refinement") return "refinement";
   if (type === "Component" || type === "Insignia" || type === "Inscription") return "part";

@@ -386,8 +386,7 @@ test("Explore turns synchronized account domains into concrete progression goals
   assert.match(item("event-note")?.why ?? "", /1 world-boss event/);
   assert.match(item("legendary-note")?.why ?? "", /2 legendary copies/);
   assert.match(item("economy-note")?.why ?? "", /1 synchronized wallet currencies/);
-  assert.equal(item("loose-ends-note")?.name, "Review unsupported account gaps");
-  assert.equal(item("loose-ends-note")?.blocked, false);
+  assert.equal(item("loose-ends-note"), undefined);
 });
 
 test("Explore reports missing synchronized domains without turning them into zero progress", () => {
@@ -408,6 +407,5 @@ test("Explore reports missing synchronized domains without turning them into zer
   assert.equal(mastery?.progress, "unknown");
   assert.equal(mastery?.blocked, true);
   assert.match(mastery?.why ?? "", /not available/);
-  assert.equal(looseEnds?.name, "Reconnect incomplete account progress");
-  assert.equal(looseEnds?.remainingWork, 6);
+  assert.equal(looseEnds, undefined);
 });

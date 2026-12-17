@@ -1,8 +1,19 @@
+import { randomUUID } from "node:crypto";
+import { validateRating } from "@/lib/goals";
 import type { DatabaseSync } from "node:sqlite";
+import { readSnapshots, snapshotMap } from "@/lib/snapshots";
 import { ProfileError } from "@/lib/errors";
 import { craftRequest, type CraftRequest } from "@/lib/insight/batch";
 import { listInsightGoals, saveInsightGoal, type InsightGoalRow } from "@/lib/insight/goals";
-import { digest, planForProfile, progressSuperseded, readCraftSource } from "@/lib/insight/source";
+import { readCharacterContext } from "@/lib/character-context";
+import { getPublicProfile } from "@/lib/profiles";
+import {
+  craftGeneration,
+  digest,
+  planForProfile,
+  progressSuperseded,
+  readCraftSource,
+} from "@/lib/insight/source";
 
 type Pin = { request: CraftRequest; generation: string };
 export type CraftView = Awaited<ReturnType<typeof planForProfile>>;
@@ -12,6 +23,27 @@ export function readCraftPin(goal: InsightGoalRow): Pin | null {
   const { request: raw, generation } = goal.payload as { request?: unknown; generation?: string };
   const request = craftRequest(raw);
   return request && typeof generation === "string" ? { request, generation } : null;
+}
+
+export function pinnedCraftFacets(db: DatabaseSync, profileId: string) {
+  const candidates = listInsightGoals(db, profileId).flatMap((goal) => {
+    const pin = goal.pinned && readCraftPin(goal);
+    return pin &&
+      pin.request.intent === "level" &&
+      pin.request.discipline === "Armorsmith" &&
+      pin.request.target === 400
+      ? [pin]
+      : [];
+  });
+  if (!candidates.length) return [];
+  const actor = readCharacterContext(db, profileId).characterName;
+  const generation = craftGeneration(
+    snapshotMap(readSnapshots(db, profileId)).get("account")?.payload,
+    getPublicProfile(db, profileId)?.keyCheckedAt,
+  );
+  return candidates.some((pin) => pin.generation === generation && pin.request.actor === actor)
+    ? ["craft-armorsmith-400"]
+    : [];
 }
 
 export function craftHref(request: CraftRequest) {
@@ -41,13 +73,62 @@ export function pinCraft(db: DatabaseSync, profileId: string, request: CraftRequ
     request.intent === "level"
       ? `${request.discipline} to ${request.target}`
       : `${request.discipline} · make or obtain ${request.quantity}`;
+  const goals = listInsightGoals(db, profileId);
+  const existing = matchingCraft(goals, generation, request);
+  const key = `craft-${digest([profileId, generation, request])}`;
+  // Edited plans retain their original ID so confirmations remain attached.
+  const id = existing?.id ?? (goals.some((g) => g.id === key) ? "craft-" + randomUUID() : key);
   return saveInsightGoal(db, profileId, {
-    id: `craft-${digest([profileId, generation, request])}`,
+    id,
     kind: "craft",
     title,
     payload: { request, generation, href: craftHref(request) },
     pinned: true,
   });
+}
+
+function matchingCraft(goals: InsightGoalRow[], generation: string, request: CraftRequest) {
+  const normalized = JSON.stringify(craftRequest(request));
+  return goals.find((goal) => {
+    const pin = readCraftPin(goal);
+    return pin?.generation === generation && JSON.stringify(pin.request) === normalized;
+  });
+}
+
+export function updateCraftRating(
+  db: DatabaseSync,
+  profileId: string,
+  id: string,
+  target: unknown,
+) {
+  validateRating(target);
+  const goals = listInsightGoals(db, profileId);
+  const goal = goals.find((g) => g.id === id && g.pinned);
+  const pin = goal && readCraftPin(goal);
+  if (!goal || !pin || pin.request.intent !== "level")
+    throw new ProfileError("Pinned leveling goal not found.", 404);
+  if (pin.request.target === target) return;
+  const request = {
+    ...pin.request,
+    target,
+    checkpoint:
+      pin.request.checkpoint && pin.request.checkpoint > target ? null : pin.request.checkpoint,
+  };
+  if (matchingCraft(goals, pin.generation, request))
+    throw new ProfileError("You already have that plan. Choose a different target.", 409);
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    saveInsightGoal(db, profileId, {
+      ...goal,
+      title: `${request.discipline} to ${target}`,
+      payload: { ...(goal.payload as Pin), request, href: craftHref(request) },
+    });
+    db.prepare("DELETE FROM craft_batches WHERE goal_id = ?").run(id);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 type Progress = {

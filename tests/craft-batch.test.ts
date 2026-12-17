@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { craftExperience, xpRequired } from "../lib/craft-xp";
+import { craftExperience, xpRequired, milestoneXp, nextMilestone } from "../lib/craft-xp";
 import { openDatabase } from "../lib/db";
 import {
+  milestoneCrafts,
   groupActions,
   nextBatch,
   sellFill,
@@ -222,11 +223,49 @@ test("cached exact recipes explain owned cotton bolts without treating thread as
   }
 });
 
-test("automatic leveling stops at the first rating gain even with surplus materials", () => {
+test("automatic leveling targets the next milestone and stops at available stock", () => {
   const plan = nextBatch(input({ request: { ...request, checkpoint: null }, stock: components }));
-  assert.equal(plan.checkpoint, 104);
-  assert.equal(plan.primary?.crafts, 1);
-  assert.equal(plan.primary?.fulfilled, true);
+  assert.equal(plan.checkpoint, 125);
+  assert.equal(plan.primary?.crafts, 5);
+  assert.equal(plan.primary?.fulfilled, false);
+  assert.equal(nextMilestone(390, 500), 400);
+  assert.equal(nextMilestone(400, 500), 425);
+  assert.equal(nextMilestone(390, 395), 395);
+  assert.equal(nextMilestone(390, 500, 393), 393);
+  assert.equal(nextMilestone(400, 500, 400), 425);
+  assert.equal(
+    milestoneXp(390, 400),
+    Array.from({ length: 10 }, (_, i) => xpRequired(391 + i)).reduce((a, b) => a + b, 0),
+  );
+});
+
+test("a milestone batch multiplies the parent recipe by crafts, not output yield", () => {
+  const recipe = {
+    ...helm,
+    xpKind: "part" as const,
+    rarity: null,
+    minRating: 390,
+    unlock: "automatic" as const,
+    outputCount: 2,
+    ingredients: [{ itemId: 42, name: "Component", count: 10 }],
+  };
+  const i = input({
+    rating: 390,
+    request: { ...request, checkpoint: null, target: 500 },
+    recipes: [recipe],
+    stock: stock([42, 40]),
+  });
+  const plan = nextBatch(i);
+  assert.equal(plan.checkpoint, 400);
+  assert.equal(plan.primary?.crafts, 4);
+  const projected = milestoneCrafts(plan.primary!, 390, 400)!;
+  assert.ok(projected > 4);
+  const supplied = nextBatch({ ...i, stock: stock([42, projected * 10]) });
+  assert.equal(supplied.primary?.crafts, projected);
+  assert.equal(supplied.primary?.fulfilled, true);
+  assert.equal(milestoneCrafts(plan.primary!, 390, 425), null);
+  assert.equal(materialProgress(i, plan.primary!).children[0].need, 40);
+  assert.equal(plan.primary?.actions.find((a) => a.itemId === 42)?.count, 40);
 });
 
 test("103 → checkpoint 150 → target 400: five crafts, finished stock affects only an item goal", () => {

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { TIMER_DEFAULT_REGION, timerRegions, timerRows } from "../lib/insight/event-timers";
+import {
+  currentWorldEvents,
+  TIMER_DEFAULT_REGION,
+  timerRegions,
+  timerRows,
+} from "../lib/insight/event-timers";
 
 // A fixed UTC midnight anchor keeps expectations exact (2026-12-09T00:00:00Z).
 const MIDNIGHT = Date.UTC(2026, 11, 9);
@@ -102,4 +107,36 @@ test("bosses keep their wiki links and unnamed gap segments are omitted", () => 
   const total = hard.slices.reduce((sum, slice) => sum + slice.end - slice.start, 0);
   assert.ok(total < 2 * HOUR, "hard boss row should have gaps between spawn windows");
   for (const slice of hard.slices) assert.notEqual(slice.name, "");
+});
+
+test("World shows concurrent bosses and current phases, excluding seasonal and passive timers", () => {
+  const active = currentWorldEvents(MIDNIGHT);
+  assert.deepEqual(
+    active
+      .filter((e) => e.boss)
+      .map((e) => e.title)
+      .sort(),
+    ["Admiral Taidha Covington", "Tequatl the Sunless"],
+  );
+  assert.ok(active[0]?.boss);
+  assert.ok(active.some((e) => !e.boss && e.region === "Heart of Thorns"));
+  assert.ok(
+    active.every(
+      (e) =>
+        e.start <= MIDNIGHT &&
+        e.end > MIDNIGHT &&
+        !e.id.startsWith("festival-") &&
+        !e.id.endsWith("-dn") &&
+        e.title !== "Reset",
+    ),
+  );
+  const next = currentWorldEvents(MIDNIGHT + 15 * MINUTE);
+  assert.ok(!next.some((e) => e.title === "Admiral Taidha Covington"));
+  assert.ok(next.some((e) => e.title === "Svanir Shaman Chief" && e.chatLink));
+  assert.ok(next.some((e) => e.title === "Tequatl the Sunless"));
+  assert.ok(
+    currentWorldEvents(MIDNIGHT + 20 * MINUTE).some(
+      (e) => e.title === "Ley-Line Anomaly" && e.location === "Timberline Falls",
+    ),
+  );
 });

@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { nextChecklistStep } from "../components/use-checklist";
+import { craftHitListHref, hitListHref, promptKey, savedGoalLinks } from "../lib/hit-list-href";
+import { craftRequest } from "../lib/insight/batch";
 import { openDatabase } from "../lib/db";
 import { ProfileError } from "../lib/errors";
 import { permissionBlock } from "../lib/explore";
@@ -13,9 +16,46 @@ import {
   readGoal,
   setGoalActive,
   setStepDone,
+  updateGoalRating,
 } from "../lib/goals";
 import { createProfile, deleteProfile } from "../lib/profiles";
 import { resolveDeletionProfileId } from "../lib/session";
+
+test("saved targets hide Add across prompt and planner variations, keeping distinct goals available", () => {
+  const goal = {
+    id: "one",
+    title: "Chef to 250",
+    prompt: "Level Chef to 250",
+    discipline: "Chef",
+    targetRating: 250,
+    characterName: "Ada",
+  };
+  const plan = craftRequest({
+    actor: "Ada",
+    discipline: "Chef",
+    intent: "level",
+    target: 250,
+    quantity: 1,
+    preference: "owned",
+    protected: [],
+  })!;
+  const links = savedGoalLinks([goal], [{ title: "Armorsmith to 400" }]);
+  assert.equal(links[promptKey("  chef  250 ")], hitListHref(goal.id));
+  assert.equal(links[promptKey("Get Armorsmith to 400")], "/lists");
+  assert.equal(links[promptKey("Chef 500")], undefined);
+  assert.equal(craftHitListHref(plan, [goal], []), hitListHref(goal.id));
+  assert.equal(
+    craftHitListHref({ ...plan, checkpoint: 240, preference: "fast" }, [], [plan]),
+    "/lists",
+  );
+  assert.equal(craftHitListHref({ ...plan, target: 500 }, [goal], [plan]), null);
+  assert.equal(craftHitListHref({ ...plan, actor: "Bea" }, [goal], [plan]), null);
+  const recipe = craftRequest({ ...plan, intent: "item", recipeId: 456 })!;
+  assert.equal(craftHitListHref(recipe, [goal], []), null);
+  assert.equal(craftHitListHref({ ...recipe, preference: "fast" }, [], [recipe]), "/lists");
+  assert.equal(craftHitListHref({ ...recipe, quantity: 5 }, [], [recipe]), null);
+  assert.equal(craftHitListHref({ ...recipe, recipeId: 789 }, [], [recipe]), null);
+});
 
 function memoryDb() {
   return openDatabase(":memory:");
@@ -38,6 +78,56 @@ function characters(profileId: string, db: ReturnType<typeof memoryDb>, rating: 
     ]),
   );
 }
+
+test("checklists advance to the next unfinished action, including the final craft", () => {
+  const steps = ["Retrieve", "Buy", "Craft"].map((title, i) => ({
+    title,
+    detail: "",
+    done: i === 0,
+    group: i === 2 ? "Blocked" : "Do now",
+  }));
+  assert.equal(nextChecklistStep(steps)?.title, "Buy");
+  assert.equal(
+    nextChecklistStep([
+      steps[0],
+      { ...steps[1], insight: { lines: [], more: 0, summary: "None", href: "/lists" } },
+      steps[2],
+    ])?.title,
+    "Craft",
+  );
+  steps[1].done = true;
+  assert.equal(nextChecklistStep(steps)?.title, "Craft");
+  steps[2].done = true;
+  assert.equal(nextChecklistStep(steps), undefined);
+});
+
+test("changing a Chef target preserves identity, pursuit and checklist across both directions", () => {
+  const db = memoryDb();
+  try {
+    const owner = createProfile(db, { name: "Chef" });
+    const other = createProfile(db, { name: "Other" });
+    const goal = createGoalFromPrompt(db, owner.id, "Chef 400");
+    assert.equal(goal.targetRating, 400);
+    setStepDone(db, owner.id, goal.id, goal.steps[0].id, true);
+    assert.throws(() => updateGoalRating(db, other.id, goal.id, 250), ProfileError);
+    for (const invalid of [0, 501, 1.5, "250", null])
+      assert.throws(() => updateGoalRating(db, owner.id, goal.id, invalid), ProfileError);
+    for (const rating of [250, 500]) {
+      updateGoalRating(db, owner.id, goal.id, rating);
+      const updated = readGoal(db, goal.id)!;
+      assert.equal(updated.title, "Chef to " + rating);
+      assert.equal(updated.prompt, updated.title);
+      assert.equal(updated.targetRating, rating);
+      assert.equal(updated.isActive, true);
+      assert.equal(updated.steps[0].id, goal.steps[0].id);
+      assert.equal(updated.steps[0].done, true);
+    }
+    const plain = createGoalFromPrompt(db, owner.id, "Explore Tyria");
+    assert.throws(() => updateGoalRating(db, owner.id, plain.id, 100), ProfileError);
+  } finally {
+    db.close();
+  }
+});
 
 test("armorsmith goal stores the snapshot rating and a starter checklist", () => {
   const db = memoryDb();

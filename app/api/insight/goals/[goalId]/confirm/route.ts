@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db";
 import { ProfileError } from "@/lib/errors";
 import { jsonError, readJson } from "@/lib/http";
 import { confirmCraftBatch } from "@/lib/insight/craft-goals";
-import { getActiveProfile, profileIsReady } from "@/lib/session";
+import { getActiveProfile, selectedProfileId } from "@/lib/session";
 
 export async function POST(request: Request, { params }: { params: Promise<{ goalId: string }> }) {
   const active = await getActiveProfile();
@@ -12,7 +12,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ goa
     revision?: unknown;
     rating?: unknown;
   } | null;
-  if (!active || body?.profileId !== active.id || !(await profileIsReady())) {
+  if (!active || body?.profileId !== active.id || (await selectedProfileId()) !== active.id) {
     return NextResponse.json(
       { error: "The active profile changed. Open the plan again." },
       { status: 409 },

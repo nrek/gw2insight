@@ -13,12 +13,14 @@ export type VaultLane = {
 };
 
 export function VaultBoard({
+  columns = false,
   profileId,
   daily,
   weekly,
   hasApiKey,
   initialNow,
 }: {
+  columns?: boolean;
   profileId?: string;
   daily: VaultLane;
   weekly: VaultLane;
@@ -31,22 +33,21 @@ export function VaultBoard({
       {!hasApiKey ? (
         <p className="mt-3 text-sm text-mute">Add an ArenaNet key to load these.</p>
       ) : null}
-      <VaultGroup
-        profileId={profileId}
-        title="Daily"
-        period="daily"
-        lane={daily}
-        hasApiKey={hasApiKey}
-        initialNow={initialNow}
-      />
-      <VaultGroup
-        profileId={profileId}
-        title="Weekly"
-        period="weekly"
-        lane={weekly}
-        hasApiKey={hasApiKey}
-        initialNow={initialNow}
-      />
+      <div className={columns ? "grid gap-x-6 @min-[42rem]/workspace:grid-cols-2" : undefined}>
+        {(columns ? (["weekly", "daily"] as const) : (["daily", "weekly"] as const)).map(
+          (period) => (
+            <VaultGroup
+              key={period}
+              profileId={profileId}
+              title={period === "weekly" ? "Weekly" : "Daily"}
+              period={period}
+              lane={period === "weekly" ? weekly : daily}
+              hasApiKey={hasApiKey}
+              initialNow={initialNow}
+            />
+          ),
+        )}
+      </div>
     </section>
   );
 }
@@ -74,7 +75,7 @@ function VaultGroup({
   const percent = completed === null ? null : Math.round((completed / target) * 100);
   const done = completed === target;
   return (
-    <div className="mt-4">
+    <div className="mt-4 min-w-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h3 className="text-xs tracking-[0.16em] text-brass uppercase">{title}</h3>
         {percent !== null ? (

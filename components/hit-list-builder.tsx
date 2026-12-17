@@ -1,18 +1,24 @@
 "use client";
 
-import { hitListHref } from "@/lib/hit-list-href";
+import { hitListHref, promptKey } from "@/lib/hit-list-href";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function HitListBuilder() {
+export function HitListBuilder({ saved = {} }: { saved?: Record<string, string> }) {
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
+  const key = promptKey(prompt);
+  const existing = Object.hasOwn(saved, key) ? saved[key] : null;
   async function add(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (existing) {
+      router.push(existing);
+      return;
+    }
     const field = new FormData(event.currentTarget).get("prompt");
     const text = typeof field === "string" ? field : prompt;
     setError(null);
@@ -56,13 +62,22 @@ export function HitListBuilder() {
             className="min-h-11 w-full min-w-0 rounded-md border border-line bg-ink px-3 py-2 text-base text-paper outline-none placeholder:text-mute focus:border-brass"
           />
         </label>
-        <button
-          type="submit"
-          disabled={pending || !prompt.trim()}
-          className="min-h-11 w-full rounded-md sm:w-fit bg-brass px-4 py-2 text-sm font-semibold text-ink disabled:opacity-60"
-        >
-          {pending ? "Adding…" : "Add to Hit List"}
-        </button>
+        {existing ? (
+          <Link
+            href={existing}
+            className="inline-flex min-h-11 items-center text-sm text-brass underline"
+          >
+            View on Hit List →
+          </Link>
+        ) : (
+          <button
+            type="submit"
+            disabled={pending || !prompt.trim()}
+            className="min-h-11 w-full rounded-md sm:w-fit bg-brass px-4 py-2 text-sm font-semibold text-ink disabled:opacity-60"
+          >
+            {pending ? "Adding…" : "Add to Hit List"}
+          </button>
+        )}
       </form>
       <Link
         href="/explore"

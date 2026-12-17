@@ -104,6 +104,69 @@ test("both active stations contribute recipes and discoveries at their own ratin
   }
 });
 
+test("discipline filters count eligible outputs before paging and preserve level and name order", () => {
+  const db = openDatabase(":memory:");
+  try {
+    const chef = { discipline: "Chef" as const, minRating: 50 };
+    index(db, [
+      recipe({ ...chef, id: 81, type: "Snack", name: "Zesty apple" }),
+      recipe({ ...chef, id: 82, type: "Meal", name: "Baked apple" }),
+      recipe({ ...chef, id: 83, type: "Soup", name: "Apple soup", minRating: 25 }),
+      recipe({ ...chef, id: 84, type: "Refinement", name: "Salt" }),
+      recipe({ ...chef, id: 85, type: "Feast", name: "Banquet", minRating: 150 }),
+      recipe({
+        ...chef,
+        id: 86,
+        type: "Potion",
+        name: "Tonic",
+        ingredients: [{ itemId: 9, name: "Water", count: 1 }],
+      }),
+      recipe({
+        discipline: "Armorsmith",
+        id: 87,
+        type: "UpgradeComponent",
+        name: "Superior Rune of the Trapper",
+      }),
+    ]);
+    const base = {
+      stations: [{ discipline: chef.discipline, rating: 100 }],
+      counts: new Map([[1, 5]]),
+      known: new Set<number>(),
+      unlockCoverage: true,
+      includeRefinements: true,
+      category: "Food",
+      limit: 2,
+    };
+    const first = listCraftables(db, base);
+    assert.deepEqual(first.categories, [
+      ["Crafting Material", 1],
+      ["Food", 3],
+    ]);
+    assert.equal(first.total, 4);
+    assert.deepEqual(
+      first.rows.map((r) => r.name),
+      ["Baked apple", "Zesty apple"],
+    );
+    assert.equal(first.truncated, true);
+    assert.deepEqual(
+      listCraftables(db, { ...base, offset: 2 }).rows.map((r) => r.name),
+      ["Apple soup"],
+    );
+    const empty = listCraftables(db, { ...base, query: "salt" });
+    assert.equal(empty.category, "Food");
+    assert.equal(empty.rows.length, 0);
+    assert.equal(empty.total, 1);
+    const armor = listCraftables(db, {
+      ...base,
+      stations: [{ discipline: "Armorsmith", rating: 100 }],
+    });
+    assert.equal(armor.category, "");
+    assert.deepEqual(armor.categories, [["Rune", 1]]);
+  } finally {
+    db.close();
+  }
+});
+
 test("craftables honor rating, stock, and refinement exclusion, sorted rating desc then name", () => {
   const db = openDatabase(":memory:");
   try {
@@ -131,6 +194,20 @@ test("craftables honor rating, stock, and refinement exclusion, sorted rating de
       view.rows.map((row) => row.name),
       ["Apple Tart", "Zesty Stew", "Basic Dough"],
     );
+    const page = listCraftables(db, {
+      stations: [{ discipline: "Chef", rating: 400 }],
+      counts: new Map([[1, 5]]),
+      known: new Set(),
+      unlockCoverage: true,
+      includeRefinements: true,
+      offset: 2,
+      limit: 2,
+    });
+    assert.deepEqual(
+      page.rows.map((row) => row.name),
+      ["Basic Dough", "Cotton Bolt"],
+    );
+    assert.equal(page.truncated, false);
     assert.equal(view.rows[0]?.crafts, 2);
     assert.equal(view.rows[2]?.outputCount, 2);
     assert.equal(view.coverage, "ready");

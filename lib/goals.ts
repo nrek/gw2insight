@@ -100,7 +100,7 @@ export function interpretPrompt(prompt: string): {
 } {
   const match =
     prompt.match(/^(?:get|level|raise)\s+([a-z]+)\s+to\s+(\d{1,4})$/i) ??
-    prompt.match(/^([a-z]+)\s+to\s+(\d{1,4})$/i);
+    prompt.match(/^([a-z]+)\s+(?:to\s+)?(\d{1,4})$/i);
   if (match) {
     const discipline =
       DISCIPLINES.find((name) => name.toLowerCase() === match[1].toLowerCase()) ?? null;
@@ -310,6 +310,24 @@ export function deleteGoal(db: DatabaseSync, profileId: string, goalId: string) 
     .run(goalId, profileId);
   if (Number(result.changes) === 0)
     throw new ProfileError("That goal is not on this profile.", 404);
+}
+
+export function validateRating(value: unknown): asserts value is number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > 500)
+    throw new ProfileError("Enter a whole rating from 1 to 500.", 400);
+}
+
+export function updateGoalRating(db: DatabaseSync, profileId: string, id: string, target: unknown) {
+  validateRating(target);
+  ownedGoal(db, profileId, id);
+  const goal = readGoal(db, id);
+  if (!goal?.discipline || goal.targetRating == null)
+    throw new ProfileError("Only discipline goals have a rating target.", 400);
+  if (target === goal.targetRating) return;
+  const title = `${goal.discipline} to ${target}`;
+  // A fixed Explore milestone no longer describes a customized goal.
+  db.prepare("UPDATE goals SET title = ?, prompt = ?, target_rating = ?, facet_id = NULL WHERE id = ? AND profile_id = ?")
+    .run(title, title, target, id, profileId);
 }
 
 export function setStepDone(

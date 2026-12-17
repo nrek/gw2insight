@@ -18,6 +18,9 @@ export type CraftableRow = {
 
 export type CraftablesView = {
   rows: CraftableRow[];
+  categories: [string, number][];
+  category: string;
+  total: number;
   truncated: boolean;
   coverage: "ready" | "loading" | "unavailable";
   stations: Station[];
@@ -91,7 +94,10 @@ export function catalogCoverage(db: DatabaseSync): CraftablesView["coverage"] {
 }
 
 /** Indexed plus curated recipes reachable at this station's rating, deduplicated by recipe id. */
-function stationRecipes(db: DatabaseSync, station: Station): CatalogRecipe[] {
+export function stationRecipes(
+  db: DatabaseSync,
+  station: { discipline: string; rating: number },
+): CatalogRecipe[] {
   const indexed = (
     db
       .prepare(
@@ -108,6 +114,30 @@ function stationRecipes(db: DatabaseSync, station: Station): CatalogRecipe[] {
   );
 }
 
+// The API describes the recipe process, so several types share one output filter.
+const categoryByType = new Map<string, string>();
+for (const [label, types] of Object.entries({
+  "Crafting Material":
+    "CraftingMaterial Refinement RefinementEctoplasm RefinementObsidian Component Insignia Inscription Ingredient Seasoning",
+  Food: "Dessert Feast Meal Snack Soup",
+  Armor: "Boots Coat Gloves Helm Leggings Shoulders HelmAquatic",
+  Weapon:
+    "Axe Dagger Focus Greatsword Hammer Harpoon LongBow Mace Pistol Rifle Scepter Shield ShortBow Speargun Staff Sword Torch Trident Warhorn",
+  Trinket: "Amulet Earring Ring",
+  Upgrade: "UpgradeComponent Gem",
+  "Guild Decoration": "GuildDecoration GuildDecorationWvW",
+})) {
+  for (const type of types.split(" ")) categoryByType.set(type, label);
+}
+
+export function recipeCategory({ type, name }: Pick<CraftableRow, "type" | "name">) {
+  if (type === "UpgradeComponent") {
+    if (/\brune\b/i.test(name)) return "Rune";
+    if (/\bsigil\b/i.test(name)) return "Sigil";
+  }
+  return categoryByType.get(type) ?? (type.replace(/([a-z])([A-Z])/g, "$1 $2") || "Other");
+}
+
 /**
  * Recipes the selected character can finish right now: an active station at or
  * above the required rating, unlock evidence that does not contradict it, and
@@ -122,6 +152,9 @@ export function listCraftables(
     unlockCoverage: boolean;
     query?: string;
     limit?: number;
+    includeRefinements?: boolean;
+    category?: string;
+    offset?: number;
     /** Rating band: keep recipes with minRatingMin <= minRating < minRatingMaxExclusive. */
     minRatingMin?: number;
     minRatingMaxExclusive?: number;
@@ -138,10 +171,13 @@ export function listCraftables(
   const seen = new Map<number, CraftableRow>();
   for (const station of input.stations) {
     for (const recipe of stationRecipes(db, station)) {
-      if (seen.has(recipe.id) || recipe.type === "Refinement" || recipe.ingredients.length === 0)
+      if (
+        seen.has(recipe.id) ||
+        (!input.includeRefinements && recipe.type === "Refinement") ||
+        recipe.ingredients.length === 0
+      )
         continue;
       if (recipe.minRating < bandMin || recipe.minRating >= bandMax) continue;
-      if (terms.length && !terms.every((term) => normalize(recipe.name).includes(term))) continue;
       const unlockConfirmed = recipe.unlock === "automatic" || input.known.has(recipe.id);
       if (!unlockConfirmed && input.unlockCoverage) continue;
       const crafts = recipe.ingredients.reduce(
@@ -172,15 +208,32 @@ export function listCraftables(
       });
     }
   }
-  const rows = [...seen.values()].sort(
-    (a, b) =>
-      b.minRating - a.minRating ||
-      normalize(a.name).localeCompare(normalize(b.name)) ||
-      a.recipeId - b.recipeId,
-  );
+  const counts = new Map<string, number>();
+  const matches: CraftableRow[] = [];
+  for (const row of seen.values()) {
+    const label = recipeCategory(row);
+    if (!terms.every((term) => normalize(row.name).includes(term))) {
+      if (label === input.category && !counts.has(label)) counts.set(label, 0);
+      continue;
+    }
+    matches.push(row);
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  const category = input.category && counts.has(input.category) ? input.category : "";
+  const rows = matches
+    .filter((row) => !category || recipeCategory(row) === category)
+    .sort(
+      (a, b) =>
+        b.minRating - a.minRating ||
+        normalize(a.name).localeCompare(normalize(b.name)) ||
+        a.recipeId - b.recipeId,
+    );
   return {
-    rows: rows.slice(0, limit),
-    truncated: rows.length > limit,
+    categories: [...counts].sort(([a], [b]) => a.localeCompare(b)),
+    category,
+    total: matches.length,
+    rows: rows.slice(input.offset ?? 0, (input.offset ?? 0) + limit),
+    truncated: rows.length > (input.offset ?? 0) + limit,
     coverage,
     stations: input.stations,
   };

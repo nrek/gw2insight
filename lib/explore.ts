@@ -271,14 +271,6 @@ const FACETS: ExploreFacet[] = [
     "Name the event and the map.",
   ),
   manual(
-    "loose-ends-note",
-    "Loose Ends",
-    "Finish a loose end",
-    "Track cleanup work that has no reliable account endpoint.",
-    "This task stays player-confirmed instead of being inferred.",
-    "Name the loose end and its next concrete action.",
-  ),
-  manual(
     "time-gate-note",
     "Time Gates",
     "Track a time-gated requirement",

@@ -1,7 +1,14 @@
 "use client";
 import { Children, useRef, useState, type ReactNode } from "react";
 
-export function PursuitGallery({ children }: { children: ReactNode }) {
+export function PursuitGallery({
+  children,
+  events = false,
+}: {
+  children: ReactNode;
+  events?: boolean;
+}) {
+  const item = events ? "event" : "pursuit";
   const slides = Children.toArray(children);
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -16,7 +23,11 @@ export function PursuitGallery({ children }: { children: ReactNode }) {
       });
   }
   return (
-    <section aria-label="Active Pursuit" aria-roledescription="carousel" className="mb-4 min-w-0">
+    <section
+      aria-label={events ? "Happening now" : "Active Pursuit"}
+      aria-roledescription="carousel"
+      className="mb-4 min-w-0"
+    >
       <div
         ref={track}
         className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
@@ -50,34 +61,35 @@ export function PursuitGallery({ children }: { children: ReactNode }) {
         <div className="flex items-center justify-center gap-2 text-brass">
           <button
             type="button"
-            aria-label="Previous pursuit"
+            aria-label={"Previous " + item}
             className="size-11 text-2xl"
             onClick={() => go(index - 1)}
           >
             ‹
           </button>
-          <span aria-live="polite" className="sr-only">
-            Pursuit {index + 1} of {slides.length}
+          <span aria-live="polite" className={events ? "text-sm tabular-nums" : "sr-only"}>
+            {events ? "Event" : "Pursuit"} {index + 1} of {slides.length}
           </span>
-          {slides.map((_, i) => (
-            <button
-              type="button"
-              key={i}
-              aria-label={"Show pursuit " + (i + 1)}
-              aria-current={index === i}
-              className="grid size-9 place-items-center"
-              onClick={() => go(i)}
-            >
-              <span
-                className={
-                  index === i ? "h-2 w-6 rounded-full bg-brass" : "size-2 rounded-full bg-line"
-                }
-              />
-            </button>
-          ))}
+          {!events &&
+            slides.map((_, i) => (
+              <button
+                type="button"
+                key={i}
+                aria-label={"Show pursuit " + (i + 1)}
+                aria-current={index === i}
+                className="grid size-9 place-items-center"
+                onClick={() => go(i)}
+              >
+                <span
+                  className={
+                    index === i ? "h-2 w-6 rounded-full bg-brass" : "size-2 rounded-full bg-line"
+                  }
+                />
+              </button>
+            ))}
           <button
             type="button"
-            aria-label="Next pursuit"
+            aria-label={"Next " + item}
             className="size-11 text-2xl"
             onClick={() => go(index + 1)}
           >

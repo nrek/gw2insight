@@ -10,7 +10,7 @@ import raw from "@/lib/insight/event-timer-data.json";
  */
 
 type RawStep = { r: number | string; d: number };
-type RawSegment = { name: string; link?: string; bg?: unknown };
+type RawSegment = { name: string; link?: string; chatlink?: string; bg?: unknown };
 type RawRow = {
   category: string;
   name: string;
@@ -29,6 +29,7 @@ export type TimerSlice = {
   name: string;
   /** Wiki page title for the phase, when the dataset names one. */
   link: string | null;
+  chatLink?: string;
   start: number;
   end: number;
   /** Flat RGB from the dataset; gradient phases keep their ending color; gaps are null. */
@@ -120,6 +121,7 @@ export function timerRows(region: string, windowStart: number, windowEnd: number
         slices.push({
           name: segment.name,
           link: segment.link ?? null,
+          ...(segment.chatlink ? { chatLink: segment.chatlink.trim() } : {}),
           start,
           end,
           color: segmentColor(segment.bg),
@@ -129,4 +131,35 @@ export function timerRows(region: string, windowStart: number, windowEnd: number
     rows.push({ id: row.id, name: row.name, slices });
   }
   return rows;
+}
+
+// The recurring festival timetable has no season dates. Day/night tracks and
+// regional PvP brackets also aren't open-world activities.
+export function currentWorldEvents(now: number) {
+  const margin = 3 * 60 * 60_000;
+  return timerRegions()
+    .flatMap((region) =>
+      timerRows(region, now - margin, now + margin).flatMap((row) => {
+        if (/^(festival-|core-at(?:eu|na)$)|-dn$/.test(row.id)) return [];
+        const phase = row.slices.find((s) => s.start <= now && now < s.end);
+        if (!phase || phase.name === "Reset") return [];
+        const boss = row.id === "core-wb" || row.id === "core-hwb";
+        const locationFirst = ["core-la", "core-fi", "public-con"].includes(row.id);
+        return [
+          {
+            ...phase,
+            id: row.id,
+            boss,
+            region,
+            title: locationFirst
+              ? row.name
+              : phase.name === "(continued)"
+                ? (phase.link ?? row.name)
+                : phase.name,
+            location: locationFirst ? phase.name : row.name,
+          },
+        ];
+      }),
+    )
+    .sort((a, b) => Number(b.boss) - Number(a.boss) || b.start - a.start);
 }

@@ -13,6 +13,7 @@ import { ExploreCard, type ExploreGoal } from "@/components/explore-card";
 import { weaponMaterials } from "@/components/weapon-materials";
 import { getDb } from "@/lib/db";
 import { facetById, permissionBlock } from "@/lib/explore";
+import { pinnedCraftFacets } from "@/lib/insight/craft-goals";
 import { listGoals } from "@/lib/goals";
 import { exploreGoalFrom } from "@/lib/hit-goal";
 import { facetForRecommendation, recommendationFor } from "@/lib/recommendations";
@@ -108,6 +109,7 @@ export default async function ExploreFacetPage({
           guide={guide}
           facet={facet}
           goal={goal}
+          pinned={!!active && pinnedCraftFacets(db, active.id).includes(facet.id)}
           blocked={permissionBlock(active?.permissions ?? [], facet.permission)}
           details={details && materials?.next ? { ...details, next: materials.next } : details}
         >

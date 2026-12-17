@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { hitListHref } from "@/lib/hit-list-href";
 import { useRouter } from "next/navigation";
 
 export function CopyButton({ value, label = "Copy" }: { value: string | null; label?: string }) {
@@ -50,17 +51,27 @@ export function PinButton({
   title,
   payload,
   profileId,
+  label,
+  openGoal,
 }: {
   kind: string;
   title: string;
   payload: unknown;
   profileId?: string;
+  label?: string;
+  openGoal?: boolean;
 }) {
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const router = useRouter();
   useEffect(() => setReady(true), []);
+  if (kind === "craft" && note === "Added")
+    return (
+      <a href="/lists" className="text-sm text-brass underline">
+        View on Hit List →
+      </a>
+    );
   return (
     <button
       type="button"
@@ -74,15 +85,27 @@ export function PinButton({
         })
           .then(async (response) => {
             const body = await response.json().catch(() => null);
-            setNote(response.ok ? "Tracking on Home" : (body?.error ?? "Could not track"));
+            setNote(
+              response.ok
+                ? kind === "craft"
+                  ? "Added"
+                  : "Tracking on Home"
+                : (body?.error ?? "Could not track"),
+            );
+            if (response.ok && openGoal && typeof body?.id === "string")
+              router.replace(hitListHref(body.id));
             if (response.ok && profileId) router.refresh();
           })
           .catch(() => setNote("Could not pin"))
           .finally(() => setBusy(false));
       }}
-      className="rounded-md border border-brass px-3 py-1 text-sm text-brass disabled:opacity-60"
+      className={
+        kind === "craft"
+          ? "rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
+          : "rounded-md border border-brass px-3 py-1 text-sm text-brass disabled:opacity-60"
+      }
     >
-      {note ?? "Track goal"}
+      {busy ? "Adding…" : (note ?? label ?? (kind === "craft" ? "Add to Hit List" : "Track goal"))}
     </button>
   );
 }

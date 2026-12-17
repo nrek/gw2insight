@@ -4,12 +4,14 @@ import { hitListHref } from "@/lib/hit-list-href";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { EditRating } from "@/components/edit-rating";
 import { DeleteGoalButton } from "@/components/delete-goal-button";
 
 export type ListedGoal = {
   id: string;
   title: string;
   prompt: string;
+  targetRating?: number | null;
   isActive: boolean;
   pauseReason?: string | null;
   liveProgress?: string;
@@ -71,9 +73,12 @@ export function GoalList({
           ref={selected === goal.id ? expanded : undefined}
           id={"goal-" + goal.id}
           key={goal.id}
-          className="scroll-mt-24 rounded-xl border border-line px-4 pt-4 pb-2"
+          className="relative scroll-mt-24 rounded-xl border border-line px-4 pt-4 pb-2"
         >
-          <h2 className="font-display text-2xl">
+          {goal.targetRating != null && (
+            <EditRating id={goal.id} title={goal.title} rating={goal.targetRating} />
+          )}
+          <h2 className="pr-9 font-display text-2xl">
             <Link
               scroll={selected !== goal.id}
               aria-expanded={selected === goal.id}

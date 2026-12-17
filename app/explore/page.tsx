@@ -2,6 +2,7 @@ import { ExploreBoard, type ExploreBoardItem } from "@/components/explore-board"
 import type { ExploreGoal } from "@/components/explore-card";
 import { getDb } from "@/lib/db";
 import { listFacets, permissionBlock } from "@/lib/explore";
+import { pinnedCraftFacets } from "@/lib/insight/craft-goals";
 import { listGoals } from "@/lib/goals";
 import { exploreGoalFrom } from "@/lib/hit-goal";
 import {
@@ -71,6 +72,7 @@ export default async function ExplorePage({
           }
           facets={facets}
           goals={goals}
+          pinnedFacets={active ? pinnedCraftFacets(db, active.id) : []}
           blocked={blocked}
         />
       </div>

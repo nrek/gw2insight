@@ -9,11 +9,13 @@ import { TrackedGoals, type TrackedGoal } from "@/components/tracked-goals";
 
 export function TodayScreen({
   goal,
+  saved,
   tracked = [],
   craftFocus = false,
   featuredFocus = false,
 }: {
   goal: HitGoal | null;
+  saved?: Record<string, string>;
   tracked?: TrackedGoal[];
   craftFocus?: boolean;
   featuredFocus?: boolean;
@@ -89,7 +91,7 @@ export function TodayScreen({
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4 pt-3">
-      <HitListBuilder />
+      <HitListBuilder saved={saved} />
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <Link href="/disciplines" className="text-brass underline">
           Level a discipline
