@@ -10,7 +10,6 @@ type StationRatings = {
   rating: number;
   active?: boolean | null;
 }[];
-const fieldClass = "rounded-md border border-line bg-ink px-3 py-2";
 
 export function DisciplineGoalFields({
   character,
@@ -143,7 +142,7 @@ export function DisciplineGoalFields({
             setSelected(null);
             setQuery("");
           }}
-          className={fieldClass}
+          className="app-control"
         >
           {!characters.includes(actor) ? (
             <option value={actor}>{actor || "No synced character"}</option>
@@ -163,7 +162,7 @@ export function DisciplineGoalFields({
             setSelected(null);
             setQuery("");
           }}
-          className={fieldClass}
+          className="app-control"
         >
           {active.length > 0 && (
             <optgroup label="Active disciplines">
@@ -189,7 +188,7 @@ export function DisciplineGoalFields({
         <select
           value={intent}
           onChange={(event) => setIntent(event.target.value)}
-          className={fieldClass}
+          className="app-control"
         >
           <option value="level">Level the discipline</option>
           <option value="item">Make or obtain an item</option>
@@ -207,7 +206,7 @@ export function DisciplineGoalFields({
               onChange={(event) => setQuery(event.target.value)}
               maxLength={100}
               placeholder="Item name or recipe ID"
-              className={fieldClass}
+              className="app-control"
             />
           </label>
           <label className="grid min-w-0 gap-1">
@@ -221,7 +220,7 @@ export function DisciplineGoalFields({
                   visible.find((recipe) => recipe.id === Number(event.target.value)) ?? null,
                 );
               }}
-              className={fieldClass}
+              className="app-control"
             >
               <option value="">Choose a recipe</option>
               {sectionOrder.map((label) =>

@@ -173,16 +173,16 @@ a.text-brass:not(.underline) {
   color: var(--color-selection);
 }
 
-.bg-brass {
+.app-action {
   background-color: var(--color-action);
   color: #10241f;
 }
 
-.bg-brass:hover {
+.app-action:hover:not(:disabled) {
   background-color: color-mix(in srgb, var(--color-action) 88%, white);
 }
 
-.bg-brass:active {
+.app-action:active:not(:disabled) {
   background-color: color-mix(in srgb, var(--color-action) 82%, black);
 }
 
@@ -357,10 +357,26 @@ html:has(#mobile-navigation-menu[open]) {
   );
 }
 
-/* Content boxes in the right column: panel green at 0.8 alpha, 20% darker at the bottom, also at 0.8 alpha. */
-main :is(section, article, form).rounded-xl,
-main div.overflow-hidden.rounded-xl {
-  background-color: transparent;
+@layer components {
+  .app-action {
+    @apply rounded-md px-3 py-2 font-semibold disabled:opacity-60;
+  }
+
+  .app-control {
+    @apply rounded-md border border-line bg-ink px-3 py-2;
+  }
+
+  .app-frame {
+    @apply bg-panel;
+  }
+
+  .app-frame,
+  .app-panel {
+    @apply rounded-xl border border-line;
+  }
+}
+
+.app-panel {
   background-image: linear-gradient(
     to bottom,
     color-mix(in srgb, var(--color-panel) 80%, transparent),

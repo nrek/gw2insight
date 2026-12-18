@@ -73,7 +73,7 @@ export function GoalList({
           ref={selected === goal.id ? expanded : undefined}
           id={"goal-" + goal.id}
           key={goal.id}
-          className="relative scroll-mt-24 rounded-xl border border-line px-4 pt-4 pb-2"
+          className="relative scroll-mt-24 app-panel px-4 pt-4 pb-2"
         >
           {goal.targetRating != null && (
             <EditRating id={goal.id} title={goal.title} rating={goal.targetRating} />

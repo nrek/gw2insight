@@ -1,3 +1,4 @@
+import { MobilePageTitle } from "@/components/page-title";
 import { Suspense } from "react";
 import Link from "next/link";
 import { after } from "next/server";
@@ -213,7 +214,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
   const page = Number(query.page);
   return (
     <section>
-      <h1 className="font-display text-4xl text-paper md:hidden">Disciplines</h1>
+      <MobilePageTitle>Disciplines</MobilePageTitle>
       <nav aria-label="Discipline tabs" className="mt-4 flex flex-wrap gap-1 border-b border-line">
         {tabs.map((row) => (
           <Link
@@ -254,7 +255,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
       </div>
       {tabs.length > 0 && source && isDiscipline(discipline) ? (
         <section aria-label={discipline} className="space-y-4 py-4">
-          <div className="rounded-xl border border-line bg-panel p-4">
+          <div className="app-frame panel-inset p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-display text-3xl">{discipline}</h2>
@@ -280,7 +281,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
                   Target rating
                   <input
                     key={discipline + character + rating}
-                    className="w-28 rounded-md border border-line bg-ink px-3 py-2 text-paper"
+                    className="w-28 app-control text-paper"
                     required
                     name="target"
                     type="number"
@@ -291,7 +292,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
                     }
                   />
                 </label>
-                <button className="rounded-md bg-brass px-4 py-2 font-semibold text-ink">
+                <button className="app-action px-4">
                   Level Up →
                 </button>
               </form>
@@ -327,7 +328,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
           Advanced recipe planner
         </summary>
         <form
-          className="mt-3 grid grid-cols-1 gap-3 rounded-xl border border-line bg-panel p-4 text-sm [&_input]:min-w-0 [&_select]:min-w-0"
+          className="mt-3 grid grid-cols-1 gap-3 app-panel panel-inset p-4 text-sm [&_input]:min-w-0 [&_select]:min-w-0"
           action="/disciplines"
         >
           {showAll ? <input type="hidden" name="stations" value="all" /> : null}
@@ -352,7 +353,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
               min={1}
               max={500}
               defaultValue={String(targetRating)}
-              className="rounded-md border border-line bg-ink px-3 py-2"
+              className="app-control"
             />
           </label>
           <label className="grid gap-1">
@@ -363,7 +364,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
               min={1}
               max={500}
               defaultValue={query.checkpoint ?? ""}
-              className="rounded-md border border-line bg-ink px-3 py-2"
+              className="app-control"
             />
           </label>
           <label className="grid gap-1">
@@ -374,7 +375,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
               min={1}
               max={100}
               defaultValue={String(quantity)}
-              className="rounded-md border border-line bg-ink px-3 py-2"
+              className="app-control"
             />
           </label>
           <label className="grid gap-1">
@@ -382,7 +383,7 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
             <select
               name="mode"
               defaultValue={request?.preference ?? "owned"}
-              className="rounded-md border border-line bg-ink px-3 py-2"
+              className="app-control"
             >
               <option value="owned">Use owned stock first</option>
               <option value="gold">Spend less gold</option>
@@ -395,10 +396,10 @@ export default async function DisciplinesPage({ searchParams }: { searchParams: 
               name="protect"
               defaultValue={query.protect ?? ""}
               placeholder="Item ID:quantity, e.g. 19739:10"
-              className="rounded-md border border-line bg-ink px-3 py-2"
+              className="app-control"
             />
           </label>
-          <button className="w-fit rounded-md bg-brass px-3 py-2 text-ink" type="submit">
+          <button className="w-fit app-action" type="submit">
             Plan
           </button>
         </form>

@@ -1,3 +1,4 @@
+import { MobilePageTitle } from "@/components/page-title";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -275,7 +276,7 @@ export default async function WorkshopPage({
 
   return (
     <section>
-      <h1 className="font-display text-4xl text-paper md:hidden">Workshop</h1>
+      <MobilePageTitle>Workshop</MobilePageTitle>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-fog">Recipes{recipeCount != null ? ` (${recipeCount})` : ""}</p>
         <Link href="/inventory" className="text-sm text-brass underline">
@@ -318,7 +319,7 @@ export default async function WorkshopPage({
           <input
             name="q"
             defaultValue={q}
-            className="rounded-md border border-line bg-ink px-3 py-2"
+            className="app-control"
           />
         </label>
       </form>
@@ -340,7 +341,7 @@ export default async function WorkshopPage({
           {pinned.map((goal) => {
             const payload = goal.payload as { href?: string; summary?: string } | null;
             return (
-              <article key={goal.id} className="rounded-xl border border-line px-4 py-4">
+              <article key={goal.id} className="app-panel p-4">
                 <h2 className="font-display text-2xl">{goal.title}</h2>
                 {payload?.summary ? (
                   <p className="mt-1 text-sm text-mute">{payload.summary}</p>
@@ -361,7 +362,7 @@ export default async function WorkshopPage({
             reserved
               .filter((card) => card.next.includes("already uses this stock"))
               .map((card) => (
-                <article key={card.id} className="rounded-xl border border-line px-4 py-4">
+                <article key={card.id} className="app-panel p-4">
                   <h3 className="font-display text-2xl">
                     {card.outputItemId != null ? (
                       <ItemChip
@@ -389,7 +390,7 @@ export default async function WorkshopPage({
             <p className="text-mute">Nothing in this view has a verified next step.</p>
           ) : null}
           {withinVisible.map((card) => (
-            <article key={card.id} className="rounded-xl border border-line px-4 py-4">
+            <article key={card.id} className="app-panel p-4">
               <div className="flex items-start justify-between gap-3">
                 <h2 className="flex min-w-0 items-center gap-2.5 font-display text-2xl">
                   {card.outputItemId != null ? (
@@ -474,7 +475,7 @@ export default async function WorkshopPage({
             return (
               <article
                 key={`${row.discipline}-${row.recipeId}`}
-                className="rounded-xl border border-line px-4 py-4"
+                className="app-panel p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="flex min-w-0 items-center gap-2.5 font-display text-2xl">
@@ -586,7 +587,7 @@ export default async function WorkshopPage({
             return (
               <article
                 key={`${row.discipline}-${row.recipeId}`}
-                className="rounded-xl border border-line px-4 py-4"
+                className="app-panel p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="flex min-w-0 items-center gap-2.5 font-display text-2xl">

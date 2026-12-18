@@ -1,3 +1,4 @@
+import { MobilePageTitle } from "@/components/page-title";
 import { BalanceFilters } from "@/components/balance-filters";
 import Link from "next/link";
 import { faCaretDown } from "@fortawesome/free-solid-svg-icons";
@@ -125,7 +126,7 @@ export default async function WalletsPage({
   }).sort(walletOrder(wallet.balances, sort));
   return (
     <div className="w-full">
-      <h1 className="font-display text-4xl text-paper md:hidden">Balances</h1>
+      <MobilePageTitle>Balances</MobilePageTitle>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <BalanceFilters key={JSON.stringify([sort, show, locations, locationMode, hideEmpty])}>
           <form className="grid min-w-0 gap-4">
@@ -134,7 +135,7 @@ export default async function WalletsPage({
               <select
                 name="sort"
                 defaultValue={sort}
-                className="min-w-0 rounded-md border border-line bg-ink px-3 py-2 font-normal text-paper"
+                className="min-w-0 app-control font-normal text-paper"
               >
                 <option value="relevance">Relevance · common first</option>
                 <option value="amount">Amount · highest first</option>
@@ -218,7 +219,7 @@ export default async function WalletsPage({
               Hide empty balances
             </label>
             <div className="flex flex-wrap items-center gap-3">
-              <button className="rounded-md bg-brass px-4 py-2 font-semibold text-ink">
+              <button className="app-action px-4">
                 Apply
               </button>
               <Link href="/wallets" className="text-sm text-brass underline">
@@ -229,7 +230,7 @@ export default async function WalletsPage({
         </BalanceFilters>
         <section
           aria-labelledby="balance-title"
-          className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel lg:col-start-1 lg:row-start-1"
+          className="min-w-0 overflow-hidden app-panel lg:col-start-1 lg:row-start-1"
         >
           <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
             <h2 id="balance-title" className="font-display text-2xl text-paper">

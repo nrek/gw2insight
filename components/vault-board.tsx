@@ -28,7 +28,7 @@ export function VaultBoard({
   initialNow: number;
 }) {
   return (
-    <section className="rounded-xl border border-line bg-panel px-4 py-4">
+    <section className="app-panel p-4">
       <h2 className="font-display text-3xl text-paper">Wizard&apos;s Vault</h2>
       {!hasApiKey ? (
         <p className="mt-3 text-sm text-mute">Add an ArenaNet key to load these.</p>

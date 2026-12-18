@@ -101,7 +101,7 @@ export function PinButton({
       }}
       className={
         kind === "craft"
-          ? "rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
+          ? "app-action text-sm"
           : "rounded-md border border-brass px-3 py-1 text-sm text-brass disabled:opacity-60"
       }
     >

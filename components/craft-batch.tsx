@@ -170,7 +170,7 @@ export async function CraftBatchCard({
       className={
         embedded
           ? "min-w-0 space-y-2"
-          : "min-w-0 space-y-2 rounded-xl border border-line bg-panel p-4"
+          : "min-w-0 space-y-2 app-panel panel-inset p-4"
       }
     >
       <header className={goalId && edit && !embedded ? "pr-10" : undefined}>
@@ -230,7 +230,7 @@ export async function CraftBatchCard({
               <>
                 <div className="my-2 h-2 overflow-hidden rounded-full bg-line">
                   <div
-                    className="h-full rounded-full bg-brass"
+                    className="h-full rounded-full bg-action"
                     style={{
                       width:
                         Math.min(
@@ -689,7 +689,7 @@ export async function PinnedCraftCard({
     view.input.rating >= pin.request.target
   )
     return (
-      <article className="relative rounded-xl border border-line py-4 pl-4 pr-12">
+      <article className="relative app-panel py-4 pl-4 pr-12">
         <EditRating id={goal.id} title={goal.title} rating={pin.request.target} />
         <p className="text-sm text-mute">{goal.title} · Target reached</p>
       </article>

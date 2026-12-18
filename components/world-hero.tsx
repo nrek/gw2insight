@@ -59,7 +59,7 @@ export function WorldHero({ initialNow }: { initialNow: number }) {
             <div className="absolute inset-0 -z-10 bg-linear-to-r from-ink via-ink/85 to-ink/40" />
             <div className="flex flex-wrap items-center gap-3 text-xs font-semibold tracking-widest uppercase">
               <span className="inline-flex items-center gap-2 text-brass">
-                <span className="size-2 rounded-full bg-brass" />
+                <span className="size-2 rounded-full bg-action" />
                 Now · {event.boss ? "World boss" : "World event"}
               </span>
               <span className="text-fog normal-case tracking-normal tabular-nums">

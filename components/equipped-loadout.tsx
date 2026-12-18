@@ -13,7 +13,7 @@ export function EquippedLoadout({ loadout }: { loadout: LoadoutView }) {
   const delta = active && proposed ? attributeDelta(active.attributes, proposed.attributes) : [];
 
   return (
-    <section className="rounded-xl border border-line bg-panel p-5">
+    <section className="app-panel panel-inset p-5">
       <p className="text-xs tracking-[0.16em] text-brass uppercase">Character builds and gear</p>
       <h2 className="mt-2 font-display text-3xl text-paper">
         {loadout.characterName ?? "No character"}

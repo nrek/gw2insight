@@ -1,5 +1,6 @@
 "use client";
 
+import { MobilePageTitle } from "@/components/page-title";
 import { faHashtag } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
@@ -202,7 +203,7 @@ export function MarketplaceBrowser({
     <div className="w-full">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl text-paper md:hidden">Marketplace</h1>
+          <MobilePageTitle>Marketplace</MobilePageTitle>
           <p className="text-sm text-mute">{fullCatalogTotal.toLocaleString()} rewards</p>
         </div>
         <div className="flex items-center gap-3 text-sm">
@@ -247,7 +248,7 @@ export function MarketplaceBrowser({
                 aria-label="Sort rewards"
                 value={filters.sort}
                 onChange={(event) => navigate({ sort: event.target.value }, { resetPage: true })}
-                className="rounded-md border border-line bg-ink px-3 py-2 text-sm text-paper"
+                className="app-control text-sm text-paper"
               >
                 <option value="random">Shuffled</option>
                 <option value="az">A–Z</option>
@@ -265,7 +266,7 @@ export function MarketplaceBrowser({
             {rewards.map((reward) => (
               <article
                 key={reward.key}
-                className="flex min-h-[340px] min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel"
+                className="flex min-h-[340px] min-w-0 flex-col overflow-hidden app-panel"
                 style={rarityFrame(reward.rarity)}
               >
                 <button
@@ -320,7 +321,7 @@ export function MarketplaceBrowser({
           </div>
 
           {rewards.length === 0 ? (
-            <section className="mt-5 rounded-xl border border-line p-6">
+            <section className="mt-5 app-panel p-6">
               <h2 className="text-lg text-paper">No matching rewards</h2>
               <p className="mt-2 text-sm text-mute">Try clearing filters or browsing all offers.</p>
               <button
@@ -370,7 +371,7 @@ export function MarketplaceBrowser({
           ) : null}
         </div>
 
-        <aside className="order-first rounded-xl border border-line bg-panel p-4 lg:order-last lg:sticky lg:top-4 lg:max-h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] xl:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+        <aside className="order-first app-frame panel-inset p-4 lg:order-last lg:sticky lg:top-4 lg:max-h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] xl:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
           <div className="flex items-end gap-2">
             <label className="grid min-w-0 flex-1 gap-1 text-sm text-mute">
               Search Marketplace
@@ -378,7 +379,7 @@ export function MarketplaceBrowser({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Reward, vendor, map, currency"
-                className="min-h-11 min-w-0 rounded-md border border-line bg-ink px-3 py-2 text-base text-paper"
+                className="min-h-11 min-w-0 app-control text-base text-paper"
               />
             </label>
             <button
@@ -469,7 +470,7 @@ export function MarketplaceBrowser({
                     onChange={(event) =>
                       navigate({ currency: event.target.value || null }, { resetPage: true })
                     }
-                    className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
+                    className="app-control text-paper"
                   >
                     <option value="">
                       {filters.coinOnly || filters.source === "trading-post"
@@ -491,7 +492,7 @@ export function MarketplaceBrowser({
                     onChange={(event) =>
                       navigate({ map: event.target.value || null }, { resetPage: true })
                     }
-                    className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
+                    className="app-control text-paper"
                   >
                     <option value="">Any map or mode</option>
                     {mapOptions.map((map) => (
@@ -508,7 +509,7 @@ export function MarketplaceBrowser({
                     onChange={(event) =>
                       navigate({ activities: event.target.value }, { resetPage: true })
                     }
-                    className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
+                    className="app-control text-paper"
                   >
                     <option value="mine">My Activities</option>
                     <option value="all">All Activities</option>

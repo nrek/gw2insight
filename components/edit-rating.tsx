@@ -87,7 +87,7 @@ export function EditRating({ id, title, rating }: { id: string; title: string; r
             <button
               type="submit"
               disabled={busy}
-              className="rounded-md bg-brass px-4 py-2 font-semibold text-ink"
+              className="app-action px-4"
             >
               {busy ? "Saving…" : "Save goal"}
             </button>

@@ -1,3 +1,4 @@
+import { MobilePageTitle } from "@/components/page-title";
 import Link from "next/link";
 import { IngredientTree } from "@/components/ingredient-tree";
 import { ItemChip } from "@/components/item-chip";
@@ -53,14 +54,14 @@ export default async function ForgePage({
 
   return (
     <section className="mx-auto max-w-3xl">
-      <h1 className="font-display text-4xl text-paper md:hidden">Mystic Forge</h1>
+      <MobilePageTitle>Mystic Forge</MobilePageTitle>
       <form action="/forge" className="mt-4">
         <label className="grid gap-1 text-sm">
           Output search
           <input
             name="q"
             defaultValue={q}
-            className="rounded-md border border-line bg-ink px-3 py-2"
+            className="app-control"
           />
         </label>
       </form>
@@ -120,7 +121,7 @@ function ForgeGroup({
             match.recipe.outputItemId != null ? catalog.get(match.recipe.outputItemId) : undefined;
           const shortSlots = match.slots.filter((slot) => slot.short > 0);
           return (
-            <li key={match.recipe.id} className="rounded-xl border border-line bg-panel px-4 py-4">
+            <li key={match.recipe.id} className="app-frame p-4">
               <div className="flex items-start justify-between gap-3">
                 <h3 className="flex min-w-0 items-center gap-2.5 font-display text-2xl">
                   {match.recipe.outputItemId != null ? (

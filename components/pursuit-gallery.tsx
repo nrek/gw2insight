@@ -82,7 +82,7 @@ export function PursuitGallery({
               >
                 <span
                   className={
-                    index === i ? "h-2 w-6 rounded-full bg-brass" : "size-2 rounded-full bg-line"
+                    index === i ? "h-2 w-6 rounded-full bg-action" : "size-2 rounded-full bg-line"
                   }
                 />
               </button>

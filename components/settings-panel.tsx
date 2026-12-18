@@ -1,5 +1,6 @@
 "use client";
 
+import { MobilePageTitle } from "@/components/page-title";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { TimeAgo } from "@/components/relative-time";
@@ -69,7 +70,7 @@ export function SettingsPanel({
     <div className="mx-auto flex max-w-3xl flex-col gap-8">
       <section>
         <p className="text-xs tracking-[0.18em] text-brass uppercase">{profile.name}</p>
-        <h1 className="mt-2 font-display text-4xl md:hidden">Settings</h1>
+        <MobilePageTitle className="mt-2">Settings</MobilePageTitle>
         <p className="mt-3 max-w-xl text-lg text-mute">
           This ArenaNet key belongs to {profile.name} and stays on this computer.
         </p>
@@ -81,7 +82,7 @@ export function SettingsPanel({
         </p>
       ) : null}
 
-      <form onSubmit={saveKey} className="rounded-xl border border-line px-4 py-4">
+      <form onSubmit={saveKey} className="app-panel p-4">
         <h2 className="font-display text-2xl">API key</h2>
         <p className="mt-2 text-sm text-mute">
           {profile.hasApiKey
@@ -114,7 +115,7 @@ export function SettingsPanel({
             type={showKey ? "text" : "password"}
             autoComplete="off"
             spellCheck={false}
-            className="rounded-md border border-line bg-ink px-3 py-2 text-sm text-paper outline-none focus:border-brass"
+            className="app-control text-sm text-paper outline-none focus:border-brass"
           />
         </label>
         <label className="mt-3 flex items-center gap-2 text-sm text-mute">
@@ -129,7 +130,7 @@ export function SettingsPanel({
           <button
             type="submit"
             disabled={pending !== null || !apiKey.trim()}
-            className="rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink disabled:opacity-50"
+            className="app-action text-sm"
           >
             {pending === "save" ? "Checking…" : "Save API key"}
           </button>

@@ -90,7 +90,7 @@ export function ExploreCard({
   const isCollection = facet.id.startsWith("collection-");
 
   return (
-    <article className="rounded-xl border border-line bg-panel p-5">
+    <article className="app-panel panel-inset p-5">
       <p className="text-xs tracking-[0.16em] text-brass uppercase">{facet.group}</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <h2 className="font-display text-4xl text-paper">{title}</h2>
@@ -136,7 +136,7 @@ export function ExploreCard({
               type="button"
               disabled={pending !== null}
               onClick={() => void save(false)}
-              className="rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
+              className="app-action text-sm"
             >
               {pending === "add" ? "Adding…" : "Add to Hit List"}
             </button>
@@ -204,7 +204,7 @@ export function ExploreCard({
                       }
                       onClick={() => void toggle(saved)}
                       className={`mt-0.5 grid scroll-my-24 h-5 w-5 shrink-0 place-items-center rounded-[3px] border border-brass text-xs disabled:opacity-60 ${
-                        saved.done ? "bg-brass text-ink" : "bg-transparent text-transparent"
+                        saved.done ? "bg-action text-ink" : "bg-transparent text-transparent"
                       }`}
                     >
                       ✓

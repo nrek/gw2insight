@@ -1,5 +1,6 @@
 "use client";
 
+import { LOOKBACK_MS, timelinePercent, TimelineRuler } from "./timeline-ruler";
 import { useClock } from "@/components/relative-time";
 import { useState } from "react";
 import {
@@ -9,15 +10,6 @@ import {
   type BossSchedule,
   type TimelineMarker,
 } from "@/lib/insight/events";
-
-/** The chart previews this much of the recent past before the Now line. */
-const LOOKBACK_MS = 5 * 60_000;
-const TOTAL_MS = LOOKBACK_MS + TIMELINE_WINDOW_MS;
-
-/** Horizontal position (0–100) of an offset-from-now inside the chart. */
-function pct(msFromNow: number) {
-  return ((msFromNow + LOOKBACK_MS) / TOTAL_MS) * 100;
-}
 
 /**
  * Real-time horizontal view of the next two hours (plus a five-minute
@@ -40,23 +32,15 @@ export function EventTimeline({
   const events = markers.filter((marker) => marker.kind === "event");
 
   return (
-    <div className="mt-4 rounded-xl border border-line bg-panel px-4 py-3">
+    <div className="mt-4 app-frame px-4 py-3">
       <div className="relative">
         {/* z-10 lifts the line above the opaque track backgrounds; labels and tooltips are later z-10 siblings, so they still paint over it. */}
         <div
           aria-hidden
           className="absolute inset-y-0 z-10 w-px bg-bronze-muted"
-          style={{ left: `${pct(0)}%` }}
+          style={{ left: `${timelinePercent(0)}%` }}
         />
-        <div className="relative h-4 text-xs text-mute">
-          <span className="absolute -translate-x-1/2 bg-panel px-1" style={{ left: `${pct(0)}%` }}>
-            Now
-          </span>
-          <span className="absolute -translate-x-1/2" style={{ left: `${pct(3_600_000)}%` }}>
-            +1h
-          </span>
-          <span className="absolute right-0">+2h</span>
-        </div>
+        <TimelineRuler />
         <Track label="World bosses" markers={bosses} now={now} />
         <Track label="World events" markers={events} now={now} />
       </div>
@@ -107,11 +91,11 @@ function Track({ label, markers, now }: { label: string; markers: TimelineMarker
       <div className="relative mt-1 h-9 rounded-md border border-line/60 bg-ink">
         <div
           className="absolute inset-y-0 w-px bg-line/60"
-          style={{ left: `${pct(3_600_000)}%` }}
+          style={{ left: `${timelinePercent(3_600_000)}%` }}
           aria-hidden
         />
         {markers.map((marker) => {
-          const percent = Math.min(100, Math.max(0, pct(marker.msUntil)));
+          const percent = Math.min(100, Math.max(0, timelinePercent(marker.msUntil)));
           return (
             <button
               type="button"
@@ -132,7 +116,7 @@ function Track({ label, markers, now }: { label: string; markers: TimelineMarker
               className="absolute top-1/2 z-20 grid h-9 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded focus-visible:z-30"
               style={{ left: `${percent}%` }}
             >
-              <span className="block h-3 w-3 rounded-full border border-ink bg-brass" aria-hidden />
+              <span className="block h-3 w-3 rounded-full border border-ink bg-action" aria-hidden />
               <span className="sr-only">{countdownText(marker, now)}</span>
             </button>
           );

@@ -116,7 +116,7 @@ export default async function MasteryPage({
             ? EVENT_CATALOG.find((entry) => entry.id === row.linkedBossId)
             : null;
           return (
-            <li key={row.achievementId} className="rounded-xl border border-line bg-panel p-4">
+            <li key={row.achievementId} className="app-frame p-4">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tracking-wide uppercase ${statusBadgeTone(row.status)}`}
@@ -269,7 +269,7 @@ function statusDotTone(status: MasteryStatus) {
     case "eligible":
       return "bg-selection";
     case "in-progress":
-      return "bg-brass";
+      return "bg-action";
     case "complete":
       return "bg-action";
     case "gated":

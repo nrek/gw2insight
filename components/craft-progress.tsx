@@ -56,7 +56,7 @@ function Gauge({
         className="h-1.5 w-20 max-w-full shrink-0 overflow-hidden rounded-full bg-line"
       >
         <span
-          className={`block h-full rounded-full ${completed ? "bg-bronze-muted" : "bg-brass"}`}
+          className={`block h-full rounded-full ${completed ? "bg-bronze-muted" : "bg-action"}`}
           style={{ width: `${percent}%` }}
         />
       </span>

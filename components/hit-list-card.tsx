@@ -94,7 +94,7 @@ export function HitListCard({
           : `Current rating ${goal.currentRating} · ${goal.targetRating} target`;
 
   return (
-    <article className={embedded ? "min-w-0" : "relative rounded-xl border border-line px-4 py-4"}>
+    <article className={embedded ? "min-w-0" : "relative app-panel p-4"}>
       {!embedded && (
         <>
           {savedId && goal.targetRating != null && (
@@ -164,7 +164,7 @@ export function HitListCard({
                     >
                       <span
                         aria-hidden
-                        className={`grid size-5 place-items-center rounded border border-brass group-hover:ring-2 group-hover:ring-brass/30 ${step.done ? "bg-brass text-ink" : "text-brass"}`}
+                        className={`grid size-5 place-items-center rounded border border-brass group-hover:ring-2 group-hover:ring-brass/30 ${step.done ? "bg-action text-ink" : "text-brass"}`}
                       >
                         {step.done ? "✓" : null}
                       </span>

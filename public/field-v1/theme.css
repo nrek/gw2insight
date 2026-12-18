@@ -275,10 +275,10 @@ body[data-field] {
   --panel-inset: clamp(1rem, 1.35vw, 1.25rem);
   overflow-wrap: anywhere;
 }
-.field-shell main :where(section, article, form, div, aside).rounded-xl.border-line.bg-panel {
+.field-shell main :is(.app-panel, .app-frame) {
   border-radius: 0.875rem;
 }
-.field-shell main :where(section, article, form, div, aside).rounded-xl.bg-panel:is(.p-4, .p-5, .p-6) {
+.field-shell main .panel-inset {
   padding: var(--panel-inset);
 }
 .field-shell main :where(p, li, dd) {
@@ -512,7 +512,7 @@ body[data-field] {
 .field-card:has(.field-facts[open]) .mt-auto {
   margin-top: 0;
 }
-.field-card :is(button, a).bg-brass {
+.field-card .app-action {
   background: none;
   color: var(--mint);
   font-size: 16px;

@@ -72,7 +72,7 @@ export function ExploreBoard({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search goals or items"
-            className="w-full rounded-md border border-line bg-ink px-3 py-2 text-base text-paper outline-none focus:border-brass"
+            className="w-full app-control text-base text-paper outline-none focus:border-brass"
           />
         </label>
         <div className="mt-4 flex flex-col gap-4">

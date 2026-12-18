@@ -33,7 +33,7 @@ export function RawMaterialsBoard({
           {rows.map((row) => {
             const refined = catalog.get(row.refinedId);
             return (
-              <article key={row.recipeId} className="rounded-xl border border-line bg-panel p-4">
+              <article key={row.recipeId} className="app-panel panel-inset p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     {row.refinedIcon ? (

@@ -1,3 +1,4 @@
+import { MobilePageTitle } from "@/components/page-title";
 import { EventBoard } from "@/components/event-board";
 import { EventTimeline } from "@/components/event-timeline";
 import { EventTimerStrip } from "@/components/event-timer-strip";
@@ -46,7 +47,7 @@ export default async function EventsPage({
           monitors. Region selector stays flush with the strip's top-right. */}
       <div className="w-full">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 className="font-display text-4xl text-paper md:hidden">World Events</h1>
+          <MobilePageTitle>World Events</MobilePageTitle>
           <div className="ml-auto">
             <QuerySelect
               name="map"
@@ -74,7 +75,7 @@ export default async function EventsPage({
             <input
               name="q"
               defaultValue={q}
-              className="rounded-md border border-line bg-ink px-3 py-2"
+              className="app-control"
             />
           </label>
         </form>

@@ -35,7 +35,7 @@ export function TrackedGoals({ goals }: { goals: TrackedGoal[] }) {
   }
 
   return (
-    <section className="rounded-xl border border-line px-4 py-4">
+    <section className="app-panel p-4">
       <h2 className="text-sm tracking-[0.16em] text-brass uppercase">On your Hit List</h2>
       {error ? <p className="mt-2 text-sm text-bad">{error}</p> : null}
       <ul className="mt-2">

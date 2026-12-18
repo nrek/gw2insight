@@ -14,7 +14,7 @@ export function FeatureDirectory({ entries }: { entries: FeatureDirectoryEntry[]
         {entries.map((entry) => (
           <article
             key={`${entry.title}-${entry.href}`}
-            className="flex flex-col rounded-xl border border-line bg-panel p-5"
+            className="flex flex-col app-panel panel-inset p-5"
           >
             <h2 className="font-display text-2xl text-paper">{entry.title}</h2>
             <p className="mt-2 flex-1 text-sm text-mute">{entry.description}</p>

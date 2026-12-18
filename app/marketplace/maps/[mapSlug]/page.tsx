@@ -55,7 +55,7 @@ export default async function MapPlanningPage({
     : [];
   if (!location)
     return (
-      <section className="rounded-xl border border-line p-6">
+      <section className="app-panel p-6">
         <h1 className="text-xl text-paper">Map not indexed</h1>
         <Link href="/marketplace" className="mt-3 inline-block text-brass underline">
           Back to Marketplace
@@ -77,7 +77,7 @@ export default async function MapPlanningPage({
           <h2 className="font-display text-2xl text-paper">Earn here</h2>
           <div className="mt-3 grid gap-3">
             {sources.map((source) => (
-              <article key={source.id} className="rounded-xl border border-line bg-panel p-4">
+              <article key={source.id} className="app-panel panel-inset p-4">
                 <h3 className="font-semibold text-paper">{source.name}</h3>
                 <p className="mt-1 text-sm text-mute">
                   Pays {currencyById(source.currencyId)?.name ?? `Currency ${source.currencyId}`};{" "}
@@ -99,7 +99,7 @@ export default async function MapPlanningPage({
           <h2 className="font-display text-2xl text-paper">Buy here</h2>
           <div className="mt-3 grid gap-3">
             {offers.map((offer) => (
-              <article key={offer.id} className="rounded-xl border border-line bg-panel p-4">
+              <article key={offer.id} className="app-panel panel-inset p-4">
                 <h3 className="font-semibold text-paper">
                   <Link
                     href={`/marketplace?q=${encodeURIComponent(offer.reward.name)}&mode=all&activities=${view}`}
@@ -126,7 +126,7 @@ export default async function MapPlanningPage({
           <h2 className="font-display text-2xl text-paper">Wishlist progress here</h2>
           <div className="mt-3 grid gap-3">
             {progress.map((entry) => (
-              <article key={entry.goal.id} className="rounded-xl border border-line bg-panel p-4">
+              <article key={entry.goal.id} className="app-panel panel-inset p-4">
                 <Link
                   href={`/wishlist#goal-${entry.goal.id}`}
                   className="font-semibold text-brass underline"

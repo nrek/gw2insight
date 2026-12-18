@@ -1,3 +1,4 @@
+import { MobilePageTitle } from "@/components/page-title";
 import { ExploreBoard, type ExploreBoardItem } from "@/components/explore-board";
 import type { ExploreGoal } from "@/components/explore-card";
 import { getDb } from "@/lib/db";
@@ -49,7 +50,7 @@ export default async function ExplorePage({
 
   return (
     <section>
-      <h1 className="font-display text-4xl md:hidden">Explore Goals</h1>
+      <MobilePageTitle>Explore Goals</MobilePageTitle>
       <p className="max-w-2xl text-fog">
         <a className="text-brass underline" href={weaponsOnly ? "/explore" : "/explore?weapons=1"}>
           {weaponsOnly ? "Show all goals" : "Legendary weapons only"}

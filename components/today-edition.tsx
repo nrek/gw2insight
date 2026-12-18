@@ -107,7 +107,7 @@ export function TodayEdition({
   return (
     <section
       className={
-        fieldEnabled ? "field-edition" : "rounded-xl border border-line bg-panel p-4 sm:p-5"
+        fieldEnabled ? "field-edition" : "app-panel panel-inset p-4 sm:p-5"
       }
       aria-labelledby="today-edition-title"
     >
@@ -404,7 +404,7 @@ function TodayCard({
             type="button"
             onClick={onTrack}
             disabled={pending}
-            className="rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
+            className="app-action text-sm"
           >
             {illustrated && <FieldIcon name="add" />}
             {pending ? "Updating…" : primaryLabel}
@@ -412,7 +412,7 @@ function TodayCard({
         ) : (
           <Link
             href={routeHref}
-            className="inline-flex min-h-11 items-center rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink no-underline"
+            className="inline-flex min-h-11 items-center app-action text-sm no-underline"
           >
             {primaryLabel}
           </Link>

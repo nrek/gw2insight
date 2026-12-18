@@ -33,7 +33,7 @@ export function CharacterSummary({
       : null;
 
   return (
-    <article className="rounded-xl border border-line bg-black px-4 py-4">
+    <article className="app-panel p-4">
       <a
         href={`/characters/${encodeURIComponent(sheet.name)}`}
         className="font-display text-3xl text-paper underline decoration-brass/70 underline-offset-4"

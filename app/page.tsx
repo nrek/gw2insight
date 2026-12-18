@@ -176,7 +176,7 @@ export default async function HomePage() {
     ),
     checklist &&
       (craftFocus ? (
-        <details className="rounded-xl border border-line bg-panel p-4">
+        <details className="app-frame p-4">
           <summary className="cursor-pointer text-sm text-brass">
             Saved checklist and history
           </summary>
@@ -192,7 +192,7 @@ export default async function HomePage() {
     remainingPins.length > 0 && (
       <ul
         aria-label="Pinned goals"
-        className="grid gap-2 rounded-xl border border-line bg-panel p-5 text-sm"
+        className="grid gap-2 app-frame p-5 text-sm"
       >
         {remainingPins.slice(0, 4).map((goal) => {
           const payload = goal.payload as { href?: string; summary?: string } | null;

@@ -24,7 +24,7 @@ export default async function CurrencyPage({
   const currency = currencyById(Number(currencyId));
   if (!currency)
     return (
-      <section className="rounded-xl border border-line bg-panel p-6">
+      <section className="app-panel panel-inset p-6">
         <h1 className="text-xl text-paper">Currency not indexed</h1>
         <p className="mt-2 text-mute">This currency is not covered by the verified catalog yet.</p>
         <Link href="/wallets" className="mt-3 inline-block text-brass underline">
@@ -76,7 +76,7 @@ export default async function CurrencyPage({
           {sources.map((source) => {
             const match = evaluateActivityRequirement(source.requirement, selected, view);
             return (
-              <article key={source.id} className="rounded-xl border border-line bg-panel p-4">
+              <article key={source.id} className="app-panel panel-inset p-4">
                 <div className="flex flex-wrap justify-between gap-2">
                   <h3 className="font-semibold text-paper">{source.name}</h3>
                   <ActivityBadge match={match} />
@@ -109,7 +109,7 @@ export default async function CurrencyPage({
           })}
           {sources.length === 0 ? (
             wikiFallback ? (
-              <article className="rounded-xl border border-line bg-panel p-4">
+              <article className="app-panel panel-inset p-4">
                 <div className="flex flex-wrap justify-between gap-2">
                   <h3 className="font-semibold text-paper">Wiki acquisition guide</h3>
                   <span className="text-xs text-mute">Wiki fallback</span>

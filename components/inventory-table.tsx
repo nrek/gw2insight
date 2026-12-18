@@ -38,7 +38,7 @@ const locations = [
 ] as const;
 
 const control =
-  "w-full min-w-0 rounded-md border border-line bg-ink px-3 py-2 font-normal text-paper focus:border-brass";
+  "w-full min-w-0 app-control font-normal text-paper focus:border-brass";
 
 export function InventoryTable({
   items,
@@ -90,7 +90,7 @@ export function InventoryTable({
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <aside
         aria-label="Inventory filters"
-        className="grid min-w-0 gap-4 rounded-xl border border-line bg-panel p-4 text-sm sm:grid-cols-2 lg:grid-cols-1 lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1"
+        className="grid min-w-0 gap-4 app-frame panel-inset p-4 text-sm sm:grid-cols-2 lg:grid-cols-1 lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1"
       >
         <label className="grid min-w-0 gap-2 font-semibold">
           Search inventory
@@ -189,7 +189,7 @@ export function InventoryTable({
       </aside>
       <section
         aria-labelledby="inventory-title"
-        className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel lg:col-start-1 lg:row-start-1"
+        className="min-w-0 overflow-hidden app-panel lg:col-start-1 lg:row-start-1"
       >
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-4">
           <h2

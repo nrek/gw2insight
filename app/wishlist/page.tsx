@@ -1,3 +1,4 @@
+import { MobilePageTitle } from "@/components/page-title";
 import { DeleteGoalButton } from "@/components/delete-goal-button";
 import Link from "next/link";
 import { ActivityBadge, CostList, OfferLocation } from "@/components/catalog-ui";
@@ -29,7 +30,7 @@ export default async function WishlistPage() {
       totals.set(component.label, (totals.get(component.label) ?? 0) + component.required);
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <h1 className="font-display text-4xl text-paper md:hidden">Wishlist</h1>
+      <MobilePageTitle>Wishlist</MobilePageTitle>
 
       {rows.some((row) =>
         row.components.some(
@@ -48,7 +49,7 @@ export default async function WishlistPage() {
             <article
               id={`goal-${row.goal.id}`}
               key={row.goal.id}
-              className={`rounded-xl border bg-panel p-5 ${row.goal.acquired ? "border-good/40 opacity-70" : "border-line"}`}
+              className={`app-panel panel-inset p-5 ${row.goal.acquired ? "border-good/40 opacity-70" : "border-line"}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -143,7 +144,7 @@ export default async function WishlistPage() {
           );
         })}
         {rows.length === 0 ? (
-          <section className="rounded-xl border border-line bg-panel p-6">
+          <section className="app-panel panel-inset p-6">
             <h2 className="font-display text-2xl text-paper">Nothing saved yet</h2>
 
             <a href="/marketplace" className="mt-3 inline-block text-brass underline">

@@ -1,3 +1,4 @@
+import { MobilePageTitle } from "@/components/page-title";
 import { StepGuide } from "@/components/step-guide";
 import Link from "next/link";
 import { ownedForProfile } from "@/lib/needs";
@@ -79,7 +80,7 @@ export default async function ProgressionPage() {
 
   return (
     <section>
-      <h1 className="mt-2 font-display text-4xl text-paper md:hidden">Progression</h1>
+      <MobilePageTitle className="mt-2">Progression</MobilePageTitle>
       <div className="grid gap-4 @min-[60rem]/workspace:grid-cols-3">
         <Summary
           title="Mounts"
@@ -139,7 +140,7 @@ export default async function ProgressionPage() {
               <details
                 id={`mount-${mount.id}`}
                 key={mount.id}
-                className="group rounded-xl border border-line bg-panel p-4 open:border-brass/60"
+                className="group app-frame p-4 open:border-brass/60"
               >
                 <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                   <div className="flex items-start gap-3">
@@ -274,7 +275,7 @@ export default async function ProgressionPage() {
             {collectionCards.map((collection) => (
               <article
                 key={collection.facetId}
-                className="rounded-xl border border-line bg-panel p-5"
+                className="app-panel panel-inset p-5"
               >
                 <div className="flex items-start gap-3">
                   {collectionById.get(Number(collection.facetId.slice("collection-".length)))
@@ -317,7 +318,7 @@ export default async function ProgressionPage() {
             ))}
           </div>
         ) : (
-          <div className="mt-4 rounded-xl border border-line bg-panel p-5 text-sm text-mute">
+          <div className="mt-4 app-frame panel-inset p-5 text-sm text-mute">
             {Array.isArray(achievementProgress)
               ? "No cached collection is within three recorded objectives."
               : "Sync achievements to see collection progress."}
@@ -403,7 +404,7 @@ function Summary({
   href: string;
 }) {
   return (
-    <article className="rounded-xl border border-line bg-panel p-4">
+    <article className="app-panel panel-inset p-4">
       <p className="text-sm text-mute">{title}</p>
       <p className="mt-1 text-xl text-paper">{value}</p>
       <Link href={href} className="mt-3 inline-block text-sm text-brass underline">
@@ -425,7 +426,7 @@ function ModeCard({
   href?: string;
 }) {
   return (
-    <article className="rounded-xl border border-line bg-panel p-5">
+    <article className="app-panel panel-inset p-5">
       <h3 className="font-display text-2xl text-paper">{title}</h3>
       <p className="mt-2 text-sm text-brass">{state}</p>
       <p className="mt-2 text-sm text-mute">{next}</p>

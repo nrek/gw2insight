@@ -8,7 +8,7 @@ export function HallBoard({ focus }: { focus: HallFocus }) {
         {focus.shortWins.length > 0 ? (
           <div className="mt-3 flex flex-col gap-3">
             {focus.shortWins.map((row) => (
-              <article key={row.id} className="rounded-xl border border-line px-4 py-4">
+              <article key={row.id} className="app-panel p-4">
                 <h3 className="font-display text-2xl">{row.title}</h3>
                 <p className="mt-1 text-sm text-mute">
                   {row.detail}
@@ -26,7 +26,7 @@ export function HallBoard({ focus }: { focus: HallFocus }) {
           <h2 className="text-lg font-semibold text-paper">Not measurable yet</h2>
           <div className="mt-3 flex flex-col gap-3">
             {focus.unknown.map((row) => (
-              <article key={row.id} className="rounded-xl border border-line px-4 py-4">
+              <article key={row.id} className="app-panel p-4">
                 <h3 className="font-display text-2xl">{row.title}</h3>
                 <p className="mt-1 text-sm text-mute">{row.detail}</p>
               </article>

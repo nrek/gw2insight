@@ -48,7 +48,7 @@ export function HitListBuilder({ saved = {} }: { saved?: Record<string, string> 
   }
 
   return (
-    <section className="rounded-xl border border-line bg-panel p-5">
+    <section className="app-panel panel-inset p-5">
       <form onSubmit={add} className="flex flex-wrap items-end gap-3">
         <label className="grid min-w-0 flex-[1_1_16rem] gap-2">
           <span className="text-lg font-semibold text-paper">What do you want to work on?</span>
@@ -59,7 +59,7 @@ export function HitListBuilder({ saved = {} }: { saved?: Record<string, string> 
             placeholder="e.g. Armorsmith to 400 or Bolt"
             maxLength={160}
             required
-            className="min-h-11 w-full min-w-0 rounded-md border border-line bg-ink px-3 py-2 text-base text-paper outline-none placeholder:text-mute focus:border-brass"
+            className="min-h-11 w-full min-w-0 app-control text-base text-paper outline-none placeholder:text-mute focus:border-brass"
           />
         </label>
         {existing ? (
@@ -73,7 +73,7 @@ export function HitListBuilder({ saved = {} }: { saved?: Record<string, string> 
           <button
             type="submit"
             disabled={pending || !prompt.trim()}
-            className="min-h-11 w-full rounded-md sm:w-fit bg-brass px-4 py-2 text-sm font-semibold text-ink disabled:opacity-60"
+            className="min-h-11 w-full app-action sm:w-fit px-4 text-sm"
           >
             {pending ? "Adding…" : "Add to Hit List"}
           </button>

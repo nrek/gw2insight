@@ -1,26 +1,11 @@
 "use client";
 
+import { LOOKBACK_MS, timelinePercent, TimelineRuler, timerTicks } from "./timeline-ruler";
 import { useClock } from "@/components/relative-time";
 import { TipBubble } from "@/components/tip-bubble";
 import { TIMELINE_WINDOW_MS } from "@/lib/insight/events";
 import { timerRows, type TimerSlice } from "@/lib/insight/event-timers";
 import { wikiPageUrl } from "@/lib/wiki";
-
-/** The chart previews this much of the recent past before the Now line. */
-const LOOKBACK_MS = 5 * 60_000;
-const TOTAL_MS = LOOKBACK_MS + TIMELINE_WINDOW_MS;
-/** Fraction (0–1) of an offset-from-now inside the chart. */
-function frac(msFromNow: number) {
-  return (msFromNow + LOOKBACK_MS) / TOTAL_MS;
-}
-
-/** Ruler labels: the first hour in 15-minute steps, then the 2h window end. */
-const TICKS = [
-  { minutes: 15, label: "15m" },
-  { minutes: 30, label: "30m" },
-  { minutes: 45, label: "45m" },
-  { minutes: 60, label: "1h" },
-];
 
 /** Desktop row labels occupy this left column; tracks start after it. */
 const LABEL_COLUMN = "7.5rem";
@@ -34,10 +19,10 @@ const LABEL_COLUMN = "7.5rem";
 export function EventTimerStrip({ region, initialNow }: { region: string; initialNow: number }) {
   const now = useClock(initialNow);
   const rows = timerRows(region, now - LOOKBACK_MS, now + TIMELINE_WINDOW_MS);
-  const nowFrac = frac(0);
+  const nowFrac = timelinePercent(0) / 100;
 
   return (
-    <div className="mt-4 rounded-xl border border-line bg-panel px-4 py-3">
+    <div className="mt-4 app-frame px-4 py-3">
       <p className="text-xs tracking-wide text-brass uppercase">Event timers</p>
       <div className="relative mt-2">
         {/* Bronze now line, full chart height. z-10 lifts it above the opaque track
@@ -54,24 +39,7 @@ export function EventTimerStrip({ region, initialNow }: { region: string; initia
           style={{ left: `${nowFrac * 100}%` }}
         />
         <div className="sm:pl-[7.5rem]">
-          <div className="relative h-4 text-xs text-mute">
-            <span
-              className="absolute z-10 -translate-x-1/2 bg-panel px-1"
-              style={{ left: `${nowFrac * 100}%` }}
-            >
-              Now
-            </span>
-            {TICKS.map((tick) => (
-              <span
-                key={tick.label}
-                className="absolute -translate-x-1/2"
-                style={{ left: `${frac(tick.minutes * 60_000) * 100}%` }}
-              >
-                {tick.label}
-              </span>
-            ))}
-            <span className="absolute right-0">2h</span>
-          </div>
+          <TimelineRuler detailed />
         </div>
         {rows.map((row) => (
           <div key={row.id} className="mt-1.5 sm:flex sm:items-center sm:gap-2">
@@ -82,11 +50,11 @@ export function EventTimerStrip({ region, initialNow }: { region: string; initia
             </p>
             {/* No overflow-hidden here: the hover bubble rises above the track. Blocks are already clamped. */}
             <div className="relative mt-0.5 h-7 flex-1 rounded-md border border-line/60 bg-ink sm:mt-0">
-              {TICKS.map((tick) => (
+              {timerTicks.map((tick) => (
                 <div
                   key={tick.label}
                   className={`absolute inset-y-0 w-px ${tick.minutes === 60 ? "bg-line/60" : "bg-line/30"}`}
-                  style={{ left: `${frac(tick.minutes * 60_000) * 100}%` }}
+                  style={{ left: `${timelinePercent(tick.minutes * 60_000)}%` }}
                   aria-hidden
                 />
               ))}
@@ -115,18 +83,16 @@ function timing(slice: TimerSlice, now: number) {
 }
 
 function Block({ slice, now }: { slice: TimerSlice; now: number }) {
-  const windowStart = now - LOOKBACK_MS;
-  const windowEnd = now + TIMELINE_WINDOW_MS;
-  const left = (Math.max(slice.start, windowStart) - windowStart) / TOTAL_MS;
-  const right = (Math.min(slice.end, windowEnd) - windowStart) / TOTAL_MS;
+  const left = Math.max(0, timelinePercent(slice.start - now));
+  const right = Math.min(100, timelinePercent(slice.end - now));
   // A sliver at the window edge renders as a stray letter fragment; skip it.
-  if (right - left < 0.005) return null;
+  if (right - left < 0.5) return null;
   const active = slice.start <= now && now < slice.end;
   const tip = `${slice.name} · ${clock(slice.start)}–${clock(slice.end)} · ${timing(slice, now)}`;
   const [r, g, b] = slice.color ?? [122, 134, 171];
   const style = {
-    left: `${left * 100}%`,
-    width: `${(right - left) * 100}%`,
+    left: `${left}%`,
+    width: `${right - left}%`,
     backgroundColor: `rgba(${r}, ${g}, ${b}, ${active ? 0.3 : 0.14})`,
   };
   const label = (

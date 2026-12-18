@@ -40,7 +40,7 @@ export function AddToWishlist({ offerId, rewardName }: { offerId: string; reward
         aria-label={`Add ${rewardName} to Wishlist`}
         disabled={pending}
         onClick={() => void add()}
-        className="w-full rounded-md bg-brass px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60"
+        className="w-full app-action text-sm"
       >
         {pending ? "Saving…" : "Add to Wishlist"}
       </button>
@@ -106,7 +106,7 @@ export function WishlistGoalActions({
             max={9999}
             value={quantity}
             onChange={(event) => setQuantity(event.target.value)}
-            className="w-28 rounded-md border border-line bg-ink px-3 py-2 text-paper"
+            className="w-28 app-control text-paper"
           />
         </label>
         <button
@@ -131,7 +131,7 @@ export function WishlistGoalActions({
             <select
               value={selectedOffer}
               onChange={(event) => setSelectedOffer(event.target.value)}
-              className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
+              className="app-control text-paper"
             >
               {alternatives.map((offer) => (
                 <option key={offer.id} value={offer.id}>

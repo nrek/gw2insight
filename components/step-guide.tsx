@@ -78,7 +78,7 @@ function Progress({ scope, steps, observed = 0, finish, checklist }: Props) {
         {next && (
           <button
             type="button"
-            className="rounded-md bg-brass px-3 py-2 font-semibold text-ink"
+            className="app-action"
             onClick={() => save({ ...marks, [next.id]: Date.now() })}
           >
             {checklist ? "✓ Mark done" : "Done · What’s next?"}

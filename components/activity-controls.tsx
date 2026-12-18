@@ -158,7 +158,7 @@ export function ActivityControls({
         </button>
       </div>
       {open ? (
-        <div className="absolute right-0 z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-line bg-panel p-4 shadow-2xl">
+        <div className="absolute right-0 z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] app-frame panel-inset p-4 shadow-2xl">
           <p className="text-sm text-mute">
             These choices shape Wallets, Marketplace, Wishlist, and Hit List suggestions.
           </p>

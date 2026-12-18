@@ -36,7 +36,7 @@ export function QuerySelect({
           else next.delete(name);
           router.push(next.size ? `${pathname}?${next}` : pathname);
         }}
-        className="rounded-md border border-line bg-ink px-3 py-2 text-paper"
+        className="app-control text-paper"
       >
         {groups
           ? groups.map((group) => (

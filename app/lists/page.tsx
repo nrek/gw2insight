@@ -1,3 +1,4 @@
+import { MobilePageTitle } from "@/components/page-title";
 import { hitListHref, savedGoalLinks } from "@/lib/hit-list-href";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -132,9 +133,9 @@ export default async function HitListPage({
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <h1 className="font-display text-4xl md:hidden">Hit List</h1>
+      <MobilePageTitle>Hit List</MobilePageTitle>
       {active && level ? (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-brass/50 bg-panel p-4">
+        <section className="flex flex-wrap items-center justify-between gap-4 app-panel border-brass/50 panel-inset p-4">
           {draft &&
           source?.hasActor &&
           rating != null &&

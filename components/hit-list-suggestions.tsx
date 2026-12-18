@@ -51,7 +51,7 @@ export function HitListSuggestions({
   }
 
   return (
-    <details className="rounded-xl border border-line bg-panel p-4">
+    <details className="app-frame p-4">
       <summary className="cursor-pointer font-semibold text-paper">Suggestions</summary>
       {added && savedGoalIds.includes(added.id) ? (
         <p role="status" className="mt-2 text-sm text-fog">
@@ -99,7 +99,7 @@ export function HitListSuggestions({
                     type="button"
                     disabled={pending !== null || refreshing}
                     onClick={() => void add(item)}
-                    className="w-fit rounded-md bg-brass px-3 py-2 font-semibold text-ink disabled:opacity-60"
+                    className="w-fit app-action"
                   >
                     {pending === item.facetId ? "Adding…" : "Add to Hit List"}
                   </button>

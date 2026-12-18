@@ -1,3 +1,4 @@
+import { MobilePageTitle } from "@/components/page-title";
 import { CharacterSummary } from "@/components/character-summary";
 import { characterSheets } from "@/lib/character-sheet";
 import { className, loadGuildMark, loadSpecializations } from "@/lib/character-display";
@@ -27,7 +28,7 @@ export default async function CharactersPage() {
 
   return (
     <section className="mx-auto max-w-6xl">
-      <h1 className="mt-2 font-display text-4xl text-paper md:hidden">Characters</h1>
+      <MobilePageTitle className="mt-2">Characters</MobilePageTitle>
       {!active ? <p className="mt-4 text-lg text-mute">Create a profile in Settings.</p> : null}
       {active && !active.hasApiKey ? (
         <p className="mt-4 text-lg text-mute">Add an ArenaNet key in Settings before syncing.</p>

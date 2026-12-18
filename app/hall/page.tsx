@@ -1,3 +1,4 @@
+import { MobilePageTitle } from "@/components/page-title";
 import { HallBoard } from "@/components/hall-board";
 import { getDb } from "@/lib/db";
 import { buildHallFocus } from "@/lib/hom";
@@ -21,7 +22,7 @@ export default async function HallPage() {
 
   return (
     <section className="mx-auto max-w-3xl">
-      <h1 className="font-display text-4xl text-paper md:hidden">Hall of Monuments</h1>
+      <MobilePageTitle>Hall of Monuments</MobilePageTitle>
       <HallBoard focus={focus} />
     </section>
   );

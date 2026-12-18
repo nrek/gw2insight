@@ -84,7 +84,7 @@ export default async function CharacterGearPage({ params }: { params: Promise<{ 
         </div>
       </div>
       <div className="mt-5 grid items-start gap-4 @min-[52rem]/workspace:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section className="rounded-xl border border-line bg-panel p-5">
+        <section className="app-panel panel-inset p-5">
           <h2 className="font-display text-3xl text-paper">Equipment &amp; upgrades</h2>
           <ul className="mt-4 grid max-h-80 gap-2 overflow-y-auto text-sm">
             {[...new Set(ids)].map((id) => {
@@ -115,7 +115,7 @@ export default async function CharacterGearPage({ params }: { params: Promise<{ 
             })}
           </ul>
         </section>
-        <section className="rounded-xl border border-line bg-panel p-5">
+        <section className="app-panel panel-inset p-5">
           <h2 className="font-display text-3xl text-paper">Story Journal</h2>
           <p className="mt-2 text-sm text-mute">Story checkpoints are tracked manually.</p>
           <Link

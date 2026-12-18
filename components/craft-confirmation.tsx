@@ -112,7 +112,7 @@ export function CraftConfirmation({
             <button
               type="submit"
               disabled={!ready || busy}
-              className="min-h-11 rounded-md bg-brass px-4 py-2 text-sm font-medium text-ink disabled:opacity-60"
+              className="min-h-11 app-action px-4 text-sm font-medium"
             >
               {busy ? "Updating…" : "Mark batch complete"}
             </button>
