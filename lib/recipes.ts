@@ -23,6 +23,7 @@ export async function loadRefinements(
   db: DatabaseSync,
   items: InventoryItem[],
   ownedOverride?: Map<number, number>,
+  lookupBudget = SEARCH_LIMIT * 2,
 ): Promise<RefinementBoard> {
   const owned = ownedOverride ?? new Map<number, number>();
   const seeds: number[] = [];
@@ -38,8 +39,14 @@ export async function loadRefinements(
 
   let pending = 0;
   const recipeIds = new Set<number>();
+  // Limit cold lookups to two waves per visit. Cached materials always participate.
+  let budget = lookupBudget;
   await mapPool(seeds, SEARCH_LIMIT, async (itemId) => {
     const cached = readInput(db, itemId);
+    if (cached === null && budget-- <= 0) {
+      pending++;
+      return;
+    }
     const ids = cached ?? (await searchInput(itemId));
     if (ids === null) {
       pending += 1;
@@ -137,9 +144,8 @@ async function searchInput(itemId: number) {
 }
 
 async function ensureRecipes(db: DatabaseSync, ids: number[]) {
-  const missing = ids.filter(
-    (id) => !db.prepare("SELECT id FROM recipe_records WHERE id = ?").get(id),
-  );
+  const cached = db.prepare("SELECT id FROM recipe_records WHERE id = ?");
+  const missing = ids.filter((id) => !cached.get(id));
   for (let index = 0; index < missing.length; index += 100) {
     const chunk = missing.slice(index, index + 100);
     const parsed = await fetchRecipes(chunk);
@@ -248,7 +254,7 @@ async function ensureCatalog(db: DatabaseSync, ids: number[]) {
 /** Load catalog rows for these items, fetching and caching any that are missing. */
 export async function ensureItems(db: DatabaseSync, ids: number[]) {
   const known = loadCatalog(db, ids);
-  const missing = ids.filter((id) => !known.has(id));
+  const missing = [...new Set(ids)].filter((id) => !known.has(id));
   if (missing.length === 0) return known;
   const fetched: Parameters<typeof saveCatalogItems>[1] = [];
   for (let index = 0; index < missing.length; index += 100) {

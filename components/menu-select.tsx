@@ -74,7 +74,7 @@ export function MenuSelect({
           id={listId}
           role="listbox"
           aria-label={label}
-          className="absolute right-0 z-20 mt-2 min-w-full overflow-hidden rounded-md border border-line bg-overlay py-1 shadow-lg"
+          className="absolute right-0 z-20 mt-2 min-w-full max-h-[55dvh] overflow-y-auto overscroll-contain rounded-md border border-line bg-overlay py-1 shadow-lg"
         >
           {options.map((option) => {
             const selected = option.value === current?.value;

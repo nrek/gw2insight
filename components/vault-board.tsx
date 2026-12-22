@@ -1,3 +1,4 @@
+import { SIM_PREFIX } from "@/lib/constants";
 import { StepGuide } from "./step-guide";
 import { vaultSteps } from "@/lib/guide";
 import { VaultCountdown } from "@/components/vault-countdown";
@@ -30,7 +31,7 @@ export function VaultBoard({
   return (
     <section className="app-panel p-4">
       <h2 className="font-display text-3xl text-paper">Wizard&apos;s Vault</h2>
-      {!hasApiKey ? (
+      {!hasApiKey && !profileId?.startsWith(SIM_PREFIX) ? (
         <p className="mt-3 text-sm text-mute">Add an ArenaNet key to load these.</p>
       ) : null}
       <div className={columns ? "grid gap-x-6 @min-[42rem]/workspace:grid-cols-2" : undefined}>

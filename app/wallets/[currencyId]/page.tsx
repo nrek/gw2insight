@@ -1,3 +1,7 @@
+import { SpendingIdeas } from "@/components/spending-ideas";
+import { listWishlistGoals } from "@/lib/wishlist";
+import { spendingIdeas } from "@/lib/spending";
+import { pursuitMaterials } from "@/lib/pursuit-materials";
 import Link from "next/link";
 import { ActivityBadge, CurrencyIcon } from "@/components/catalog-ui";
 import {
@@ -45,6 +49,19 @@ export default async function CurrencyPage({
   const offers = VENDOR_OFFERS.filter((offer) =>
     offer.costs.some((cost) => cost.kind === "currency" && cost.currencyId === currency.id),
   );
+  const goals = profile ? listWishlistGoals(db, profile.id) : [];
+  const materials =
+    profile && wallet?.itemsComplete
+      ? await pursuitMaterials(db, profile.id, wallet.items)
+      : new Map<number, string>();
+  const wishes = new Map(goals.filter((g) => !g.acquired).map((g) => [g.rewardId, g]));
+  const acquired = new Set(
+    goals.filter((g) => g.acquired && !wishes.has(g.rewardId)).map((g) => g.rewardId),
+  );
+
+  const ideas = wallet
+    ? spendingIdeas(offers, wallet, selected, wishes, acquired, materials, view)
+    : [];
   return (
     <div className="mx-auto max-w-5xl py-4 md:py-0">
       <Link href="/wallets" className="text-sm text-brass underline">
@@ -143,6 +160,7 @@ export default async function CurrencyPage({
             Open Marketplace
           </Link>
         </div>
+        {wallet && <SpendingIdeas currency={currency} ideas={ideas} />}
         <p className="mt-2 text-sm text-mute">
           {offers.length} indexed offer{offers.length === 1 ? "" : "s"} use this currency.
         </p>

@@ -106,9 +106,7 @@ export function TodayEdition({
 
   return (
     <section
-      className={
-        fieldEnabled ? "field-edition" : "app-panel panel-inset p-4 sm:p-5"
-      }
+      className={fieldEnabled ? "field-edition" : "app-panel panel-inset p-4 sm:p-5"}
       aria-labelledby="today-edition-title"
     >
       {fieldEnabled ? (
@@ -355,8 +353,20 @@ function TodayCard({
       </div>
       <h4 className="mt-2 text-lg font-semibold text-paper">{item.title}</h4>
       <p className="mt-1 text-sm text-fog">{item.action}</p>
+      {item.wiki && (
+        <a
+          className="inline-block py-2 text-sm text-brass underline"
+          href={item.wiki}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Achievement wiki
+        </a>
+      )}
       <details open={!fieldEnabled} className="field-facts">
-        <summary className={fieldEnabled ? "cursor-pointer" : "hidden"}>Details</summary>
+        <summary className={fieldEnabled ? "cursor-pointer min-h-11 py-3" : "hidden"}>
+          Details
+        </summary>
         <dl className="mt-3 grid gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
           {item.explanation && <Fact label="Why" value={item.explanation} />}
           {item.remaining.effort !== null &&
@@ -400,12 +410,7 @@ function TodayCard({
       </details>
       <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
         {item.tracking && !item.intent.tracked ? (
-          <button
-            type="button"
-            onClick={onTrack}
-            disabled={pending}
-            className="app-action text-sm"
-          >
+          <button type="button" onClick={onTrack} disabled={pending} className="app-action text-sm">
             {illustrated && <FieldIcon name="add" />}
             {pending ? "Updating…" : primaryLabel}
           </button>

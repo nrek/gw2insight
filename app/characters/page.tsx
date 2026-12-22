@@ -30,7 +30,7 @@ export default async function CharactersPage() {
     <section className="mx-auto max-w-6xl">
       <MobilePageTitle className="mt-2">Characters</MobilePageTitle>
       {!active ? <p className="mt-4 text-lg text-mute">Create a profile in Settings.</p> : null}
-      {active && !active.hasApiKey ? (
+      {active && !active.hasApiKey && !snapshot?.payload ? (
         <p className="mt-4 text-lg text-mute">Add an ArenaNet key in Settings before syncing.</p>
       ) : null}
       {active?.hasApiKey && !snapshot?.payload ? (

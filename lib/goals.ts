@@ -190,12 +190,20 @@ export function createGoalFromFacet(
     { id: string } | undefined;
   if (!profile) throw new ProfileError("Choose a profile first.", 400);
   const recommendation = recommendationFor(db, profileId, facetId);
+  if (facetId === "achievement-note" && recommendation?.achievementId)
+    return createGoalFromFacet(
+      db,
+      profileId,
+      "collection-" + recommendation.achievementId,
+      options,
+    );
   if (recommendation?.progress === "done" && facetId.startsWith("collection-"))
     throw new ProfileError("This collection is already complete.", 409);
   if (
     recommendation?.progress === "done" &&
     (facetId.startsWith("weapon-") ||
       facetId === "mounts-note" ||
+      facetId === "mastery-note" ||
       facetId === "craft-armorsmith-400")
   )
     throw new ProfileError("This goal is already complete.", 409);
@@ -326,8 +334,9 @@ export function updateGoalRating(db: DatabaseSync, profileId: string, id: string
   if (target === goal.targetRating) return;
   const title = `${goal.discipline} to ${target}`;
   // A fixed Explore milestone no longer describes a customized goal.
-  db.prepare("UPDATE goals SET title = ?, prompt = ?, target_rating = ?, facet_id = NULL WHERE id = ? AND profile_id = ?")
-    .run(title, title, target, id, profileId);
+  db.prepare(
+    "UPDATE goals SET title = ?, prompt = ?, target_rating = ?, facet_id = NULL WHERE id = ? AND profile_id = ?",
+  ).run(title, title, target, id, profileId);
 }
 
 export function setStepDone(
@@ -372,7 +381,13 @@ export function listGoals(db: DatabaseSync, profileId: string): GoalView[] {
     if (!id || goal.pauseReason) continue;
     let current: Recommendation | null | undefined;
     if (id.startsWith("collection-")) current = (lookup ??= collectionLookup(db, profileId))(id);
-    else if (id === "vault-note" || id === "mounts-note" || id.startsWith("weapon-")) {
+    else if (
+      id === "vault-note" ||
+      id === "achievement-note" ||
+      id === "mastery-note" ||
+      id === "mounts-note" ||
+      id.startsWith("weapon-")
+    ) {
       if (!live) {
         const data = evaluateExploreForProfile(db, profileId);
         live = new Map(

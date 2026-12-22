@@ -16,6 +16,7 @@ export type TodayEvidence = {
 };
 
 export type TodayCandidate = {
+  wiki?: string;
   goalId: string;
   actionId: string;
   kind: TodayCandidateKind;

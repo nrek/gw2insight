@@ -1,3 +1,10 @@
+import { pursuitMaterials } from "../lib/pursuit-materials";
+import { cacheTracks, masteryNeeds } from "../lib/mastery-needs";
+import { MOUNT_ROUTES } from "../lib/progression";
+import { goalDestination } from "../lib/today-candidates";
+import { spendingIdeas } from "../lib/spending";
+import type { VendorOffer } from "../lib/marketplace-catalog";
+import { loadRefinements } from "../lib/recipes";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { saveCharacterSelection } from "../lib/character-context";
@@ -408,4 +415,141 @@ test("Explore reports missing synchronized domains without turning them into zer
   assert.equal(mastery?.blocked, true);
   assert.match(mastery?.why ?? "", /not available/);
   assert.equal(looseEnds, undefined);
+});
+
+test("seasoned accounts stop seeing trained tracks and owned mounts", () => {
+  const db = openDatabase(":memory:");
+  const p = createProfile(db, { name: "seasoned" });
+  cacheTracks(db, [{ id: 11, region: "Tyria", levels: [{ point_cost: 1 }, { point_cost: 2 }] }]);
+  saveSnapshot(db, p.id, "account_masteries", { ok: true, payload: [{ id: 11, level: 2 }] });
+  saveSnapshot(db, p.id, "mount_types", { ok: true, payload: MOUNT_ROUTES.map((m) => m.id) });
+  const board = evaluateExploreForProfile(db, p.id);
+  for (const id of ["mounts-note", "mastery-note"]) {
+    const entry = board.browse.find((i) => i.facetId === id);
+    assert.equal(entry?.progress, "done");
+    assert.deepEqual(entry?.steps, []);
+  }
+  db.close();
+});
+test("mastery deficits use regional balances and require known tiers", () => {
+  const tracks = [{ id: 1, region: "Tyria", costs: [1, 4] }];
+  const trained = [{ id: 1, level: 1 }];
+  assert.equal(masteryNeeds(tracks, trained, []), null);
+  assert.equal(masteryNeeds([], trained, []), null);
+  assert.equal(
+    masteryNeeds(tracks, trained, [
+      { region: "Tyria", earned: 2, spent: 1 },
+      { region: "Jade", earned: 50, spent: 0 },
+    ])?.deficits.get("Tyria"),
+    3,
+  );
+  assert.equal(
+    masteryNeeds(tracks, trained, [{ region: "Tyria", earned: 5, spent: 1 }])?.deficits.size,
+    0,
+  );
+});
+test("a count-only guide tracks the exact achievement through completion", () => {
+  const db = openDatabase(":memory:");
+  const p = createProfile(db, { name: "guide" });
+  db.prepare("INSERT INTO achievement_defs(id,name,bits,requirement) VALUES(?,?,?,?)").run(
+    999999,
+    "A & B",
+    "[]",
+    "Visit both towers",
+  );
+  saveSnapshot(db, p.id, "achievements", {
+    ok: true,
+    payload: [{ id: 999999, current: 1, max: 2, done: false }],
+  });
+  createGoalFromFacet(db, p.id, "achievement-note");
+  const goal = listGoals(db, p.id)[0];
+  assert.equal(goal.facetId, "collection-999999");
+  assert.equal(goal.liveAdvice?.next, "Visit both towers");
+  assert.match(goal.liveAdvice?.wiki ?? "", /A%20%26%20B/);
+  assert.equal(goalDestination(goal).href, "/explore/collection-999999");
+  saveSnapshot(db, p.id, "achievements", {
+    ok: true,
+    payload: [{ id: 999999, current: 2, max: 2, done: true }],
+  });
+  assert.equal(listGoals(db, p.id)[0].pauseReason, "Complete");
+  db.close();
+});
+test("wallet suggestions require every component and fresh evidence", () => {
+  const offer: VendorOffer = {
+    id: "test",
+    reward: { id: "reward", name: "Skin", type: "skin" },
+    vendor: "Merchant",
+    quantity: 1,
+    location: null,
+    costs: [
+      { kind: "currency", currencyId: 2, amount: 5 },
+      { kind: "item", itemId: 9, name: "Ore", amount: 2 },
+    ],
+    requirement: { verified: true, unrestricted: true },
+    availability: "verified",
+    sourceUrl: "",
+    verifiedAt: "",
+  };
+  const wallet = {
+    balances: new Map([[2, 5]]),
+    items: new Map([[9, 1]]),
+    itemsComplete: true,
+    state: "fresh" as const,
+    succeededAt: null,
+    error: null,
+  };
+  const ideas = () =>
+    spendingIdeas(
+      [offer, { ...offer, id: "old", availability: "retired" }],
+      wallet,
+      [],
+      new Map(),
+      new Set(),
+    );
+  assert.equal(ideas().length, 1);
+  assert.equal(ideas()[0].check.eligible, false);
+  wallet.items.set(9, 2);
+  assert.equal(ideas()[0].check.eligible, true);
+  assert.equal(
+    spendingIdeas([offer], { ...wallet, state: "stale" }, [], new Map(), new Set())[0].check
+      .eligible,
+    false,
+  );
+});
+test("cold Workshop visits bound recipe searches across large inventories", async (t) => {
+  const db = openDatabase(":memory:");
+  const fetcher = t.mock.method(globalThis, "fetch", async () => Response.json([]));
+  const items = Array.from({ length: 400 }, (_, id) => ({
+    id: id + 1,
+    materials: 2,
+    bags: null,
+    bank: null,
+    shared: null,
+    name: "Ore",
+    icon: null,
+    rarity: null,
+    description: null,
+    itemType: "CraftingMaterial",
+    vendorValue: null,
+    flags: [],
+  }));
+  const board = await loadRefinements(db, items);
+  assert.equal(board.pending, 388);
+  assert.equal(
+    fetcher.mock.calls.filter((call) => String(call.arguments[0]).includes("recipes/search"))
+      .length,
+    12,
+  );
+  db.close();
+});
+test("active weapon ingredients stay scoped and leave recommendations after unlocking", async () => {
+  const db = openDatabase(":memory:");
+  const p = createProfile(db, { name: "weapon" });
+  const other = createProfile(db, { name: "other" });
+  createGoalFromFacet(db, p.id, "weapon-106273", { focus: true });
+  assert.ok((await pursuitMaterials(db, p.id, new Map())).has(106712));
+  assert.equal((await pursuitMaterials(db, other.id, new Map())).size, 0);
+  saveSnapshot(db, p.id, "legendaryarmory", { ok: true, payload: [{ id: 106273, count: 1 }] });
+  assert.equal((await pursuitMaterials(db, p.id, new Map())).size, 0);
+  db.close();
 });

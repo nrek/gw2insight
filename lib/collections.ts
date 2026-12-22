@@ -1,3 +1,4 @@
+import { achievementWiki } from "./wiki";
 import { weaponInputs } from "./legendary-weapons";
 import type { ExploreStep } from "@/lib/explore";
 
@@ -184,6 +185,8 @@ export function collectionCard(
     );
     return {
       ...result,
+      wiki: achievementWiki(definition.name, definition.sourceUrl),
+      requirement: definition.requirement?.replace(/<[^>]+>/g, "").trim(),
       browseOnly: missing.some(
         ({ bit }) => bit.type === "Item" && bit.id !== null && weaponInputs.has(bit.id),
       ),
@@ -195,22 +198,26 @@ export function collectionCard(
   }
   const remaining = remainingCount(row, definition);
   if (remaining === null || remaining <= 0 || remaining > limit) return null;
+  const requirement = definition?.requirement?.replace(/<[^>]+>/g, "").trim();
   const current = row.current ?? 0;
   const max = row.max ?? current + remaining;
-  return card(
-    row.id,
-    definition?.name ?? `Collection ${row.id}`,
-    remaining,
-    "Unknown",
-    [
-      {
-        group: "Do now",
-        title: "Entries are not listed",
-        detail: `${current} of ${max} is recorded. Individual entries are Unknown.`,
-      },
-    ],
-    current === 0,
-  );
+  return {
+    ...card(
+      row.id,
+      definition?.name ?? `Collection ${row.id}`,
+      remaining,
+      requirement || "Unknown",
+      [
+        {
+          group: "Do now",
+          title: requirement || "Entries are not listed",
+          detail: `${current} of ${max} recorded. Individual objectives are unavailable.`,
+        },
+      ],
+      current === 0,
+    ),
+    wiki: definition ? achievementWiki(definition.name, definition.sourceUrl) : undefined,
+  };
 }
 
 function card(
@@ -222,6 +229,8 @@ function card(
   zero: boolean,
 ) {
   return {
+    wiki: achievementWiki(name),
+    achievementId: id,
     facetId: `collection-${id}`,
     name,
     scope: "account" as const,

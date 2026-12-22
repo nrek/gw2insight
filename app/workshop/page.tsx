@@ -1,3 +1,5 @@
+import { pursuitMaterials } from "@/lib/pursuit-materials";
+import { Suspense } from "react";
 import { MobilePageTitle } from "@/components/page-title";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -63,7 +65,6 @@ export default async function WorkshopPage({
     rating?: string;
   }>;
 }) {
-  const active = await getActiveProfile();
   const {
     view: viewQuery = "make",
     q = "",
@@ -77,6 +78,61 @@ export default async function WorkshopPage({
   const view = VIEWS.some((entry) => entry.id === viewQuery) ? viewQuery : "make";
   const pref: WorkshopPreference =
     prefQuery === "gold" || prefQuery === "steps" ? prefQuery : "own";
+  return (
+    <>
+      <MobilePageTitle>Workshop</MobilePageTitle>
+      <nav aria-label="Workshop views" className="mt-4 flex flex-wrap gap-2">
+        {VIEWS.map((entry) => (
+          <Link
+            prefetch={false}
+            key={entry.id}
+            href={hrefFor(entry.id, q, pref, disciplineQuery, ratingQuery)}
+            className={`rounded-md border px-3 py-2 text-sm ${view === entry.id ? "border-brass bg-canopy text-brass" : "border-line text-paper"}`}
+            aria-current={view === entry.id ? "page" : undefined}
+          >
+            {entry.label}
+          </Link>
+        ))}
+      </nav>
+
+      <Suspense
+        key={JSON.stringify([view, q, pref, disciplineQuery, ratingQuery])}
+        fallback={
+          <p role="status" className="mt-5 text-fog">
+            Checking recipes and materials…
+          </p>
+        }
+      >
+        {WorkshopResults({ view, q, pref, disciplineQuery, ratingQuery }).catch((error) => {
+          console.error("Workshop view failed", view, error);
+          return (
+            <div role="alert" className="mt-4 app-panel p-4">
+              Couldn’t load these recipes. Try another tab or{" "}
+              <a className="underline" href={hrefFor(view, q, pref, disciplineQuery, ratingQuery)}>
+                retry this view
+              </a>
+              .
+            </div>
+          );
+        })}
+      </Suspense>
+    </>
+  );
+}
+async function WorkshopResults({
+  view,
+  q,
+  pref,
+  disciplineQuery,
+  ratingQuery,
+}: {
+  view: string;
+  q: string;
+  pref: WorkshopPreference;
+  disciplineQuery?: string;
+  ratingQuery?: string;
+}) {
+  const active = await getActiveProfile();
   const db = getDb();
   if (goalCatalogDue(db))
     after(async () => {
@@ -100,11 +156,24 @@ export default async function WorkshopPage({
     shared: snapshot.shared?.payload ?? null,
     characterName: context?.characterName ?? null,
   });
-  const inventory = active ? inventoryView(db, rows, "") : null;
+  const priorityItems =
+    active && view === "make"
+      ? await pursuitMaterials(db, active.id, eligible.counts)
+      : new Map<number, string>();
+  const inventory =
+    active && view !== "make" && view !== "discover" ? inventoryView(db, rows, "") : null;
   const refinements =
-    inventory && inventory.items.length > 0
+    ["uses", "within", "pinned"].includes(view) && inventory && inventory.items.length > 0
       ? await loadRefinements(db, inventory.items, eligible.counts)
       : null;
+  if (inventory && refinements?.pending)
+    after(async () => {
+      try {
+        await loadRefinements(db, inventory.items, eligible.counts, refinements.pending);
+      } catch (error) {
+        console.warn("Background recipe refresh failed", error);
+      }
+    });
   const coverageComplete = inventory
     ? inventory.unavailable.length === 0 && inventory.errors.length === 0
     : false;
@@ -114,7 +183,8 @@ export default async function WorkshopPage({
       { bags: item.bags, bank: item.bank, materials: item.materials, shared: item.shared },
     ]),
   );
-  const forge = matchForge(FORGE_CATALOG, eligible.counts);
+  const forge =
+    view === "within" || view === "pinned" ? matchForge(FORGE_CATALOG, eligible.counts) : [];
   const cards = sortWorkshop(
     buildWorkshopCards({
       refinements: refinements?.rows ?? [],
@@ -132,7 +202,10 @@ export default async function WorkshopPage({
   const withinVisible = withinReachCards(cards).filter(
     (card) => !needle || `${card.title} ${card.next}`.toLowerCase().includes(needle),
   );
-  const pinned = active ? listInsightGoals(db, active.id).filter((goal) => goal.pinned) : [];
+  const pinned =
+    active && view === "pinned"
+      ? listInsightGoals(db, active.id).filter((goal) => goal.pinned)
+      : [];
   const recipes = snapshot.recipes;
   const accountRecipes = Array.isArray(recipes?.payload)
     ? recipes.payload.filter((id): id is number => typeof id === "number")
@@ -152,6 +225,7 @@ export default async function WorkshopPage({
   const craftables =
     view === "make"
       ? listCraftables(db, {
+          priorityItems,
           stations: visibleStations,
           counts: eligible.counts,
           known: new Set([...(accountRecipes ?? []), ...(context?.recipeIds ?? [])]),
@@ -275,26 +349,21 @@ export default async function WorkshopPage({
   ) : null;
 
   return (
-    <section>
-      <MobilePageTitle>Workshop</MobilePageTitle>
+    <section className="mt-4">
+      {!!refinements?.pending && (
+        <p role="status" className="text-sm text-mute">
+          Showing cached recipes while checking {refinements.pending} materials.{" "}
+          <a className="underline" href={hrefFor(view, q, pref, disciplineQuery, ratingQuery)}>
+            Refresh results
+          </a>
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-fog">Recipes{recipeCount != null ? ` (${recipeCount})` : ""}</p>
         <Link href="/inventory" className="text-sm text-brass underline">
           Bags, Bank &amp; Materials
         </Link>
       </div>
-      <nav aria-label="Workshop views" className="mt-4 flex flex-wrap gap-2">
-        {VIEWS.map((entry) => (
-          <Link
-            key={entry.id}
-            href={hrefFor(entry.id, q, pref, disciplineQuery, ratingQuery)}
-            className={`rounded-md border px-3 py-2 text-sm ${view === entry.id ? "border-brass bg-canopy text-brass" : "border-line text-paper"}`}
-            aria-current={view === entry.id ? "page" : undefined}
-          >
-            {entry.label}
-          </Link>
-        ))}
-      </nav>
       {view === "within" ? (
         <div className="mt-4 flex flex-wrap gap-2 text-sm">
           {PREFS.map((entry) => (
@@ -316,11 +385,7 @@ export default async function WorkshopPage({
         {ratingQuery ? <input type="hidden" name="rating" value={ratingQuery} /> : null}
         <label className="grid gap-1 text-sm">
           Search by name
-          <input
-            name="q"
-            defaultValue={q}
-            className="app-control"
-          />
+          <input name="q" defaultValue={q} className="app-control" />
         </label>
       </form>
       {view === "uses" ? (
@@ -473,10 +538,12 @@ export default async function WorkshopPage({
           {craftables.rows.map((row) => {
             const output = catalog.get(row.outputItemId);
             return (
-              <article
-                key={`${row.discipline}-${row.recipeId}`}
-                className="app-panel p-4"
-              >
+              <article key={`${row.discipline}-${row.recipeId}`} className="app-panel p-4">
+                {priorityItems.has(row.outputItemId) && (
+                  <p className="mb-2 text-sm text-brass">
+                    For {priorityItems.get(row.outputItemId)}
+                  </p>
+                )}
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="flex min-w-0 items-center gap-2.5 font-display text-2xl">
                     <ItemTip
@@ -585,10 +652,7 @@ export default async function WorkshopPage({
           {discoveries.rows.map((row) => {
             const output = discoveryCatalog.get(row.outputItemId);
             return (
-              <article
-                key={`${row.discipline}-${row.recipeId}`}
-                className="app-panel p-4"
-              >
+              <article key={`${row.discipline}-${row.recipeId}`} className="app-panel p-4">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="flex min-w-0 items-center gap-2.5 font-display text-2xl">
                     <ItemTip

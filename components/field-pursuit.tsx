@@ -5,7 +5,7 @@ import type { TodayItem } from "@/lib/today-inference";
 import { FieldIcon, FieldArt } from "./field-art";
 import { batchCatalog, savedCraftView } from "./craft-batch";
 
-import { hitListDestination } from "@/lib/today-candidates";
+import { goalDestination } from "@/lib/today-candidates";
 import { stepPercent } from "@/lib/field";
 
 function StepProgress({ completed, total }: { completed: number; total: number }) {
@@ -40,11 +40,11 @@ export async function FieldPursuit({
   goal: GoalView | null;
   task?: TodayItem;
 }) {
-  const href = goal ? hitListDestination(goal.id).href : (task?.destination.href ?? "/explore");
+  const href = goal ? goalDestination(goal).href : (task?.destination.href ?? "/explore");
   const label = goal
     ? goal.discipline
       ? "Full crafting plan"
-      : "View on Hit List"
+      : goalDestination(goal).label
     : (task?.destination.label ?? "Choose a pursuit");
   let action =
     goal?.pauseReason ??

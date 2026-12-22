@@ -6,7 +6,7 @@ import {
   readActivityPreferences,
   vaultActivity,
 } from "@/lib/activities";
-import { wikiPageUrl } from "@/lib/wiki";
+
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExploreCard, type ExploreGoal } from "@/components/explore-card";
@@ -32,7 +32,11 @@ export default async function ExploreFacetPage({
   if (!facet) notFound();
   const saved = active ? listGoals(db, active.id) : [];
   const match =
-    saved.find((goal) => goal.facetId === facet.id) ??
+    saved.find(
+      (goal) =>
+        goal.facetId === facet.id ||
+        (details?.achievementId && goal.facetId === "collection-" + details.achievementId),
+    ) ??
     (facet.id === "craft-armorsmith-400"
       ? saved.find((goal) => goal.discipline === "Armorsmith" && goal.targetRating === 400)
       : undefined);
@@ -49,7 +53,7 @@ export default async function ExploreFacetPage({
     details.steps.length &&
     !details.blocked
   ) {
-    const collection = facetId.startsWith("collection-");
+    const collection = facetId.startsWith("collection-") || Boolean(details.achievementId);
     if (collection || facetId === "mounts-note") {
       const snapshot = profileFreshness(db, active.id).rows.find(
         (row) => row.resource === (collection ? "achievements" : "mount_types"),
@@ -60,12 +64,15 @@ export default async function ExploreFacetPage({
           id: String(s.objectiveIndex ?? s.title),
           title: s.title,
           detail: s.detail,
-          url: collection ? wikiPageUrl(s.title) : "/progression#mounts",
+          url: collection ? (details.wiki ?? null) : "/progression#mounts",
         }));
       if (steps.length)
         guide = (
           <StepGuide
-            scope={JSON.stringify([active.id, facetId])}
+            scope={JSON.stringify([
+              active.id,
+              details.achievementId ? "collection-" + details.achievementId : facetId,
+            ])}
             steps={steps}
             observed={snapshot?.error ? 0 : Date.parse(snapshot?.succeededAt ?? "") || 0}
           />

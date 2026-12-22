@@ -1,3 +1,4 @@
+import { masteryNeeds, readTracks, type Track } from "./mastery-needs";
 import { Buffer } from "node:buffer";
 import { weaponCards } from "./legendary-weapons";
 import type { DatabaseSync } from "node:sqlite";
@@ -49,6 +50,10 @@ export function levelingActor(id: string | null): string | null {
 
 export type Recommendation = {
   browseOnly?: boolean;
+  achievementId?: number;
+  wiki?: string;
+  requirement?: string;
+  region?: string;
   ownedUncredited?: boolean;
   prerequisite?: string;
   effortUnit?: string;
@@ -80,6 +85,7 @@ export function exploreRecommendations(input: {
   characterName: string | null;
   armorsmith: Rating;
   trainedSmith?: boolean;
+  tracks?: Track[];
   recipeIds: number[];
   owned: Owned;
   vaultDaily: unknown | null;
@@ -104,6 +110,9 @@ export function exploreRecommendations(input: {
       inventory: input.owned.inventory,
     }),
   ];
+  const guide = checks.find((c) => c.facetId === "achievement-note");
+  if (guide?.achievementId && checks.some((c) => c.facetId === "collection-" + guide.achievementId))
+    guide.browseOnly = true;
   // Browse remains searchable even when evidence is too weak to recommend a goal.
   const eligible = checks.filter(
     (item) =>
@@ -152,6 +161,7 @@ export function evaluateExploreForProfile(db: DatabaseSync, profileId: string): 
   return exploreRecommendations({
     activities: readActivityPreferences(db, profileId),
     characterName: context.characterName,
+    tracks: readTracks(db, profileId),
     trainedSmith: context.bestRating("Armorsmith") >= 400,
     armorsmith: context.rosterUnverified
       ? { value: null, reason: "Refresh character progress." }
@@ -199,15 +209,23 @@ export function facetForRecommendation(item: Recommendation): ExploreFacet {
 }
 
 function readAchievementDefs(db: DatabaseSync): AchievementDef[] {
-  const rows = db.prepare("SELECT id, name, bits FROM achievement_defs").all() as {
+  const rows = db.prepare("SELECT id, name, bits, requirement FROM achievement_defs").all() as {
     id: number;
     name: string;
     bits: string;
+    requirement: string | null;
   }[];
   const legacy = rows.flatMap((row) => {
     try {
       const bits = JSON.parse(row.bits) as AchievementDef["bits"];
-      return [{ id: Number(row.id), name: row.name, bits: Array.isArray(bits) ? bits : [] }];
+      return [
+        {
+          id: Number(row.id),
+          name: row.name,
+          requirement: row.requirement,
+          bits: Array.isArray(bits) ? bits : [],
+        },
+      ];
     } catch {
       return [];
     }
@@ -256,6 +274,7 @@ export function hitListSuggestions(
       item.checked &&
       evaluateActivityRequirement(facetActivity(item.facetId), activities).included &&
       item.facetId !== "craft-armorsmith-400" &&
+      !(item.achievementId && savedFacets.has("collection-" + item.achievementId)) &&
       !savedFacets.has(item.facetId),
   );
 }
@@ -451,13 +470,39 @@ function checkAccountFacet(
       return unavailable("account_masteries", "Mastery progress");
     const trained = recordRows(snapshots.get("account_masteries"));
     const totals = recordRows(asRecord(snapshots.get("mastery_points"))?.totals);
+    const needs = masteryNeeds(input.tracks ?? [], trained, totals);
+    if (needs?.complete)
+      return {
+        ...base,
+        name: "Mastery training",
+        progress: "done",
+        remainingWork: 0,
+        why: "All reported mastery tracks are fully trained.",
+        remains: "No further points needed for these tracks.",
+        next: "Nothing remains.",
+        steps: [],
+      };
+    if (needs && !needs.deficits.size)
+      return {
+        ...base,
+        name: "Train a mastery tier",
+        progress: "partial",
+        remainingWork: null,
+        why: "You have enough points for the remaining reported tiers.",
+        remains: "Live experience is only visible in game.",
+        next: "Select an unfinished tier in the Masteries panel and earn experience in its region.",
+        steps: [],
+      };
+    const region = needs?.deficits.keys().next().value;
     const available = totals.reduce(
       (sum, row) => sum + Math.max(0, numberValue(row.earned) - numberValue(row.spent)),
       0,
     );
     return {
       ...base,
-      name: "Choose the next mastery point",
+      region,
+      browseOnly: !needs,
+      name: region ? "Choose the next mastery point" : "Check mastery training",
       progress: trained.length > 0 ? "partial" : "zero",
       remainingWork: null,
       why:
@@ -467,19 +512,23 @@ function checkAccountFacet(
           : `${trained.length} mastery tracks have trained tiers. Unspent points are unknown.`,
       remains:
         "The API reports trained tiers and point totals, but not the live experience bar for the mastery currently selected in game.",
-      next: "Find an earnable mastery point for an unfinished region.",
-      steps: [
-        {
-          group: "Do now",
-          title: "Find the next mastery point",
-          detail: "Use the account's completed achievements to avoid points already earned.",
-        },
-        {
-          group: "Get next",
-          title: "Train an unfinished mastery tier",
-          detail: "Confirm the active experience bar in game before spending the point.",
-        },
-      ],
+      next: region
+        ? `Earn a point in ${region}. You need ${needs?.deficits.get(region)} more for all reported tiers there.`
+        : "Sync mastery tracks and check the current tier in game.",
+      steps: !region
+        ? []
+        : [
+            {
+              group: "Do now",
+              title: "Find the next mastery point",
+              detail: "Use the account's completed achievements to avoid points already earned.",
+            },
+            {
+              group: "Get next",
+              title: "Train an unfinished mastery tier",
+              detail: "Confirm the active experience bar in game before spending the point.",
+            },
+          ],
     };
   }
 
@@ -500,13 +549,11 @@ function checkAccountFacet(
         ? `${locked.length} verified ${locked.length === 1 ? "family remains" : "families remain"}; mastery training may still be unfinished on unlocked mounts.`
         : "All verified mount families are unlocked; individual mastery tiers may still remain.",
       next: next?.firstStep ?? "Open the Mastery panel and review unfinished mount tiers.",
-      steps: (locked.length > 0 ? locked : MOUNT_ROUTES)
-        .slice(0, CHECKLIST_LIMIT)
-        .map((mount, index) => ({
-          group: index === 0 ? "Do now" : "Later",
-          title: next ? `Unlock ${mount.name}` : `Review ${mount.name} training`,
-          detail: next ? mount.firstStep : "The permanent type is unlocked on this account.",
-        })),
+      steps: locked.slice(0, CHECKLIST_LIMIT).map((mount, index) => ({
+        group: index === 0 ? "Do now" : "Later",
+        title: next ? `Unlock ${mount.name}` : `Review ${mount.name} training`,
+        detail: next ? mount.firstStep : "The permanent type is unlocked on this account.",
+      })),
     };
   }
 
@@ -518,8 +565,30 @@ function checkAccountFacet(
       (row) =>
         row.done !== true && (numberValue(row.current) > 0 || arrayValue(row.bits).length > 0),
     ).length;
+    const defs = new Map(input.collections?.definitions.map((d) => [d.id, d]));
+    const choices = (parseAchievementProgress(snapshots.get("achievements")) ?? [])
+      .flatMap((row) => {
+        const def = defs.get(row.id);
+        if (row.done || !def || (!(row.current ?? 0) && !row.bits?.length)) return [];
+        const candidate = collectionCard(
+          row,
+          def,
+          {
+            itemNames: input.collections?.itemNames ?? new Map(),
+            owned: input.owned.counts,
+            inventory: input.owned.inventory,
+          },
+          Infinity,
+        );
+        return candidate && candidate.next !== "Unknown" ? [candidate] : [];
+      })
+      .sort((a, b) => a.remainingWork - b.remainingWork || a.name.localeCompare(b.name));
+    const closest = choices[0];
+    if (closest)
+      return { ...base, ...closest, facetId, effortUnit: "objectives", benefits: base.benefits };
     return {
       ...base,
+      browseOnly: true,
       name: started > 0 ? "Continue an account achievement" : "Start an account achievement",
       progress: started > 0 ? "partial" : "zero",
       effortUnit: "achievements",
@@ -529,19 +598,10 @@ function checkAccountFacet(
         started > 0
           ? `${started} achievements have account progress without a completion flag.`
           : "No partially completed achievement is present in the latest snapshot.",
-      next: "Open the closest cached collection route.",
-      steps: [
-        {
-          group: "Do now",
-          title: "Review nearly complete collections",
-          detail: "The collection catalog joins API bit progress to locally cached definitions.",
-        },
-        {
-          group: "Get next",
-          title: "Choose one verified missing objective",
-          detail: "Unsupported objectives remain unknown instead of being guessed.",
-        },
-      ],
+      next: started
+        ? "Sync achievements to refresh missing requirements."
+        : "Start a collection from Progression.",
+      steps: [],
     };
   }
 

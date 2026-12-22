@@ -18,7 +18,7 @@ import { getActiveProfile } from "@/lib/session";
 export default async function ExplorePage({
   searchParams,
 }: {
-  searchParams: Promise<{ weapons?: string }>;
+  searchParams: Promise<{ weapons?: string; completed?: string }>;
 }) {
   const weaponsOnly = (await searchParams).weapons === "1";
   const active = await getActiveProfile();
@@ -34,6 +34,9 @@ export default async function ExplorePage({
         vaultWeekly: null,
         permissions: [],
       });
+  const showDone = (await searchParams).completed === "1";
+  const hasDone = board.browse.some((item) => item.progress === "done");
+  if (!showDone) board.browse = board.browse.filter((item) => item.progress !== "done");
   const facets = facetsOnBoard(board);
   const saved = active ? listGoals(db, active.id) : [];
   const goals: Record<string, ExploreGoal> = {};
@@ -55,6 +58,16 @@ export default async function ExplorePage({
         <a className="text-brass underline" href={weaponsOnly ? "/explore" : "/explore?weapons=1"}>
           {weaponsOnly ? "Show all goals" : "Legendary weapons only"}
         </a>
+        {hasDone && (
+          <a
+            className="ml-4 text-brass underline"
+            href={
+              "/explore?completed=" + (showDone ? "0" : "1") + (weaponsOnly ? "&weapons=1" : "")
+            }
+          >
+            {showDone ? "Hide completed" : "Show completed"}
+          </a>
+        )}
       </p>
       <div className="mt-4">
         <ExploreBoard

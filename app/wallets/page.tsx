@@ -1,3 +1,6 @@
+import { SpendingIdeas } from "@/components/spending-ideas";
+import { pursuitMaterials } from "@/lib/pursuit-materials";
+import { spendingIdeas } from "@/lib/spending";
 import { MobilePageTitle } from "@/components/page-title";
 import { BalanceFilters } from "@/components/balance-filters";
 import Link from "next/link";
@@ -51,6 +54,15 @@ export default async function WalletsPage({
         error: null,
       };
   const goals = profile ? listWishlistGoals(db, profile.id) : [];
+  const materials =
+    profile && wallet.itemsComplete
+      ? await pursuitMaterials(db, profile.id, wallet.items)
+      : new Map<number, string>();
+  const wishes = new Map(goals.filter((g) => !g.acquired).map((g) => [g.rewardId, g]));
+  const acquired = new Set(
+    goals.filter((g) => g.acquired && !wishes.has(g.rewardId)).map((g) => g.rewardId),
+  );
+
   const used = wishlistCurrencyIds(goals.filter((goal) => !goal.acquired));
   const selectedActivities = profile ? readActivityPreferences(db, profile.id) : [];
   const trackedGoals = profile ? listInsightGoals(db, profile.id) : [];
@@ -219,9 +231,7 @@ export default async function WalletsPage({
               Hide empty balances
             </label>
             <div className="flex flex-wrap items-center gap-3">
-              <button className="app-action px-4">
-                Apply
-              </button>
+              <button className="app-action px-4">Apply</button>
               <Link href="/wallets" className="text-sm text-brass underline">
                 Clear filters
               </Link>
@@ -256,6 +266,14 @@ export default async function WalletsPage({
               const sources = earningByCurrency.get(currency.id) ?? [];
               const wikiFallback = wikiCurrencyFallbackFor(currency.id, EARNING_SOURCES);
               const offers = offersByCurrency.get(currency.id) ?? [];
+              const ideas = spendingIdeas(
+                offers,
+                wallet,
+                selectedActivities,
+                wishes,
+                acquired,
+                materials,
+              );
               return (
                 <details key={currency.id} className="group border-t border-line first:border-t-0">
                   <summary className="flex cursor-pointer list-none items-center gap-4 px-4 py-4 hover:bg-canopy [&::-webkit-details-marker]:hidden">
@@ -272,6 +290,9 @@ export default async function WalletsPage({
                       <p className="text-lg font-semibold text-paper">
                         {formatWalletBalance(balance)}
                       </p>
+                      {ideas.some((i) => i.check.eligible) && (
+                        <p className="text-xs text-good">Within budget</p>
+                      )}
                       {used.has(currency.id) ? (
                         <p className="text-xs text-brass">Used by Wishlist</p>
                       ) : null}
@@ -331,7 +352,9 @@ export default async function WalletsPage({
                                     Guild Wars 2 Wiki
                                   </a>
                                 </div>
-                                <p className="mt-1 whitespace-pre-line text-sm text-mute">{wikiFallback.summary}</p>
+                                <p className="mt-1 whitespace-pre-line text-sm text-mute">
+                                  {wikiFallback.summary}
+                                </p>
                                 <p className="mt-2 text-xs text-mute">
                                   Wiki fallback · earning locations are not provided by the ArenaNet
                                   API.
@@ -355,6 +378,7 @@ export default async function WalletsPage({
                       </section>
                       <section>
                         <h4 className="font-semibold text-paper">What can I buy?</h4>
+                        <SpendingIdeas currency={currency} ideas={ideas} />
                         <p className="mt-3 text-sm text-mute">
                           {offers.length.toLocaleString()} indexed offer
                           {offers.length === 1 ? "" : "s"} use this currency.

@@ -1,3 +1,4 @@
+import { pickerRoster } from "@/lib/simulation";
 import { fieldEnabled } from "@/lib/field";
 import { PursuitGallery } from "@/components/pursuit-gallery";
 import { FieldPursuit } from "@/components/field-pursuit";
@@ -123,7 +124,7 @@ export default async function HomePage() {
   const focus =
     goals.find((goal) => goal.isActive && !goal.pauseReason && !goal.liveAdvice) ?? null;
   const hit = focus ? await hitFromGoal(db, focus) : null;
-  const pursuits = goals.filter((goal) => goal.isActive);
+  const pursuits = goals.filter((goal) => goal.isActive && goal.pauseReason !== "Complete");
   const craftFocus = Boolean(focus?.discipline && focus.targetRating);
   const checklist = hit && craftFocus ? { ...hit, nextStep: null } : hit;
   const tracked = goals
@@ -190,10 +191,7 @@ export default async function HomePage() {
     <HitListBuilder key="builder" saved={savedLinks} />,
     hasCrafting && crafting,
     remainingPins.length > 0 && (
-      <ul
-        aria-label="Pinned goals"
-        className="grid gap-2 app-frame p-5 text-sm"
-      >
+      <ul aria-label="Pinned goals" className="grid gap-2 app-frame p-5 text-sm">
         {remainingPins.slice(0, 4).map((goal) => {
           const payload = goal.payload as { href?: string; summary?: string } | null;
           return (
@@ -292,7 +290,7 @@ export default async function HomePage() {
             editionKey={editionKey}
             profileName={active.name}
             characterName={character?.characterName ?? null}
-            roster={character?.roster ?? []}
+            roster={active && character ? pickerRoster(getDb(), active.id, character.roster) : []}
             freshness={freshness?.succeededAt ?? null}
             limitedEvidence={Boolean(freshness?.problems.length)}
           />

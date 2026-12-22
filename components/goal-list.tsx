@@ -15,6 +15,8 @@ export type ListedGoal = {
   isActive: boolean;
   pauseReason?: string | null;
   liveProgress?: string;
+  next?: string;
+  destination: { href: string; label: string };
   doneCount: number;
   stepCount: number;
 };
@@ -104,6 +106,16 @@ export function GoalList({
                   ? " · Active Pursuit"
                   : ""}
           </p>
+          {goal.next && (
+            <p className="mt-2 text-sm text-paper">
+              {goal.next}{" "}
+              <Link className="inline-block py-2 text-brass underline" href={goal.destination.href}>
+                {goal.destination.label === "View on Hit List"
+                  ? "Open checklist"
+                  : goal.destination.label}
+              </Link>
+            </p>
+          )}
           {selected === goal.id && <div className="mt-4">{children}</div>}
           <div className="mt-2 flex items-center gap-3 text-sm">
             {!goal.isActive && goal.pauseReason ? null : (

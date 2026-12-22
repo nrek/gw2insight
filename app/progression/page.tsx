@@ -29,7 +29,12 @@ function stringRows(value: unknown) {
     : [];
 }
 
-export default async function ProgressionPage() {
+export default async function ProgressionPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ completed?: string }>;
+}) {
+  const showCompleted = (await searchParams).completed === "1";
   const profile = await getActiveProfile();
   const db = getDb();
   const freshness = profile ? profileFreshness(db, profile.id) : null;
@@ -118,149 +123,161 @@ export default async function ProgressionPage() {
           </p>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2 @min-[64rem]/workspace:grid-cols-3">
-          {mountRoutes.map((mount) => {
-            const unlocked = mounts.has(mount.id);
-            const routeCollections = (mount.collectionIds ?? []).flatMap((id) => {
-              const collection = collectionById.get(id);
-              return collection
-                ? [
-                    {
-                      id: collection.id,
-                      name: collection.name,
-                      icon: collection.icon,
-                      description: collection.description,
-                      requirement: collection.requirement,
-                      sourceUrl: collection.sourceUrl,
-                      objectiveCount: collection.bits.length,
-                    },
-                  ]
-                : [];
-            });
-            return (
-              <details
-                id={`mount-${mount.id}`}
-                key={mount.id}
-                className="group app-frame p-4 open:border-brass/60"
-              >
-                <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                  <div className="flex items-start gap-3">
-                    {mount.icon ? (
-                      <img
-                        src={mount.icon}
-                        alt=""
-                        width={56}
-                        height={56}
-                        className="h-14 w-14 rounded-lg border border-line object-cover"
-                      />
-                    ) : (
-                      <span
-                        aria-hidden
-                        className="grid h-14 w-14 shrink-0 place-items-center rounded-lg border border-line text-xl text-brass"
-                      >
-                        ◆
-                      </span>
-                    )}
-                    <div className="min-w-0">
-                      <p
-                        className={`text-xs tracking-wide uppercase ${unlocked ? "text-good" : "text-brass"}`}
-                      >
-                        {unlocked
-                          ? "Unlocked"
-                          : mountsSynced
-                            ? "Available route"
-                            : "Unlock unknown"}
-                      </p>
-                      <h3 className="mt-1 font-display text-2xl text-paper">{mount.name}</h3>
-                      <p className="mt-1 text-sm text-mute">{mount.use}</p>
+          {mounts.size > 0 && (
+            <a
+              className="text-sm text-brass underline"
+              href={showCompleted ? "/progression#mounts" : "/progression?completed=1#mounts"}
+            >
+              {showCompleted ? "Hide unlocked mounts" : "Show unlocked mounts"}
+            </a>
+          )}
+          {mountRoutes
+            .filter((m) => showCompleted || !mounts.has(m.id))
+            .map((mount) => {
+              const unlocked = mounts.has(mount.id);
+              const routeCollections = (mount.collectionIds ?? []).flatMap((id) => {
+                const collection = collectionById.get(id);
+                return collection
+                  ? [
+                      {
+                        id: collection.id,
+                        name: collection.name,
+                        icon: collection.icon,
+                        description: collection.description,
+                        requirement: collection.requirement,
+                        sourceUrl: collection.sourceUrl,
+                        objectiveCount: collection.bits.length,
+                      },
+                    ]
+                  : [];
+              });
+              return (
+                <details
+                  id={`mount-${mount.id}`}
+                  key={mount.id}
+                  className="group app-frame p-4 open:border-brass/60"
+                >
+                  <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                    <div className="flex items-start gap-3">
+                      {mount.icon ? (
+                        <img
+                          src={mount.icon}
+                          alt=""
+                          width={56}
+                          height={56}
+                          className="h-14 w-14 rounded-lg border border-line object-cover"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden
+                          className="grid h-14 w-14 shrink-0 place-items-center rounded-lg border border-line text-xl text-brass"
+                        >
+                          ◆
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p
+                          className={`text-xs tracking-wide uppercase ${unlocked ? "text-good" : "text-brass"}`}
+                        >
+                          {unlocked
+                            ? "Unlocked"
+                            : mountsSynced
+                              ? "Available route"
+                              : "Unlock unknown"}
+                        </p>
+                        <h3 className="mt-1 font-display text-2xl text-paper">{mount.name}</h3>
+                        <p className="mt-1 text-sm text-mute">{mount.use}</p>
+                      </div>
                     </div>
-                  </div>
-                </summary>
-                {!unlocked ? (
-                  <div className="mt-4 grid gap-3 text-sm">
-                    {profile && (
-                      <StepGuide
-                        scope={JSON.stringify([profile.id, "mount", mount.id])}
-                        steps={[
-                          {
-                            id: "gate",
-                            title:
-                              mount.id === "griffon"
-                                ? "Complete the Path of Fire story."
-                                : mount.firstStep,
-                            url: mount.sourceUrl,
-                          },
-                          ...(mount.id === "roller_beetle"
-                            ? mount.branches.map((name) => ({
-                                id: name,
-                                title: "Complete " + name,
-                                url: mount.sourceUrl,
-                              }))
-                            : []),
-                          ...(mount.id === "griffon"
-                            ? routeCollections
-                                .filter((c) => !credited.has(c.id))
-                                .map((c) => ({
-                                  id: String(c.id),
-                                  title: "Complete " + c.name,
-                                  url: c.sourceUrl,
+                  </summary>
+                  {!unlocked ? (
+                    <div className="mt-4 grid gap-3 text-sm">
+                      {profile && (
+                        <StepGuide
+                          scope={JSON.stringify([profile.id, "mount", mount.id])}
+                          steps={[
+                            {
+                              id: "gate",
+                              title:
+                                mount.id === "griffon"
+                                  ? "Complete the Path of Fire story."
+                                  : mount.firstStep,
+                              url: mount.sourceUrl,
+                            },
+                            ...(mount.id === "roller_beetle"
+                              ? mount.branches.map((name) => ({
+                                  id: name,
+                                  title: "Complete " + name,
+                                  url: mount.sourceUrl,
                                 }))
-                            : []),
-                          {
-                            id: "unlock",
-                            title:
-                              "Finish the " + mount.name + " unlock and check your Mounts panel.",
-                            url: mount.sourceUrl,
-                          },
-                        ]}
-                        finish="Unlock reported. Sync to verify the mount on your account."
-                      />
-                    )}
-                    <div className="rounded-lg border border-line p-3">
-                      <p className="text-[0.68rem] font-semibold tracking-[0.12em] text-brass uppercase">
-                        1 · Unlock gate
-                      </p>
-                      <p className="mt-1 text-paper">
-                        {routeCollections.length > 0
-                          ? "Complete the Path of Fire story so the Griffon collection route can begin. Story completion is not exposed by the account API; verify this gate in game."
-                          : mount.firstStep}
-                      </p>
-                    </div>
-                    {routeCollections.length > 0 ? (
+                              : []),
+                            ...(mount.id === "griffon"
+                              ? routeCollections
+                                  .filter((c) => !credited.has(c.id))
+                                  .map((c) => ({
+                                    id: String(c.id),
+                                    title: "Complete " + c.name,
+                                    url: c.sourceUrl,
+                                  }))
+                              : []),
+                            {
+                              id: "unlock",
+                              title:
+                                "Finish the " + mount.name + " unlock and check your Mounts panel.",
+                              url: mount.sourceUrl,
+                            },
+                          ]}
+                          finish="Unlock reported. Sync to verify the mount on your account."
+                        />
+                      )}
                       <div className="rounded-lg border border-line p-3">
                         <p className="text-[0.68rem] font-semibold tracking-[0.12em] text-brass uppercase">
-                          2 · Collection stage
+                          1 · Unlock gate
                         </p>
-                        <div className="mt-1 text-paper">
-                          Complete all six regional{" "}
-                          <CollectionReference
-                            label="Open Skies collections"
-                            collections={routeCollections}
-                          />
-                          . Open one to see its objective-level requirements and track it.
-                        </div>
+                        <p className="mt-1 text-paper">
+                          {routeCollections.length > 0
+                            ? "Complete the Path of Fire story so the Griffon collection route can begin. Story completion is not exposed by the account API; verify this gate in game."
+                            : mount.firstStep}
+                        </p>
                       </div>
-                    ) : null}
+                      {routeCollections.length > 0 ? (
+                        <div className="rounded-lg border border-line p-3">
+                          <p className="text-[0.68rem] font-semibold tracking-[0.12em] text-brass uppercase">
+                            2 · Collection stage
+                          </p>
+                          <div className="mt-1 text-paper">
+                            Complete all six regional{" "}
+                            <CollectionReference
+                              label="Open Skies collections"
+                              collections={routeCollections}
+                            />
+                            . Open one to see its objective-level requirements and track it.
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  <div className="mt-4 border-t border-line pt-3">
+                    <p className="text-xs font-semibold tracking-wide text-mute uppercase">
+                      Routes
+                    </p>
+                    <ul className="mt-2 grid gap-1 text-sm text-paper">
+                      {mount.branches.map((branch) => (
+                        <li key={branch}>• {branch}</li>
+                      ))}
+                    </ul>
+                    <a
+                      href={mount.sourceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-3 inline-block text-sm text-brass underline"
+                    >
+                      Open verified route details
+                    </a>
                   </div>
-                ) : null}
-                <div className="mt-4 border-t border-line pt-3">
-                  <p className="text-xs font-semibold tracking-wide text-mute uppercase">Routes</p>
-                  <ul className="mt-2 grid gap-1 text-sm text-paper">
-                    {mount.branches.map((branch) => (
-                      <li key={branch}>• {branch}</li>
-                    ))}
-                  </ul>
-                  <a
-                    href={mount.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-3 inline-block text-sm text-brass underline"
-                  >
-                    Open verified route details
-                  </a>
-                </div>
-              </details>
-            );
-          })}
+                </details>
+              );
+            })}
         </div>
       </section>
 
@@ -273,10 +290,7 @@ export default async function ProgressionPage() {
         {collectionCards.length > 0 ? (
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {collectionCards.map((collection) => (
-              <article
-                key={collection.facetId}
-                className="app-panel panel-inset p-5"
-              >
+              <article key={collection.facetId} className="app-panel panel-inset p-5">
                 <div className="flex items-start gap-3">
                   {collectionById.get(Number(collection.facetId.slice("collection-".length)))
                     ?.icon ? (

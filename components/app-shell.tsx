@@ -10,6 +10,7 @@ import { FieldIcon, FieldArt } from "@/components/field-art";
 import background from "../.assets/background.png";
 import { BrandLogo } from "@/components/brand-logo";
 import { ActivityControls } from "@/components/activity-controls";
+import { SIM_PREFIX, SIM_CHARACTER } from "@/lib/constants";
 import { CharacterPicker, type RosterChoice } from "@/components/character-picker";
 import { preparationStep } from "@/lib/first-today";
 import { FirstTodayPreparation } from "@/components/first-today-preparation";
@@ -437,21 +438,25 @@ function ProfileShell({
     };
   }, [pathname]);
   useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+  useEffect(() => {
     if (!mobileMenuOpen) return;
     const opener = document.activeElement;
     const menu = drawer.current;
-    menu?.showModal();
+    if (menu && !menu.open) menu.showModal();
     const wide = window.matchMedia(fieldEnabled ? "(min-width:1100px)" : "(min-width:1280px)");
     const resize = () => {
       if (wide.matches) setMobileMenuOpen(false);
     };
+    resize();
     wide.addEventListener("change", resize);
     return () => {
       wide.removeEventListener("change", resize);
       menu?.close();
-      if (opener instanceof HTMLElement) opener.focus();
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
     };
-  }, [mobileMenuOpen]);
+  }, [mobileMenuOpen, fieldEnabled]);
   useEffect(() => {
     if (!fieldEnabled) return;
     try {
@@ -479,7 +484,11 @@ function ProfileShell({
   const preparing = firstRun || needsFirstToday;
   const scheduleTime = preparing ? null : lastCheckedAt;
   const [retryNonce, setRetryNonce] = useState(0);
-  const active = profiles.find((profile) => profile.id === activeId) ?? null;
+  const simulated = activeId?.startsWith(SIM_PREFIX);
+  const active =
+    profiles.find(
+      (profile) => profile.id === (simulated ? activeId?.slice(SIM_PREFIX.length) : activeId),
+    ) ?? null;
 
   useEffect(() => {
     if (!entered || !hasApiKey) return;
@@ -633,6 +642,23 @@ function ProfileShell({
     }
   }
 
+  const [exitFailed, setExitFailed] = useState(false);
+  async function exitSimulation() {
+    setExitFailed(false);
+    setPendingId("exit");
+    try {
+      const result = await fetch("/api/character", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-expected-profile": activeId ?? "" },
+        body: JSON.stringify({ exitSimulation: true }),
+      });
+      if (!result.ok) throw new Error();
+      window.location.assign("/");
+    } catch {
+      setExitFailed(true);
+      setPendingId(null);
+    }
+  }
   async function leaveProfile() {
     setPendingId("switch");
     try {
@@ -832,7 +858,38 @@ function ProfileShell({
               </header>
             </>
           )}
-          <main className="@container/workspace flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] xl:px-8 xl:pb-10">
+          <main className="@container/workspace isolate flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] xl:px-8 xl:pb-10">
+            {simulated && (
+              <div
+                role="status"
+                className="app-panel mb-4 flex flex-wrap items-center justify-between gap-3 border border-brass p-4 text-sm"
+              >
+                <div>
+                  <strong className="text-brass">{SIM_CHARACTER}</strong>
+                  <p className="text-fog">
+                    Level 80 Guardian · 12,452 hours · All 9 disciplines active
+                  </p>
+                  <p className="text-mute">Sample progress and inventory. Live sync is paused.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-4">
+                  <Link
+                    className="text-brass underline"
+                    href={"/characters/" + encodeURIComponent(SIM_CHARACTER)}
+                  >
+                    Inspect gear
+                  </Link>
+                  <button
+                    type="button"
+                    disabled={pendingId === "exit"}
+                    className="app-action"
+                    onClick={() => void exitSimulation()}
+                  >
+                    Exit simulation
+                  </button>
+                  {exitFailed && <span role="alert">Couldn’t exit. Try again.</span>}
+                </div>
+              </div>
+            )}
             {children}
           </main>
         </div>
@@ -842,6 +899,9 @@ function ProfileShell({
         <dialog
           ref={drawer}
           aria-label="Navigation"
+          onClose={(e) => {
+            if (!e.currentTarget.open) setMobileMenuOpen(false);
+          }}
           onCancel={() => setMobileMenuOpen(false)}
           onClick={(e) => {
             if (e.target !== e.currentTarget) return;
@@ -893,7 +953,7 @@ function ProfileShell({
       ) : null}
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] xl:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] xl:hidden"
         aria-label="Mobile navigation"
       >
         <div className="flex">

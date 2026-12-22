@@ -250,6 +250,7 @@ export function listCraftables(
     unlockCoverage: boolean;
     query?: string;
     limit?: number;
+    priorityItems?: ReadonlyMap<number, string>;
     includeRefinements?: boolean;
     category?: string;
     offset?: number;
@@ -295,7 +296,13 @@ export function listCraftables(
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
   const category = input.category && counts.has(input.category) ? input.category : "";
-  const rows = matches.filter((row) => !category || recipeCategory(row) === category).sort(byLevel);
+  const rows = matches
+    .filter((row) => !category || recipeCategory(row) === category)
+    .sort(
+      (a, b) =>
+        Number(!!input.priorityItems?.has(b.outputItemId)) -
+          Number(!!input.priorityItems?.has(a.outputItemId)) || byLevel(a, b),
+    );
   return {
     categories: [...counts].sort(([a], [b]) => a.localeCompare(b)),
     category,

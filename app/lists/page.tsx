@@ -1,3 +1,4 @@
+import { goalDestination } from "@/lib/today-candidates";
 import { MobilePageTitle } from "@/components/page-title";
 import { hitListHref, savedGoalLinks } from "@/lib/hit-list-href";
 import Link from "next/link";
@@ -201,6 +202,10 @@ export default async function HitListPage({
             title: goal.title,
             targetRating: goal.targetRating,
             prompt: goal.prompt,
+            next: goal.pauseReason
+              ? undefined
+              : (goal.liveAdvice?.next ?? goal.steps.find((step) => !step.done)?.title),
+            destination: goalDestination(goal),
             liveProgress:
               goal.discipline &&
               goal.targetRating &&

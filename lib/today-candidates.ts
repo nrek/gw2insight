@@ -28,6 +28,21 @@ export function hitListDestination(id: string) {
   return { href: hitListHref(id), label: "View on Hit List" };
 }
 
+export function goalDestination(goal: GoalView) {
+  const advice = goal.liveAdvice;
+  if (!advice || goal.pauseReason) return hitListDestination(goal.id);
+  if (advice.facetId === "mastery-note")
+    return {
+      href: advice.region ? "/mastery?region=" + encodeURIComponent(advice.region) : "/progression",
+      label: "View mastery progress",
+    };
+  return {
+    href:
+      "/explore/" + (advice.achievementId ? "collection-" + advice.achievementId : advice.facetId),
+    label: "Continue guide",
+  };
+}
+
 function goalCandidate(goal: GoalView, now: Date, index: number): TodayCandidate[] {
   if (goal.pauseReason) return [];
   if (goal.liveAdvice) {
@@ -38,7 +53,7 @@ function goalCandidate(goal: GoalView, now: Date, index: number): TodayCandidate
         ...item,
         goalId: goal.id,
         source: "Hit List",
-        destination: hitListDestination(goal.id),
+        destination: goalDestination(goal),
         tracking: null,
         kind: item.window ? "timely" : "tracked",
         intent: {
@@ -213,9 +228,23 @@ function recommendationCandidate(item: Recommendation, now: Date): TodayCandidat
       kind: item.facetId === "vault-note" ? "timely" : "within-reach",
       source: "Explore",
       title: item.name,
-      action: item.prerequisite ?? item.next,
+      wiki: item.wiki,
+      action:
+        item.prerequisite ??
+        (item.achievementId
+          ? [
+              item.requirement !== item.next ? item.requirement : null,
+              item.next,
+              item.steps[0]?.detail,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : item.next),
       scope: item.scope === "character" ? "character" : "account",
-      destination: { href: `/explore/${item.facetId}`, label: "Open recommendation" },
+      destination: {
+        href: `/explore/${item.achievementId ? "collection-" + item.achievementId : item.facetId}`,
+        label: item.achievementId ? "View objective" : "Open recommendation",
+      },
       tracking: { facetId: item.facetId },
       activity: vault ? vaultActivity(vault.track) : facetActivity(item.facetId),
       eligibility: item.blocked ? "blocked" : "eligible",

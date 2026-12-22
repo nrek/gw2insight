@@ -37,6 +37,9 @@ export function ExploreCard({
   blocked: string | null;
   details?: {
     name?: string;
+    wiki?: string;
+    achievementId?: number;
+    requirement?: string;
     checked?: boolean;
     progress?: "partial" | "zero" | "done" | "unknown";
     why: string;
@@ -75,6 +78,8 @@ export function ExploreCard({
   const weapon = facet.id.startsWith("weapon-");
   const liveChecklist =
     weapon ||
+    Boolean(details?.achievementId) ||
+    facet.id === "mastery-note" ||
     facet.id === "mounts-note" ||
     facet.id.startsWith("collection-") ||
     facet.id === "vault-note";
@@ -83,10 +88,7 @@ export function ExploreCard({
   const inProgress = details?.progress === "partial";
   const wikiTitle = weapon ? title : wikiTitleForFacet(facet.id, title);
   const sourced = Boolean(details?.checked && wikiTitle);
-  const linkSteps =
-    facet.id.startsWith("collection-") ||
-    facet.id === "craft-armorsmith-400" ||
-    facet.id === "vault-note";
+  const linkSteps = facet.id === "craft-armorsmith-400" || facet.id === "vault-note";
   const isCollection = facet.id.startsWith("collection-");
 
   return (
@@ -94,7 +96,7 @@ export function ExploreCard({
       <p className="text-xs tracking-[0.16em] text-brass uppercase">{facet.group}</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <h2 className="font-display text-4xl text-paper">{title}</h2>
-        {sourced && wikiTitle ? <WikiLink title={wikiTitle} /> : null}
+        {sourced && wikiTitle ? <WikiLink href={details?.wiki} title={wikiTitle} /> : null}
       </div>
       <p className="mt-3 text-sm text-fog">
         {isCollection ? "Collection evidence" : "Why it surfaced"}
@@ -102,6 +104,7 @@ export function ExploreCard({
       <p className="text-paper">{details?.why ?? facet.summary}</p>
       <p className="mt-3 text-sm text-fog">{isCollection ? "Recorded progress" : "What remains"}</p>
       <p className="text-paper">{details?.remains ?? "Unknown"}</p>
+      {details?.requirement && <p className="mt-3 text-fog">{details.requirement}</p>}
       {guide ??
         (!(weapon && children) && (
           <>
@@ -114,7 +117,14 @@ export function ExploreCard({
                   ? (nextChecklistStep(steps)?.title ?? "Checklist complete")
                   : (details?.next ?? facet.next)}
               </span>
-              {inProgress && !weapon ? <WikiLink title={details?.next ?? facet.next} /> : null}
+              {inProgress &&
+              !weapon &&
+              !details?.achievementId &&
+              !isCollection &&
+              facet.id !== "achievement-note" &&
+              facet.id !== "mastery-note" ? (
+                <WikiLink title={details?.next ?? facet.next} />
+              ) : null}
             </p>
           </>
         ))}

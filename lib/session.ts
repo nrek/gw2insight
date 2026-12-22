@@ -1,5 +1,6 @@
+import { effectiveProfile } from "./simulation";
 import { cookies } from "next/headers";
-import { PROFILE_COOKIE, PROFILE_READY_COOKIE } from "@/lib/constants";
+import { SIM_COOKIE, PROFILE_COOKIE, PROFILE_READY_COOKIE } from "@/lib/constants";
 import { getDb } from "@/lib/db";
 import { getPublicProfile, listProfiles, type ProfilePublic } from "@/lib/profiles";
 
@@ -28,18 +29,19 @@ export async function getActiveProfile(): Promise<ProfilePublic | null> {
   const db = getDb();
   const jar = await cookies();
   const id = jar.get(PROFILE_COOKIE)?.value;
-  if (id) {
-    const selected = getPublicProfile(db, id);
-    if (selected) return selected;
-  }
   const all = listProfiles(db);
-  return all[0] ?? null;
+  const owner = all.find((p) => p.id === id) ?? all[0] ?? null;
+  return effectiveProfile(db, owner, jar.get(SIM_COOKIE)?.value);
 }
 export async function selectedProfileId() {
   const jar = await cookies();
-  return resolveDeletionProfileId(
-    getDb(),
+  const db = getDb();
+  const selected = resolveDeletionProfileId(
+    db,
     jar.get(PROFILE_COOKIE)?.value,
     jar.get(PROFILE_READY_COOKIE)?.value === "1",
   );
+  return selected
+    ? effectiveProfile(db, getPublicProfile(db, selected), jar.get(SIM_COOKIE)?.value)?.id
+    : undefined;
 }

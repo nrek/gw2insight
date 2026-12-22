@@ -1,3 +1,4 @@
+import { masteryNeeds, readTracks } from "@/lib/mastery-needs";
 import Link from "next/link";
 import { after } from "next/server";
 import { BossCountdown } from "@/components/boss-countdown";
@@ -34,6 +35,7 @@ export default async function MasteryPage({
     activity?: string;
     region?: string;
     page?: string;
+    browse?: string;
   }>;
 }) {
   const query = await searchParams;
@@ -59,6 +61,17 @@ export default async function MasteryPage({
     achievementRow && !achievementRow.error && Array.isArray(achievementRow.payload),
   );
   const progress = progressKnown ? (achievementRow?.payload as AccountAchievement[]) : null;
+  const training = freshness?.rows.find(
+    (r) => r.resource === "account_masteries" && !r.error,
+  )?.payload;
+  const points = freshness?.rows.find((r) => r.resource === "mastery_points" && !r.error)
+    ?.payload as { totals?: unknown } | undefined;
+  const needs = masteryNeeds(
+    readTracks(db, active?.id),
+    Array.isArray(training) ? training.filter(Boolean) : [],
+    Array.isArray(points?.totals) ? points.totals.filter(Boolean) : [],
+  );
+  const covered = needs && !needs.deficits.has(region);
   const rows = scoreMastery({
     catalog: masteryOpportunities(db, region),
     progress,
@@ -75,7 +88,7 @@ export default async function MasteryPage({
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   const page = Math.min(pages, Math.max(1, Math.floor(Number(query.page) || 1)));
   function pageHref(n: number) {
-    const params = new URLSearchParams({ region, page: String(n) });
+    const params = new URLSearchParams({ browse: "1", region, page: String(n) });
     for (const key of ["party", "timing", "activity"] as const) {
       const value = query[key];
       if (typeof value === "string") params.set(key, value);
@@ -87,7 +100,7 @@ export default async function MasteryPage({
   return (
     <section className="mx-auto w-full max-w-7xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="font-display text-4xl text-paper">Find my next Mastery Point</h1>
+        <h1 className="font-display text-4xl text-paper">Mastery points</h1>
         <QuerySelect
           name="region"
           resetPage
@@ -96,127 +109,150 @@ export default async function MasteryPage({
           options={regions.map((value) => ({ value, label: masteryRegionLabel(value) }))}
         />
       </div>
+      {covered && (
+        <p className="mt-4 text-fog">
+          {needs.complete
+            ? "All reported tracks are fully trained."
+            : "No additional points are needed for reported tracks in this region."}{" "}
+          {query.browse !== "1" && (
+            <a
+              className="text-brass underline"
+              href={"/mastery?browse=1&region=" + encodeURIComponent(region)}
+            >
+              Browse optional points
+            </a>
+          )}
+        </p>
+      )}
       {!progressKnown ? (
         <p className="mt-3 text-mute">
           Account progress is unavailable, so nothing is marked complete.
         </p>
       ) : null}
-      <nav className="mt-4 flex flex-wrap gap-2 text-sm">
-        <Filter href={filterHref(region)} label="All" />
-        <Filter href={filterHref(region, "party", "solo")} label="Solo" />
-        <Filter href={filterHref(region, "party", "group")} label="Group" />
-        <Filter href={filterHref(region, "timing", "timed")} label="Timed" />
-        <Filter href={filterHref(region, "timing", "anytime")} label="Anytime" />
-        <Filter href={filterHref(region, "activity", "puzzle")} label="Puzzle" />
-        <Filter href={filterHref(region, "activity", "boss")} label="Boss" />
-      </nav>
-      <ul className="mt-4 grid gap-4 lg:grid-cols-2">
-        {rows.slice((page - 1) * pageSize, page * pageSize).map((row) => {
-          const boss = row.linkedBossId
-            ? EVENT_CATALOG.find((entry) => entry.id === row.linkedBossId)
-            : null;
-          return (
-            <li key={row.achievementId} className="app-frame p-4">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tracking-wide uppercase ${statusBadgeTone(row.status)}`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${statusDotTone(row.status)}`}
-                  />
-                  {statusLabel(row.status)}
-                </span>
-                <span className="rounded-full border border-selection/40 bg-selection/5 px-2.5 py-1 text-xs font-medium text-selection">
-                  {masteryGameMode(row.activity)}
-                </span>
-                <span className="rounded-full border border-line px-2.5 py-1 text-xs text-fog">
-                  {partyLabel(row.party)}
-                </span>
-                <span className="rounded-full border border-line px-2.5 py-1 text-xs text-fog">
-                  {timingLabel(row.timing)}
-                </span>
-                <span className="rounded-full border border-line px-2.5 py-1 text-xs text-fog">
-                  {activityLabel(row.activity)}
-                </span>
-              </div>
-              <h2 className="text-lg text-paper">{row.name}</h2>
-              <p className="text-sm text-mute">
-                {row.points} {masteryRegionLabel(row.region)} mastery point
-                {row.points === 1 ? "" : "s"}
-                {row.masteryPointId != null ? <> · id {row.masteryPointId}</> : null}
-              </p>
-              {row.requirement ? (
-                <p className="mt-2 text-sm text-paper">{row.requirement}</p>
-              ) : null}
-              {row.tierCount != null ? (
-                <p className="text-sm text-mute">Tier count from the API: {row.tierCount}.</p>
-              ) : null}
-              {row.map ? <p className="mt-2 text-sm text-mute">{row.map}</p> : null}
-              {row.entrance ? <p className="mt-2 text-sm text-paper">{row.entrance}</p> : null}
-              {row.access ? <p className="mt-2 text-sm text-mute">{row.access}</p> : null}
-              {row.waypointName ? (
-                <p className="mt-2 text-sm">Waypoint: {row.waypointName}</p>
-              ) : null}
-              {row.chatLink ? (
-                <div className="mt-2">
-                  <CopyButton value={row.chatLink} label="Copy waypoint" />
-                </div>
-              ) : null}
-              {row.linkedBossId ? (
-                <p className="mt-2 text-sm text-paper">
-                  <BossCountdown utcMinutes={boss?.utcMinutes ?? null} initialNow={initialNow} />{" "}
-                  <Link className="text-brass underline" href="/events">
-                    Open World Events
-                  </Link>
-                </p>
-              ) : null}
-              {row.solution ? <Reveal text={row.solution} /> : null}
-              <p className="mt-2 text-sm">
-                <WikiLink href={row.wiki || undefined} />
-              </p>
-              {active ? (
-                <div className="mt-3">
-                  <PinButton
-                    kind="mastery"
-                    title={row.name}
-                    payload={{ summary: row.entrance || row.requirement, href: "/mastery" }}
-                  />
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-      {pages > 1 && (
-        <nav
-          aria-label="Mastery pages"
-          className="mt-6 flex items-center justify-center gap-5 text-sm"
-        >
-          {page > 1 && (
-            <Link className="py-3 text-brass underline" href={pageHref(page - 1)}>
-              Previous
-            </Link>
+      {(!covered || query.browse === "1") && (
+        <>
+          <nav className="mt-4 flex flex-wrap gap-2 text-sm">
+            <Filter href={filterHref(region)} label="All" />
+            <Filter href={filterHref(region, "party", "solo")} label="Solo" />
+            <Filter href={filterHref(region, "party", "group")} label="Group" />
+            <Filter href={filterHref(region, "timing", "timed")} label="Timed" />
+            <Filter href={filterHref(region, "timing", "anytime")} label="Anytime" />
+            <Filter href={filterHref(region, "activity", "puzzle")} label="Puzzle" />
+            <Filter href={filterHref(region, "activity", "boss")} label="Boss" />
+          </nav>
+          <ul className="mt-4 grid gap-4 lg:grid-cols-2">
+            {rows.slice((page - 1) * pageSize, page * pageSize).map((row) => {
+              const boss = row.linkedBossId
+                ? EVENT_CATALOG.find((entry) => entry.id === row.linkedBossId)
+                : null;
+              return (
+                <li key={row.achievementId} className="app-frame p-4">
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tracking-wide uppercase ${statusBadgeTone(row.status)}`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`h-2 w-2 rounded-full ${statusDotTone(row.status)}`}
+                      />
+                      {statusLabel(row.status)}
+                    </span>
+                    <span className="rounded-full border border-selection/40 bg-selection/5 px-2.5 py-1 text-xs font-medium text-selection">
+                      {masteryGameMode(row.activity)}
+                    </span>
+                    <span className="rounded-full border border-line px-2.5 py-1 text-xs text-fog">
+                      {partyLabel(row.party)}
+                    </span>
+                    <span className="rounded-full border border-line px-2.5 py-1 text-xs text-fog">
+                      {timingLabel(row.timing)}
+                    </span>
+                    <span className="rounded-full border border-line px-2.5 py-1 text-xs text-fog">
+                      {activityLabel(row.activity)}
+                    </span>
+                  </div>
+                  <h2 className="text-lg text-paper">{row.name}</h2>
+                  <p className="text-sm text-mute">
+                    {row.points} {masteryRegionLabel(row.region)} mastery point
+                    {row.points === 1 ? "" : "s"}
+                    {row.masteryPointId != null ? <> · id {row.masteryPointId}</> : null}
+                  </p>
+                  {row.requirement ? (
+                    <p className="mt-2 text-sm text-paper">{row.requirement}</p>
+                  ) : null}
+                  {row.tierCount != null ? (
+                    <p className="text-sm text-mute">Tier count from the API: {row.tierCount}.</p>
+                  ) : null}
+                  {row.map ? <p className="mt-2 text-sm text-mute">{row.map}</p> : null}
+                  {row.entrance ? <p className="mt-2 text-sm text-paper">{row.entrance}</p> : null}
+                  {row.access ? <p className="mt-2 text-sm text-mute">{row.access}</p> : null}
+                  {row.waypointName ? (
+                    <p className="mt-2 text-sm">Waypoint: {row.waypointName}</p>
+                  ) : null}
+                  {row.chatLink ? (
+                    <div className="mt-2">
+                      <CopyButton value={row.chatLink} label="Copy waypoint" />
+                    </div>
+                  ) : null}
+                  {row.linkedBossId ? (
+                    <p className="mt-2 text-sm text-paper">
+                      <BossCountdown
+                        utcMinutes={boss?.utcMinutes ?? null}
+                        initialNow={initialNow}
+                      />{" "}
+                      <Link className="text-brass underline" href="/events">
+                        Open World Events
+                      </Link>
+                    </p>
+                  ) : null}
+                  {row.solution ? <Reveal text={row.solution} /> : null}
+                  <p className="mt-2 text-sm">
+                    <WikiLink href={row.wiki || undefined} />
+                  </p>
+                  {active ? (
+                    <div className="mt-3">
+                      <PinButton
+                        kind="mastery"
+                        title={row.name}
+                        payload={{ summary: row.entrance || row.requirement, href: "/mastery" }}
+                      />
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          {pages > 1 && (
+            <nav
+              aria-label="Mastery pages"
+              className="mt-6 flex items-center justify-center gap-5 text-sm"
+            >
+              {page > 1 && (
+                <Link className="py-3 text-brass underline" href={pageHref(page - 1)}>
+                  Previous
+                </Link>
+              )}
+              <span>
+                Page {page} of {pages} · {rows.length} points
+              </span>
+              {page < pages && (
+                <Link className="py-3 text-brass underline" href={pageHref(page + 1)}>
+                  Next
+                </Link>
+              )}
+            </nav>
           )}
-          <span>
-            Page {page} of {pages} · {rows.length} points
-          </span>
-          {page < pages && (
-            <Link className="py-3 text-brass underline" href={pageHref(page + 1)}>
-              Next
-            </Link>
-          )}
-        </nav>
+          {rows.length === 0 ? (
+            <p className="mt-4 text-mute">No opportunities match these filters.</p>
+          ) : null}
+        </>
       )}
-      {rows.length === 0 ? (
-        <p className="mt-4 text-mute">No opportunities match these filters.</p>
-      ) : null}
     </section>
   );
 }
 
 function filterHref(region: string, key?: string, value?: string) {
   const params = new URLSearchParams();
+  params.set("browse", "1");
   if (region !== "Tyria") params.set("region", region);
   if (key && value) params.set(key, value);
   return params.size ? `/mastery?${params}` : "/mastery";

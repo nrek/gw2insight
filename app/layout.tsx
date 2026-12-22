@@ -1,3 +1,4 @@
+import { pickerRoster } from "@/lib/simulation";
 import { fieldEnabled, fieldRoot } from "@/lib/field";
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Instrument_Sans } from "next/font/google";
@@ -62,7 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           activeId={active?.id ?? null}
           entered={ready}
           hasApiKey={Boolean(active?.hasApiKey)}
-          roster={character?.roster ?? []}
+          roster={active && character ? pickerRoster(getDb(), active.id, character.roster) : []}
           characterName={character?.characterName ?? null}
           needsFirstToday={firstToday.needsPreparation}
           lastCheckedAt={firstToday.lastCheckedAt}

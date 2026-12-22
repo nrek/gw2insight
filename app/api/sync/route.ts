@@ -1,3 +1,4 @@
+import { SIM_PREFIX } from "@/lib/constants";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { ProfileError } from "@/lib/errors";
@@ -21,6 +22,8 @@ export async function POST(request: Request) {
     if (!active) {
       return NextResponse.json({ error: "Create a profile before syncing." }, { status: 400 });
     }
+    if (active.id.startsWith(SIM_PREFIX))
+      return NextResponse.json({ error: "Simulation uses local data." }, { status: 409 });
     const expected = request.headers.get("x-expected-profile");
     if (expected && expected !== active.id) {
       return NextResponse.json({ error: "The active profile changed." }, { status: 409 });

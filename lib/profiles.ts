@@ -297,6 +297,11 @@ export function migrate(db: DatabaseSync) {
       error TEXT
     );
   `);
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS mastery_tracks (id INTEGER PRIMARY KEY, region TEXT NOT NULL, costs TEXT NOT NULL)",
+  );
+  addColumn(db, "profiles", "simulation_owner", "TEXT REFERENCES profiles(id) ON DELETE CASCADE");
+  addColumn(db, "achievement_defs", "requirement", "TEXT");
   addColumn(db, "catalog_items", "description", "TEXT");
   addColumn(db, "catalog_items", "item_type", "TEXT");
   addColumn(db, "catalog_items", "vendor_value", "INTEGER");
@@ -402,7 +407,9 @@ export function getPublicProfile(db: DatabaseSync, id: string): ProfilePublic | 
 
 export function listProfiles(db: DatabaseSync): ProfilePublic[] {
   const rows = db
-    .prepare("SELECT * FROM profiles ORDER BY created_at ASC, name COLLATE NOCASE ASC")
+    .prepare(
+      "SELECT * FROM profiles WHERE simulation_owner IS NULL ORDER BY created_at ASC, name COLLATE NOCASE ASC",
+    )
     .all() as ProfileRow[];
   return rows.map((row) => toPublic(toRecord(row)));
 }
@@ -478,7 +485,9 @@ export function setProfileApiKey(
 }
 
 export function deleteProfile(db: DatabaseSync, id: string): { nextId: string | null } {
-  const rows = db.prepare("SELECT id FROM profiles ORDER BY created_at ASC").all() as {
+  const rows = db
+    .prepare("SELECT id FROM profiles WHERE simulation_owner IS NULL ORDER BY created_at ASC")
+    .all() as {
     id: string;
   }[];
   if (!rows.some((row) => row.id === id)) {

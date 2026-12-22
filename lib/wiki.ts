@@ -19,3 +19,11 @@ export function wikiPageUrl(title: string): string | null {
     return null;
   return `https://wiki.guildwars2.com/wiki/${encodeURI(cleaned.replace(/ /g, "_"))}`;
 }
+
+export function achievementWiki(name: string, source?: string | null) {
+  if (source?.startsWith("https://wiki.guildwars2.com/wiki/")) return source;
+  return (
+    "https://wiki.guildwars2.com/wiki/Special:Search?search=" +
+    encodeURIComponent(name.trim() + " achievement")
+  );
+}

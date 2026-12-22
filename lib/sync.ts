@@ -1,8 +1,13 @@
+import { cacheTracks } from "@/lib/mastery-needs";
 import type { DatabaseSync } from "node:sqlite";
 import { ProfileError } from "@/lib/errors";
 import { gw2Get, type Gw2Result } from "@/lib/gw2";
 import { getProfile, type ProfileRecord } from "@/lib/profiles";
-import { nearCompleteAchievementIds, parseAchievementDef } from "@/lib/collections";
+import {
+  nearCompleteAchievementIds,
+  parseAchievementDef,
+  parseAchievementProgress,
+} from "@/lib/collections";
 import { refreshHallCatalog, saveHallFocus } from "@/lib/hom-store";
 import { ACCOUNT_DOMAIN_SUPPORT } from "@/lib/data-contracts";
 import {
@@ -260,6 +265,10 @@ async function runSync(
     currentResource: "catalog",
     problems: problems.length,
   });
+  if (freshPayloads.has("account_masteries")) {
+    const tracks = await fetchGw2(profile.apiKey, "/v2/masteries?ids=all");
+    if (tracks.ok) cacheTracks(db, tracks.data);
+  }
   if (freshPayloads.has("achievements"))
     await cacheAchievementDefs(db, freshPayloads.get("achievements"), profile.apiKey, fetchGw2);
   await cacheItems(db, freshPayloads, profile.apiKey, fetchGw2);
@@ -299,18 +308,35 @@ async function cacheAchievementDefs(
   apiKey: string,
   fetchGw2: (apiKey: string, path: string) => Promise<Gw2Result>,
 ) {
-  const ids = nearCompleteAchievementIds(payload);
+  const started = (parseAchievementProgress(payload) ?? [])
+    .filter((row) => !row.done && ((row.current ?? 0) > 0 || row.bits?.length))
+    .sort(
+      (a, b) => (a.max ?? Infinity) - (a.current ?? 0) - ((b.max ?? Infinity) - (b.current ?? 0)),
+    );
+  const ids = [
+    ...new Set([...nearCompleteAchievementIds(payload), ...started.slice(0, 100).map((r) => r.id)]),
+  ];
   if (ids.length === 0) return;
-  const result = await fetchGw2(apiKey, `/v2/achievements?ids=${ids.join(",")}`);
-  if (!result.ok || !Array.isArray(result.data)) return;
-  const insert = db.prepare(
-    `INSERT INTO achievement_defs (id, name, bits) VALUES (?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET name = excluded.name, bits = excluded.bits`,
-  );
-  for (const entry of result.data) {
-    const definition = parseAchievementDef(entry);
-    if (!definition) continue;
-    insert.run(definition.id, definition.name, JSON.stringify(definition.bits));
+  for (let start = 0; start < ids.length; start += 200) {
+    const result = await fetchGw2(
+      apiKey,
+      `/v2/achievements?ids=${ids.slice(start, start + 200).join(",")}`,
+    );
+    if (!result.ok || !Array.isArray(result.data)) return;
+    const insert = db.prepare(
+      `INSERT INTO achievement_defs (id, name, bits, requirement) VALUES (?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET name = excluded.name, bits = excluded.bits, requirement=excluded.requirement`,
+    );
+    for (const entry of result.data) {
+      const definition = parseAchievementDef(entry);
+      if (!definition) continue;
+      insert.run(
+        definition.id,
+        definition.name,
+        JSON.stringify(definition.bits),
+        definition.requirement || definition.description || null,
+      );
+    }
   }
 }
 

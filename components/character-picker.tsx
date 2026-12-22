@@ -1,5 +1,6 @@
 "use client";
 
+import { SIM_CHARACTER } from "@/lib/constants";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { MenuSelect } from "@/components/menu-select";
@@ -32,6 +33,11 @@ export function CharacterPicker({
         body: JSON.stringify({ name }),
       });
       if (!response.ok) throw new Error("Switch failed");
+      if (name === SIM_CHARACTER || characterName === SIM_CHARACTER) {
+        // Discard cached pages, client-side filters and stale goal ids across accounts.
+        window.location.assign("/");
+        return;
+      }
       startRefresh(() => router.refresh());
     } catch {
       setError(true);
@@ -50,9 +56,12 @@ export function CharacterPicker({
                 .filter(Boolean)
                 .join(" · ")
             : undefined,
-          label: detailed
-            ? character.name
-            : `${character.name}${character.level === null ? "" : ` · ${character.level}`}${character.profession ? ` ${character.profession}` : ""}`,
+          label:
+            character.name === SIM_CHARACTER
+              ? SIM_CHARACTER
+              : detailed
+                ? character.name
+                : `${character.name}${character.level === null ? "" : ` · ${character.level}`}${character.profession ? ` ${character.profession}` : ""}`,
         }));
 
   return (
