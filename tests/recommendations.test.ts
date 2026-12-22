@@ -553,3 +553,17 @@ test("active weapon ingredients stay scoped and leave recommendations after unlo
   assert.equal((await pursuitMaterials(db, p.id, new Map())).size, 0);
   db.close();
 });
+
+test("Today tolerates cached Hall text and empty bits without item IDs", () => {
+  const db = openDatabase(":memory:");
+  try {
+    const profile = createProfile(db, { name: "Hall", apiKey: "test-key", permissions: ["account", "progression"] });
+    db.prepare("INSERT INTO achievement_defs (id, name, bits) VALUES (?, ?, ?)").run(
+      10122, "Hall of Monuments: Introduction",
+      JSON.stringify([{ type: "Text", text: "Speak to Kimmes" }, {}, { type: "Item", id: 42 }]),
+    );
+    assert.doesNotThrow(() => evaluateExploreForProfile(db, profile.id));
+  } finally {
+    db.close();
+  }
+});

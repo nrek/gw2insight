@@ -13,6 +13,7 @@ import {
 } from "@/lib/activities";
 import {
   collectionCard,
+  parseAchievementDef,
   parseAchievementProgress,
   achievementBitTitle,
   discoverCollections,
@@ -217,15 +218,9 @@ function readAchievementDefs(db: DatabaseSync): AchievementDef[] {
   }[];
   const legacy = rows.flatMap((row) => {
     try {
-      const bits = JSON.parse(row.bits) as AchievementDef["bits"];
-      return [
-        {
-          id: Number(row.id),
-          name: row.name,
-          requirement: row.requirement,
-          bits: Array.isArray(bits) ? bits : [],
-        },
-      ];
+      // Older Hall syncs saved raw API bits, including text steps with no ID.
+      const parsed = parseAchievementDef({ ...row, bits: JSON.parse(row.bits) });
+      return parsed ? [parsed] : [];
     } catch {
       return [];
     }
@@ -243,7 +238,7 @@ function itemNamesFor(db: DatabaseSync, definitions: AchievementDef[]) {
   const ids = new Set<number>();
   for (const definition of definitions) {
     for (const bit of definition.bits) {
-      if (bit.id === null) continue;
+      if (bit.type !== "Item" || bit.id === null || !Number.isSafeInteger(bit.id)) continue;
       ids.add(bit.id);
       if (bit.name) names.set(bit.id, bit.name);
     }

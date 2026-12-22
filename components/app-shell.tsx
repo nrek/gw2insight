@@ -832,7 +832,7 @@ function ProfileShell({
             />
           ) : (
             <>
-              <header className="flex h-16 items-center justify-between px-4 md:hidden">
+              <header className="flex min-h-16 items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2 md:hidden">
                 <Link
                   href="/"
                   prefetch={false}

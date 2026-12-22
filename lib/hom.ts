@@ -1,3 +1,4 @@
+import { buildGuide, hallSnapshot } from "./hall-guide";
 import type { AchievementProgress } from "@/lib/collections";
 
 export const ORIGINAL_HALL_IDS = [111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 141];
@@ -24,6 +25,7 @@ export type HallObjective = {
 
 export type HallFocus = {
   characterName: string | null;
+  guide: ReturnType<typeof buildGuide>;
   originalDone: number | null;
   originalTotal: number;
   measurableDone: number;
@@ -35,19 +37,24 @@ export type HallFocus = {
   note: string;
 };
 
-export function hallCategories(payload: unknown): HallCategory[] {
+export function hallCategories(
+  payload: unknown,
+  ids = hallSnapshot.map((c) => c.id),
+): HallCategory[] {
   if (!Array.isArray(payload)) return [];
   const found: HallCategory[] = [];
   for (const entry of payload) {
     if (!entry || typeof entry !== "object") continue;
     const row = entry as Record<string, unknown>;
     if (typeof row.id !== "number" || typeof row.name !== "string") continue;
-    if (!/hall of monuments/i.test(row.name)) continue;
+    if (!ids.includes(row.id) && !/hall of monuments/i.test(row.name)) continue;
     if (!Array.isArray(row.achievements)) continue;
     found.push({
       id: row.id,
       name: row.name,
-      achievements: row.achievements.filter((id): id is number => typeof id === "number"),
+      achievements: row.achievements
+        .map((item) => (typeof item === "object" && item ? item.id : item))
+        .filter((id): id is number => typeof id === "number"),
     });
   }
   return found;
@@ -156,6 +163,7 @@ export function buildHallFocus(input: {
 
   return {
     characterName: input.characterName,
+    guide: buildGuide(input.categories, progress, names),
     originalDone,
     originalTotal: originalIds.length,
     measurableDone: known.filter((row) => row.status === "done").length,

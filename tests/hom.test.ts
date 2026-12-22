@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildHallFocus, hallCategories, ORIGINAL_HALL_IDS } from "../lib/hom";
 
+import { buildGuide, hallSnapshot } from "../lib/hall-guide";
+import { refreshHallCatalog } from "../lib/hom-store";
+import { openDatabase } from "../lib/db";
+
 const categories = hallCategories([
   { id: 11, name: "Hall of Monuments", achievements: ORIGINAL_HALL_IDS },
   { id: 99, name: "General", achievements: [1] },
@@ -82,4 +86,78 @@ test("an unclassified armory item does not count as zero armor", () => {
     focus.shortWins.find((row) => row.id === "miniatures"),
     undefined,
   );
+});
+
+test("the live Hall group includes generic category names, excluding unrelated achievements", () => {
+  assert.deepEqual(
+    hallCategories([...hallSnapshot, { id: 1, name: "General", achievements: [1] }]),
+    hallSnapshot,
+  );
+  assert.deepEqual(
+    hallCategories([{ id: 499, name: "Fundamentals", achievements: [{ id: 9923 }] }])[0]
+      .achievements,
+    [9923],
+  );
+  const guide = buildGuide([], new Map(), new Map());
+  assert.deepEqual(
+    guide.tracks.map((t) => t.rows.length),
+    [53, 24, 25],
+  );
+  assert.equal(guide.mastery, null);
+  assert.equal(guide.tracks[0].current, null);
+  assert.equal(guide.legacy.length, 11);
+});
+
+test("underlying progress stays distinct from claim records and mastery", () => {
+  const row = (id: number, done: boolean, current: number, max: number) => ({
+    id,
+    done,
+    current,
+    max,
+    bits: null,
+  });
+  const records = [
+    row(9961, true, 1, 1),
+    row(10076, false, 14, 35),
+    row(9588, true, 2, 2),
+    row(9646, true, 2, 2),
+  ];
+  const guide = buildGuide(hallSnapshot, new Map(records.map((r) => [r.id, r])), new Map());
+  const track = guide.tracks[0];
+  assert.equal(track.current, 14);
+  assert.equal(track.rows[0].key, 9923);
+  assert.equal(track.rows[0].status, "Check reward");
+  assert.match(track.rows[0].href, /#achievement9961$/);
+  assert.equal(track.rows.find((r) => r.key === 9646)?.status, "Complete");
+});
+
+test("Hall sync refreshes membership without waiting for category IDs to change", async () => {
+  const db = openDatabase(":memory:");
+  let calls = 0;
+  const groups = structuredClone(hallSnapshot);
+  const fetchCatalog = async (_key: string, path: string) => {
+    calls++;
+    return {
+      ok: true as const,
+      data: path.includes("/groups/")
+        ? { categories: groups.map((g) => g.id) }
+        : path.includes("/categories?")
+          ? groups
+          : [],
+    };
+  };
+  try {
+    await refreshHallCatalog(db, "", fetchCatalog, 0);
+    const initial = calls;
+    await refreshHallCatalog(db, "", fetchCatalog, 100);
+    assert.equal(calls, initial);
+    groups[0].achievements.push(123456);
+    await refreshHallCatalog(db, "", fetchCatalog, 86400001);
+    assert.match(
+      String(db.prepare("SELECT categories FROM hom_catalog WHERE id=1").get()?.categories),
+      /123456/,
+    );
+  } finally {
+    db.close();
+  }
 });

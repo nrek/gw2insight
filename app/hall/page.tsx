@@ -21,7 +21,7 @@ export default async function HallPage() {
       });
 
   return (
-    <section className="mx-auto max-w-3xl">
+    <section className="mx-auto max-w-5xl">
       <MobilePageTitle>Hall of Monuments</MobilePageTitle>
       <HallBoard focus={focus} />
     </section>

@@ -272,7 +272,7 @@ async function runSync(
   if (freshPayloads.has("achievements"))
     await cacheAchievementDefs(db, freshPayloads.get("achievements"), profile.apiKey, fetchGw2);
   await cacheItems(db, freshPayloads, profile.apiKey, fetchGw2);
-  await refreshHallCatalog(db, profile.apiKey, fetchGw2);
+  if (freshPayloads.has("achievements")) await refreshHallCatalog(db, profile.apiKey, fetchGw2);
   progress.set(profile.id, {
     done: total,
     total,

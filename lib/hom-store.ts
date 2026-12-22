@@ -1,5 +1,6 @@
+import { hallSnapshot } from "./hall-guide";
 import type { DatabaseSync } from "node:sqlite";
-import { parseAchievementProgress } from "@/lib/collections";
+import { parseAchievementDef, parseAchievementProgress } from "@/lib/collections";
 import { readCharacterContext } from "@/lib/character-context";
 import type { Gw2Result } from "@/lib/gw2";
 import {
@@ -18,15 +19,29 @@ export async function refreshHallCatalog(
   fetchGw2: (apiKey: string, path: string) => Promise<Gw2Result>,
   now = Date.now(),
 ) {
-  const listed = await fetchGw2(apiKey, "/v2/achievements/categories");
-  if (!listed.ok || !Array.isArray(listed.data)) return;
-  const idList = JSON.stringify(listed.data);
-  const row = db.prepare("SELECT id_list FROM hom_catalog WHERE id = 1").get() as
-    { id_list: string | null } | undefined;
-  if (row?.id_list === idList) return;
-  const result = await fetchGw2(apiKey, "/v2/achievements/categories?ids=all");
+  const last = db.prepare("SELECT fetched_at, categories FROM hom_catalog WHERE id = 1").get() as
+    { fetched_at: string; categories: string } | undefined;
+  if (
+    last &&
+    now - Date.parse(last.fetched_at) < 86400000 &&
+    hallCategories(JSON.parse(last.categories)).some((c) => c.id === 500)
+  )
+    return;
+  // Membership and objectives can change without a new category being created.
+  const group = await fetchGw2(
+    apiKey,
+    "/v2/achievements/groups/A36040F2-3C38-4378-A065-E7D3C96D5194",
+  );
+  const members = group.ok ? (group.data as { categories?: unknown } | null)?.categories : null;
+  const ids =
+    Array.isArray(members) && members.length && members.every(Number.isSafeInteger)
+      ? members
+      : hallSnapshot.map((c) => c.id);
+  const result = await fetchGw2(apiKey, "/v2/achievements/categories?ids=" + ids.join(","));
   if (!result.ok) return;
-  const categories = hallCategories(result.data);
+  const categories = hallCategories(result.data, ids);
+  if (!ids.every((id) => categories.some((c) => c.id === id && c.achievements.length))) return;
+  const idList = JSON.stringify(ids);
   db.prepare(
     `INSERT INTO hom_catalog (id, categories, fetched_at, id_list) VALUES (1, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET categories = excluded.categories, fetched_at = excluded.fetched_at, id_list = excluded.id_list`,
@@ -56,7 +71,8 @@ export function computeHallFocus(db: DatabaseSync, profileId: string): HallFocus
   const minis = snapshots.get("minis");
   const catalog = db.prepare("SELECT categories FROM hom_catalog WHERE id = 1").get() as
     { categories: string } | undefined;
-  const categories = catalog ? hallCategories(JSON.parse(catalog.categories) as unknown) : [];
+  const cached = catalog ? hallCategories(JSON.parse(catalog.categories) as unknown) : [];
+  const categories = cached.some((c) => c.id === 500) ? cached : hallSnapshot;
   const ids = [...new Set(categories.flatMap((category) => category.achievements))];
   const names = achievementNames(db, ids);
   const armoryRows = armory?.payload != null && !armory.error ? parseArmory(armory.payload) : null;
@@ -100,10 +116,8 @@ async function cacheHallNames(
      ON CONFLICT(id) DO UPDATE SET name = excluded.name, bits = excluded.bits`,
   );
   for (const entry of result.data) {
-    if (!entry || typeof entry !== "object") continue;
-    const row = entry as Record<string, unknown>;
-    if (typeof row.id !== "number" || typeof row.name !== "string") continue;
-    insert.run(row.id, row.name, JSON.stringify(Array.isArray(row.bits) ? row.bits : []));
+    const row = parseAchievementDef(entry);
+    if (row) insert.run(row.id, row.name, JSON.stringify(row.bits));
   }
 }
 

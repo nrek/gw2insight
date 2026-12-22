@@ -70,6 +70,7 @@ async function main() {
     await page("/characters/SIMULATED%20CHARACTER", "Sunrise");
     await page("/inventory", "Mystic Coin");
     await page("/disciplines", "Armorsmith");
+    await page("/hall", "Monument rewards");
     await page("/workshop", "Useful Now");
     await page("/wallets", "Within budget");
     await page("/progression", "Show unlocked mounts");

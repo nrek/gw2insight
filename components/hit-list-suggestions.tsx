@@ -99,7 +99,7 @@ export function HitListSuggestions({
                     type="button"
                     disabled={pending !== null || refreshing}
                     onClick={() => void add(item)}
-                    className="w-fit app-action"
+                    className="mt-2 w-fit app-action md:mt-0"
                   >
                     {pending === item.facetId ? "Adding…" : "Add to Hit List"}
                   </button>

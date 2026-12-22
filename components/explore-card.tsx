@@ -133,7 +133,7 @@ export function ExploreCard({
       {blocked ? <p className="mt-3 text-sm text-bad">{blocked}</p> : null}
       {error ? <p className="mt-3 text-sm text-bad">{error}</p> : null}
       {details?.progress !== "done" && (
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-wrap gap-3 md:mt-4 md:gap-2">
           {goal || pinned ? (
             <Link
               href={goal ? hitListHref(goal.id) : "/lists"}

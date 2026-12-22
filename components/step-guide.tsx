@@ -74,7 +74,7 @@ function Progress({ scope, steps, observed = 0, finish, checklist }: Props) {
           </a>
         )}
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-3 md:mt-2">
         {next && (
           <button
             type="button"
