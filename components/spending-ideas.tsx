@@ -19,7 +19,7 @@ export function SpendingIdeas({
           </p>
           <p>
             {check.eligible
-              ? "Within budget"
+              ? "You can afford this"
               : check.affordability === "unaffordable"
                 ? "Save for this"
                 : "Check in game"}{" "}

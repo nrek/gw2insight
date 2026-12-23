@@ -228,13 +228,23 @@ test("every public Wallet currency has a Wiki fallback without replacing detaile
 });
 
 test("wiki acquisition headings separate sellers from rewards", () => {
-  assert.match(wikiCurrencyFallbackFor(78, [])?.summary ?? "", /^Sold by: None\nRewarded by •/);
+  assert.match(wikiCurrencyFallbackFor(78, [])?.summary ?? "", /^Sold by N\/A\nRewarded by •/);
   assert.equal(
     formatAcquisitionSummary("Sold by • Merchant Rewarded by • Event"),
     "Sold by • Merchant\nRewarded by • Event",
   );
   assert.equal(formatAcquisitionSummary("Rewarded by • Event"), "Rewarded by • Event");
-  assert.equal(formatAcquisitionSummary("Sold by Contained in • Chest"), "Sold by: None\nContained in • Chest");
+  assert.equal(formatAcquisitionSummary("Sold by Contained in • Chest"), "Sold by N/A\nContained in • Chest");
+  assert.equal(formatAcquisitionSummary("Sold by:"), "Sold by N/A");
+  assert.equal(formatAcquisitionSummary("Sold by Merchant"), "Sold by Merchant");
+});
+
+test("wiki comparison notes appear below an empty seller heading", () => {
+  const note = "For a full table of acquisition and the price comparison see: Faction Provisioner";
+  const chest = "Contained in • Terror Toppler's Treasure (10) ( guaranteed , discontinued)";
+  assert.equal(formatAcquisitionSummary("Sold by " + note + " " + chest), "Sold by N/A\n" + note + "\n" + chest);
+  const comparison = "For a cost comparison, see: Coordinator Genni#Notes";
+  assert.equal(formatAcquisitionSummary("Sold by " + comparison), "Sold by N/A\n" + comparison);
 });
 
 test("Gem costs use singular only for exactly one Gem", () => {

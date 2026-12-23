@@ -26,9 +26,10 @@ export function wikiCurrencySourceFor(currencyId: number) {
 // The wiki snapshot flattens section headings and their lists into one line.
 export function formatAcquisitionSummary(summary: string) {
   return summary
-    .replace(/\bSold by:?(?=\s*(?:Rewarded by\b|Contained in\b|Gathered from\b|$))/g, "Sold by: None")
     .replace(/\s+(?=(?:Sold by|Rewarded by|Contained in|Gathered from)\b)/g, "\n")
-    .trim();
+    .trim()
+    .replace(/^Sold by:?[ \t]*$/gm, "Sold by N/A")
+    .replace(/^Sold by:?[ \t]+(?=For a (?:full table|cost comparison)\b)/gm, "Sold by N/A\n");
 }
 
 export function wikiCurrencyFallbackFor(

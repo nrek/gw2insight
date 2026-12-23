@@ -299,9 +299,6 @@ export default async function WalletsPage({
                         {formatWalletBalance(balance)}
                         {currency.id < 0 && !wallet.itemsComplete && balance !== undefined && "+"}
                       </p>
-                      {ideas.some((i) => i.check.eligible) && (
-                        <p className="text-xs text-good">Within budget</p>
-                      )}
                       {used.has(currency.id) ? (
                         <p className="text-xs text-brass">Used by Wishlist</p>
                       ) : null}
