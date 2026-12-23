@@ -1,5 +1,7 @@
 "use client";
 
+import { TodaySync, RefreshAccount } from "./today-layout";
+import { faBars } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useEffect, useRef, useState } from "react";
@@ -94,6 +96,7 @@ const MOBILE = [
 ] as const;
 
 function FieldHeader({
+  todayMenu,
   title,
   roster,
   characterName,
@@ -102,6 +105,7 @@ function FieldHeader({
   controls,
   scene,
 }: {
+  todayMenu?: React.ReactNode;
   title: string;
   roster: RosterChoice[];
   characterName: string | null;
@@ -126,7 +130,8 @@ function FieldHeader({
   return (
     <header className="field-header">
       <div className="field-bar">
-        <h1>{title}</h1>
+        {todayMenu}
+        <h1>{todayMenu ? "Today in Tyria" : title}</h1>
         <button
           ref={toggle}
           type="button"
@@ -177,16 +182,44 @@ function FieldHeader({
       <div className="field-tools">
         {scene && <FieldArt name={scene} slot="route" />}
         <div className="field-activities">{controls}</div>
-        <span className="field-sync" data-stale={now - timestamp > 15 * 60000}>
-          {Number.isFinite(timestamp) ? (
-            <time dateTime={lastCheckedAt!}>
-              {now - timestamp > 15 * 60000 ? "Stale · " : ""}Last sync{" "}
-              {new Date(timestamp).toISOString().slice(0, 16).replace("T", " ")} UTC
-            </time>
-          ) : (
-            "No sync yet"
-          )}
-        </span>
+        {todayMenu ? (
+          <div className="ty-sync">
+            {now > 0 && (
+              <span className="ty-date">
+                {new Date(now).toLocaleDateString("en-US", { dateStyle: "full" })}
+              </span>
+            )}
+            <RefreshAccount compact />
+            {Number.isFinite(timestamp) ? (
+              <details>
+                <summary>
+                  <time dateTime={lastCheckedAt!}>
+                    {now - timestamp > 900000 ? "Stale" : "Synced"} ·{" "}
+                    {new Date(timestamp).toISOString().slice(11, 16)} UTC
+                  </time>
+                </summary>
+                <p>
+                  Last successful sync
+                  <br />
+                  {new Date(timestamp).toUTCString()}
+                </p>
+              </details>
+            ) : (
+              "No sync yet"
+            )}
+          </div>
+        ) : (
+          <span className="field-sync" data-stale={now - timestamp > 15 * 60000}>
+            {Number.isFinite(timestamp) ? (
+              <time dateTime={lastCheckedAt!}>
+                {now - timestamp > 15 * 60000 ? "Stale · " : ""}Last sync{" "}
+                {new Date(timestamp).toISOString().slice(0, 16).replace("T", " ")} UTC
+              </time>
+            ) : (
+              "No sync yet"
+            )}
+          </span>
+        )}
       </div>
     </header>
   );
@@ -412,6 +445,11 @@ function ProfileShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const today = fieldEnabled && (pathname === "/" || pathname === "/app");
+  const manualSync = useRef<(() => Promise<void>) | null>(null);
+  const currentCharacter = useRef(characterName);
+  currentCharacter.current = characterName;
+  const [syncNotice, setSyncNotice] = useState("");
   const refreshPage = useRef(router.refresh);
   refreshPage.current = router.refresh;
   // Current roster, readable from the sync effect without re-arming it.
@@ -544,7 +582,9 @@ function ProfileShell({
 
     async function tick() {
       if (cancelled || syncing || document.visibilityState === "hidden") return;
+      const actor = currentCharacter.current;
       syncing = true;
+      setSyncNotice("");
       shellPainted = false;
       setFirstTodayError(null);
       setSync((current) => ({
@@ -563,6 +603,7 @@ function ProfileShell({
           headers: activeId ? { "x-expected-profile": activeId } : undefined,
         });
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        if (cancelled || (!preparing && actor !== currentCharacter.current)) return;
         if (!response.ok) {
           if (!cancelled)
             setFirstTodayError(body?.error ?? "The account refresh could not finish.");
@@ -575,10 +616,14 @@ function ProfileShell({
               refreshPage.current();
               setFinished(true);
             });
-          } else refreshKeepingScroll(() => refreshPage.current());
+          } else {
+            setSyncNotice("Account refresh finished.");
+            refreshKeepingScroll(() => refreshPage.current());
+          }
         }
       } catch {
-        if (!cancelled) setFirstTodayError("The account refresh could not reach the server.");
+        if (!cancelled && actor === currentCharacter.current)
+          setFirstTodayError("The account refresh could not reach the server.");
       } finally {
         syncing = false;
         window.clearInterval(poll);
@@ -587,9 +632,11 @@ function ProfileShell({
       }
     }
 
+    manualSync.current = tick;
     const stop = scheduleVaultRefresh(checkedAt, () => refreshPage.current(), tick);
     return () => {
       cancelled = true;
+      manualSync.current = null;
       stop();
       window.clearInterval(poll);
     };
@@ -699,298 +746,328 @@ function ProfileShell({
       navCurrent(pathname, SETTINGS_NAV.href));
 
   return (
-    <div className="field-shell min-h-dvh bg-ink pt-px text-paper xl:flex">
-      <SyncBar running={sync.running} done={sync.done} total={sync.total} />
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-line bg-sidebar px-3 py-6 xl:flex">
-        <Link href="/" prefetch={false} className="flex justify-center px-3">
-          <BrandLogo className="h-44 w-auto" />
-        </Link>
-        <nav className="mt-8 flex flex-col gap-1" aria-label="Primary navigation">
-          {PRIMARY_NAV.map((item) => {
-            const current = navCurrent(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch={false}
-                className={`flex items-center gap-3 rounded-md border-l-2 px-3 py-2 text-sm ${
-                  current
-                    ? "border-selection bg-canopy text-selection"
-                    : "border-transparent text-fog hover:bg-canopy hover:text-paper"
-                }`}
-                aria-current={current ? "page" : undefined}
-              >
-                {fieldEnabled ? (
-                  <FieldIcon
-                    name={
-                      item.href === "/"
-                        ? "today"
-                        : item.href === "/lists"
-                          ? "hit-list"
-                          : "characters"
-                    }
-                  />
-                ) : (
-                  <NavIcon icon={item.icon ?? "home"} />
-                )}
-                {item.label}
-              </Link>
-            );
-          })}
-          {NAV_GROUPS.map((group) => {
-            const current = group.children.some((item) => navCurrent(pathname, item.href));
-            const open = openGroups[group.id] ?? current;
-            return (
-              <div key={group.id}>
-                <button
-                  type="button"
-                  className={`flex w-full items-center gap-3 rounded-md border-l-2 px-3 py-2 text-left text-sm ${current ? "border-selection bg-canopy text-selection" : "border-transparent text-fog hover:bg-canopy hover:text-paper"}`}
-                  aria-expanded={open}
-                  aria-controls={`desktop-nav-${group.id}`}
-                  onClick={() => {
-                    const next = { ...openGroups, [group.id]: !open };
-                    setOpenGroups(next);
-                    if (fieldEnabled) {
-                      try {
-                        localStorage.setItem("gw2-nav-groups", JSON.stringify(next));
-                      } catch {
-                        /* Session-only navigation */
-                      }
-                    }
-                  }}
-                >
-                  {fieldEnabled ? <FieldIcon name={group.id} /> : <NavIcon icon={group.icon} />}
-                  <span className="flex-1">{group.label}</span>
-                  <NavigationCaret open={open} />
-                </button>
-                {open ? (
-                  <div id={`desktop-nav-${group.id}`}>
-                    <NavChildren hash={hash} children={group.children} pathname={pathname} />
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-          <Link
-            href={SETTINGS_NAV.href}
-            prefetch={false}
-            className={`flex items-center gap-3 rounded-md border-l-2 px-3 py-2 text-sm ${navCurrent(pathname, SETTINGS_NAV.href) ? "border-selection bg-canopy text-selection" : "border-transparent text-fog hover:bg-canopy hover:text-paper"}`}
-            aria-current={navCurrent(pathname, SETTINGS_NAV.href) ? "page" : undefined}
-          >
-            {fieldEnabled ? <FieldIcon name="settings" /> : <NavIcon icon="gear" />}
-            Settings
+    <TodaySync.Provider
+      value={{
+        running: sync.running,
+        available: hasApiKey && !simulated,
+        error: firstTodayError,
+        refresh: () => void manualSync.current?.(),
+      }}
+    >
+      <div className="field-shell min-h-dvh bg-ink pt-px text-paper xl:flex">
+        <SyncBar running={sync.running} done={sync.done} total={sync.total} />
+        <aside className="hidden w-56 shrink-0 flex-col border-r border-line bg-sidebar px-3 py-6 xl:flex">
+          <Link href="/" prefetch={false} className="flex justify-center px-3">
+            <BrandLogo className="h-44 w-auto" />
           </Link>
-        </nav>
-      </aside>
-
-      <div className="relative isolate flex min-w-0 flex-1 flex-col">
-        {!fieldEnabled && (
-          <div className="scene scene-fixed" aria-hidden>
-            <img src={background.src} alt="" decoding="async" fetchPriority="low" />
-            <div className="scene-scrim" />
-          </div>
-        )}
-        <div
-          className="relative mx-auto flex w-full min-w-0 flex-1 flex-col"
-          style={{
-            maxWidth:
-              !fieldEnabled &&
-              (pathname === "/marketplace" || pathname === "/events" || pathname === "/inventory")
-                ? "114rem"
-                : "94rem",
-          }}
-        >
-          {fieldEnabled ? (
-            <FieldHeader
-              key={activeId}
-              title={pageTitle(pathname)}
-              scene={needsFirstToday ? undefined : routeScene(pathname, hash)}
-              roster={roster}
-              characterName={characterName}
-              lastCheckedAt={lastSuccess}
-              profile={profileButton}
-              controls={<ActivityControls activeId={activeId} entered={entered} />}
-            />
-          ) : (
-            <>
-              <header className="flex min-h-16 items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2 md:hidden">
+          <nav className="mt-8 flex flex-col gap-1" aria-label="Primary navigation">
+            {PRIMARY_NAV.map((item) => {
+              const current = navCurrent(pathname, item.href);
+              return (
                 <Link
-                  href="/"
+                  key={item.href}
+                  href={item.href}
                   prefetch={false}
-                  className="flex w-[42%] min-w-0 shrink-0 items-center"
+                  className={`flex items-center gap-3 rounded-md border-l-2 px-3 py-2 text-sm ${
+                    current
+                      ? "border-selection bg-canopy text-selection"
+                      : "border-transparent text-fog hover:bg-canopy hover:text-paper"
+                  }`}
+                  aria-current={current ? "page" : undefined}
                 >
-                  <BrandLogo className="h-auto max-h-14 w-full object-contain object-left" />
+                  {fieldEnabled ? (
+                    <FieldIcon
+                      name={
+                        item.href === "/"
+                          ? "today"
+                          : item.href === "/lists"
+                            ? "hit-list"
+                            : "characters"
+                      }
+                    />
+                  ) : (
+                    <NavIcon icon={item.icon ?? "home"} />
+                  )}
+                  {item.label}
                 </Link>
-                <div className="flex min-w-0 items-center gap-2 [&>button]:shrink-0">
-                  <CharacterPicker roster={roster} characterName={characterName} />
-                  {profileButton}
-                </div>
-              </header>
-              <div className="relative z-20 px-4 pb-2 md:hidden">
-                <ActivityControls activeId={activeId} entered={entered} />
-              </div>
-              <header className="hidden flex-wrap items-center justify-between gap-3 px-4 py-4 md:flex xl:px-8 xl:py-5">
-                <h1 className="font-display text-4xl leading-tight">{pageTitle(pathname)}</h1>
-                <div className="flex flex-wrap items-center gap-2">
-                  <ActivityControls activeId={activeId} entered={entered} />
-                  <CharacterPicker roster={roster} characterName={characterName} />
-                  {profileButton}
-                </div>
-              </header>
-            </>
-          )}
-          <main className="@container/workspace isolate flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] xl:px-8 xl:pb-10">
-            {simulated && (
-              <div
-                role="status"
-                className="app-panel mb-4 flex flex-wrap items-center justify-between gap-3 border border-brass p-4 text-sm"
-              >
-                <div>
-                  <strong className="text-brass">{SIM_CHARACTER}</strong>
-                  <p className="text-fog">
-                    Level 80 Guardian · 12,452 hours · All 9 disciplines active
-                  </p>
-                  <p className="text-mute">Sample progress and inventory. Live sync is paused.</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-4">
-                  <Link
-                    className="text-brass underline"
-                    href={"/characters/" + encodeURIComponent(SIM_CHARACTER)}
-                  >
-                    Inspect gear
-                  </Link>
+              );
+            })}
+            {NAV_GROUPS.map((group) => {
+              const current = group.children.some((item) => navCurrent(pathname, item.href));
+              const open = openGroups[group.id] ?? current;
+              return (
+                <div key={group.id}>
                   <button
                     type="button"
-                    disabled={pendingId === "exit"}
-                    className="app-action"
-                    onClick={() => void exitSimulation()}
+                    className={`flex w-full items-center gap-3 rounded-md border-l-2 px-3 py-2 text-left text-sm ${current ? "border-selection bg-canopy text-selection" : "border-transparent text-fog hover:bg-canopy hover:text-paper"}`}
+                    aria-expanded={open}
+                    aria-controls={`desktop-nav-${group.id}`}
+                    onClick={() => {
+                      const next = { ...openGroups, [group.id]: !open };
+                      setOpenGroups(next);
+                      if (fieldEnabled) {
+                        try {
+                          localStorage.setItem("gw2-nav-groups", JSON.stringify(next));
+                        } catch {
+                          /* Session-only navigation */
+                        }
+                      }
+                    }}
                   >
-                    Exit simulation
+                    {fieldEnabled ? <FieldIcon name={group.id} /> : <NavIcon icon={group.icon} />}
+                    <span className="flex-1">{group.label}</span>
+                    <NavigationCaret open={open} />
                   </button>
-                  {exitFailed && <span role="alert">Couldn’t exit. Try again.</span>}
+                  {open ? (
+                    <div id={`desktop-nav-${group.id}`}>
+                      <NavChildren hash={hash} children={group.children} pathname={pathname} />
+                    </div>
+                  ) : null}
                 </div>
-              </div>
-            )}
-            {children}
-          </main>
-        </div>
-      </div>
-
-      {mobileMenuOpen ? (
-        <dialog
-          ref={drawer}
-          aria-label="Navigation"
-          onClose={(e) => {
-            if (!e.currentTarget.open) setMobileMenuOpen(false);
-          }}
-          onCancel={() => setMobileMenuOpen(false)}
-          onClick={(e) => {
-            if (e.target !== e.currentTarget) return;
-            const rect = e.currentTarget.getBoundingClientRect();
-            if (
-              e.clientX < rect.left ||
-              e.clientX > rect.right ||
-              e.clientY < rect.top ||
-              e.clientY > rect.bottom
-            )
-              setMobileMenuOpen(false);
-          }}
-          id="mobile-navigation-menu"
-          className="fixed top-auto text-paper m-auto w-[calc(100%-1.5rem)] inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 max-h-[min(80dvh,calc(100dvh-6rem-env(safe-area-inset-bottom)))] overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel px-4 pb-4 shadow-2xl xl:hidden"
-        >
-          <div className="sticky top-0 z-10 mb-3 flex items-center justify-between border-b border-line bg-panel">
-            <span className="font-display text-2xl">Menu</span>
-            <button
-              className="min-h-11 px-3"
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
+              );
+            })}
+            <Link
+              href={SETTINGS_NAV.href}
+              prefetch={false}
+              className={`flex items-center gap-3 rounded-md border-l-2 px-3 py-2 text-sm ${navCurrent(pathname, SETTINGS_NAV.href) ? "border-selection bg-canopy text-selection" : "border-transparent text-fog hover:bg-canopy hover:text-paper"}`}
+              aria-current={navCurrent(pathname, SETTINGS_NAV.href) ? "page" : undefined}
             >
-              Close
+              {fieldEnabled ? <FieldIcon name="settings" /> : <NavIcon icon="gear" />}
+              Settings
+            </Link>
+          </nav>
+        </aside>
+
+        <div className="relative isolate flex min-w-0 flex-1 flex-col">
+          {!fieldEnabled && (
+            <div className="scene scene-fixed" aria-hidden>
+              <img src={background.src} alt="" decoding="async" fetchPriority="low" />
+              <div className="scene-scrim" />
+            </div>
+          )}
+          <div
+            data-today={today || undefined}
+            className="relative mx-auto flex w-full min-w-0 flex-1 flex-col"
+            style={{
+              maxWidth:
+                !fieldEnabled &&
+                (pathname === "/marketplace" || pathname === "/events" || pathname === "/inventory")
+                  ? "114rem"
+                  : "94rem",
+            }}
+          >
+            {fieldEnabled ? (
+              <FieldHeader
+                todayMenu={
+                  today ? (
+                    <button
+                      type="button"
+                      className="ty-menu"
+                      aria-label="Open navigation"
+                      aria-expanded={mobileMenuOpen}
+                      aria-controls="mobile-navigation-menu"
+                      onClick={() => setMobileMenuOpen(true)}
+                    >
+                      <FontAwesomeIcon icon={faBars} />
+                    </button>
+                  ) : null
+                }
+                key={activeId}
+                title={pageTitle(pathname)}
+                scene={needsFirstToday ? undefined : routeScene(pathname, hash)}
+                roster={roster}
+                characterName={characterName}
+                lastCheckedAt={lastSuccess}
+                profile={profileButton}
+                controls={<ActivityControls today={today} activeId={activeId} entered={entered} />}
+              />
+            ) : (
+              <>
+                <header className="flex min-h-16 items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2 md:hidden">
+                  <Link
+                    href="/"
+                    prefetch={false}
+                    className="flex w-[42%] min-w-0 shrink-0 items-center"
+                  >
+                    <BrandLogo className="h-auto max-h-14 w-full object-contain object-left" />
+                  </Link>
+                  <div className="flex min-w-0 items-center gap-2 [&>button]:shrink-0">
+                    <CharacterPicker roster={roster} characterName={characterName} />
+                    {profileButton}
+                  </div>
+                </header>
+                <div className="relative z-20 px-4 pb-2 md:hidden">
+                  <ActivityControls activeId={activeId} entered={entered} />
+                </div>
+                <header className="hidden flex-wrap items-center justify-between gap-3 px-4 py-4 md:flex xl:px-8 xl:py-5">
+                  <h1 className="font-display text-4xl leading-tight">{pageTitle(pathname)}</h1>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ActivityControls activeId={activeId} entered={entered} />
+                    <CharacterPicker roster={roster} characterName={characterName} />
+                    {profileButton}
+                  </div>
+                </header>
+              </>
+            )}
+            <main className="@container/workspace isolate flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] xl:px-8 xl:pb-10">
+              {simulated && (
+                <div
+                  role="status"
+                  className="app-panel mb-4 flex flex-wrap items-center justify-between gap-3 border border-brass p-4 text-sm"
+                >
+                  <div>
+                    <strong className="text-brass">{SIM_CHARACTER}</strong>
+                    <p className="text-fog">
+                      Level 80 Guardian · 12,452 hours · All 9 disciplines active
+                    </p>
+                    <p className="text-mute">Sample progress and inventory. Live sync is paused.</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <Link
+                      className="text-brass underline"
+                      href={"/characters/" + encodeURIComponent(SIM_CHARACTER)}
+                    >
+                      Inspect gear
+                    </Link>
+                    <button
+                      type="button"
+                      disabled={pendingId === "exit"}
+                      className="app-action"
+                      onClick={() => void exitSimulation()}
+                    >
+                      Exit simulation
+                    </button>
+                    {exitFailed && <span role="alert">Couldn’t exit. Try again.</span>}
+                  </div>
+                </div>
+              )}
+              {today && (
+                <div role="status" className={firstTodayError ? "ty-error" : "sr-only"}>
+                  {sync.running ? "Refreshing account data…" : firstTodayError || syncNotice}
+                  {firstTodayError && <RefreshAccount />}
+                </div>
+              )}
+              {children}
+            </main>
+          </div>
+        </div>
+
+        {mobileMenuOpen ? (
+          <dialog
+            ref={drawer}
+            aria-label="Navigation"
+            onClose={(e) => {
+              if (!e.currentTarget.open) setMobileMenuOpen(false);
+            }}
+            onCancel={() => setMobileMenuOpen(false)}
+            onClick={(e) => {
+              if (e.target !== e.currentTarget) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              if (
+                e.clientX < rect.left ||
+                e.clientX > rect.right ||
+                e.clientY < rect.top ||
+                e.clientY > rect.bottom
+              )
+                setMobileMenuOpen(false);
+            }}
+            id="mobile-navigation-menu"
+            className="fixed top-auto text-paper m-auto w-[calc(100%-1.5rem)] inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 max-h-[min(80dvh,calc(100dvh-6rem-env(safe-area-inset-bottom)))] overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel px-4 pb-4 shadow-2xl xl:hidden"
+          >
+            <div className="sticky top-0 z-10 mb-3 flex items-center justify-between border-b border-line bg-panel">
+              <span className="font-display text-2xl">Menu</span>
+              <button
+                className="min-h-11 px-3"
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+            {NAV_GROUPS.map((group) => (
+              <section key={group.id} className="mb-4 last:mb-0">
+                <h2 className="px-2 text-xs font-semibold tracking-[0.16em] text-brass uppercase">
+                  {group.label}
+                </h2>
+                <NavChildren
+                  hash={hash}
+                  children={group.children}
+                  pathname={pathname}
+                  onNavigate={() => setMobileMenuOpen(false)}
+                />
+              </section>
+            ))}
+            <Link
+              href="/settings"
+              prefetch={false}
+              onClick={() => setMobileMenuOpen(false)}
+              className={`mt-2 flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm ${navCurrent(pathname, "/settings") ? "bg-canopy text-selection" : "text-paper"}`}
+            >
+              <NavIcon icon="gear" />
+              Settings
+            </Link>
+          </dialog>
+        ) : null}
+
+        <nav
+          className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] xl:hidden"
+          aria-label="Mobile navigation"
+        >
+          <div className="flex">
+            {MOBILE.map((item) => {
+              const current = navCurrent(pathname, item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={false}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex flex-1 flex-col items-center gap-1 border-t-2 py-2 text-[11px] ${
+                    current ? "border-selection text-selection" : "border-transparent text-fog"
+                  }`}
+                  aria-current={current ? "page" : undefined}
+                >
+                  {fieldEnabled ? (
+                    <FieldIcon
+                      name={
+                        item.icon === "profile"
+                          ? "characters"
+                          : item.icon === "lists"
+                            ? "hit-list"
+                            : item.icon === "search"
+                              ? "workshop"
+                              : "today"
+                      }
+                    />
+                  ) : (
+                    <MobileIcon icon={item.icon} />
+                  )}
+                  {item.label}
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              className={`flex flex-1 flex-col items-center gap-1 border-t-2 py-2 text-[11px] ${mobileMenuOpen || mobileMenuCurrent ? "border-selection text-selection" : "border-transparent text-fog"}`}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation-menu"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                className="h-5 w-5"
+                aria-hidden
+              >
+                <path d="M5 7h14M5 12h14M5 17h14" />
+              </svg>
+              Menu
             </button>
           </div>
-          {NAV_GROUPS.map((group) => (
-            <section key={group.id} className="mb-4 last:mb-0">
-              <h2 className="px-2 text-xs font-semibold tracking-[0.16em] text-brass uppercase">
-                {group.label}
-              </h2>
-              <NavChildren
-                hash={hash}
-                children={group.children}
-                pathname={pathname}
-                onNavigate={() => setMobileMenuOpen(false)}
-              />
-            </section>
-          ))}
-          <Link
-            href="/settings"
-            prefetch={false}
-            onClick={() => setMobileMenuOpen(false)}
-            className={`mt-2 flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm ${navCurrent(pathname, "/settings") ? "bg-canopy text-selection" : "text-paper"}`}
-          >
-            <NavIcon icon="gear" />
-            Settings
-          </Link>
-        </dialog>
-      ) : null}
-
-      <nav
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] xl:hidden"
-        aria-label="Mobile navigation"
-      >
-        <div className="flex">
-          {MOBILE.map((item) => {
-            const current = navCurrent(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch={false}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex flex-1 flex-col items-center gap-1 border-t-2 py-2 text-[11px] ${
-                  current ? "border-selection text-selection" : "border-transparent text-fog"
-                }`}
-                aria-current={current ? "page" : undefined}
-              >
-                {fieldEnabled ? (
-                  <FieldIcon
-                    name={
-                      item.icon === "profile"
-                        ? "characters"
-                        : item.icon === "lists"
-                          ? "hit-list"
-                          : item.icon === "search"
-                            ? "workshop"
-                            : "today"
-                    }
-                  />
-                ) : (
-                  <MobileIcon icon={item.icon} />
-                )}
-                {item.label}
-              </Link>
-            );
-          })}
-          <button
-            type="button"
-            className={`flex flex-1 flex-col items-center gap-1 border-t-2 py-2 text-[11px] ${mobileMenuOpen || mobileMenuCurrent ? "border-selection text-selection" : "border-transparent text-fog"}`}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-navigation-menu"
-            onClick={() => setMobileMenuOpen((open) => !open)}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              className="h-5 w-5"
-              aria-hidden
-            >
-              <path d="M5 7h14M5 12h14M5 17h14" />
-            </svg>
-            Menu
-          </button>
-        </div>
-      </nav>
-    </div>
+        </nav>
+      </div>
+    </TodaySync.Provider>
   );
 }

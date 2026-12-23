@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -48,9 +49,11 @@ function GroupCheckbox({
 }
 
 export function ActivityControls({
+  today = false,
   activeId,
   entered,
 }: {
+  today?: boolean;
   activeId: string | null;
   entered: boolean;
 }) {
@@ -58,6 +61,8 @@ export function ActivityControls({
   const router = useRouter();
   const [view, setView] = useState<ActivityView>("mine");
   const [selected, setSelected] = useState<ActivityId[]>(allActivities());
+  const [more, setMore] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,10 +133,20 @@ export function ActivityControls({
   return (
     <div
       className="relative"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setMore(false);
+      }}
       onKeyDown={(event) => {
-        if (open && event.key === "Escape") {
+        if ((open || more) && event.key === "Escape") {
+          setMore(false);
           setOpen(false);
-          event.currentTarget.querySelector<HTMLButtonElement>("[aria-expanded]")?.focus();
+          event.currentTarget
+            .querySelector<HTMLButtonElement>(
+              today && !moreButton.current?.offsetWidth
+                ? '[aria-label="Edit Activities"]'
+                : "[aria-expanded]",
+            )
+            ?.focus();
         }
       }}
     >
@@ -147,18 +162,52 @@ export function ActivityControls({
             {value === "mine" ? "My Activities" : "All Activities"}
           </button>
         ))}
-        <button
-          type="button"
-          className="rounded-full px-3 py-1.5 text-brass"
-          aria-label="Edit Activities"
-          aria-expanded={open}
-          onClick={() => setOpen((value) => !value)}
-        >
-          Edit<span className="activity-suffix"> Activities</span>
-        </button>
+        {today && (
+          <button
+            className="ty-more"
+            type="button"
+            ref={moreButton}
+            aria-expanded={more || open}
+            aria-label="More"
+            onClick={() => {
+              setOpen(false);
+              setMore(!open && !more);
+            }}
+          >
+            •••
+          </button>
+        )}
+        <div className={today ? "ty-options" : "contents"} data-open={more}>
+          <button
+            type="button"
+            className="rounded-full px-3 py-1.5 text-brass"
+            aria-label="Edit Activities"
+            aria-expanded={open}
+            onClick={() => {
+              setMore(false);
+              setOpen(!open);
+              if (today)
+                requestAnimationFrame(() =>
+                  document.querySelector<HTMLInputElement>(".ty-editor input")?.focus(),
+                );
+            }}
+          >
+            Edit<span className="activity-suffix"> Activities</span>
+          </button>
+          {today && (
+            <>
+              <Link href="/lists" onClick={() => setMore(false)}>
+                Review paused goals
+              </Link>
+              <a className="ty-shortcut" href="#goal-tools" onClick={() => setMore(false)}>
+                Add to Hit List
+              </a>
+            </>
+          )}
+        </div>
       </div>
       {open ? (
-        <div className="absolute right-0 z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] app-frame panel-inset p-4 shadow-2xl">
+        <div className="ty-editor absolute right-0 z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] app-frame panel-inset p-4 shadow-2xl">
           <p className="text-sm text-mute">
             These choices shape Wallets, Marketplace, Wishlist, and Hit List suggestions.
           </p>
@@ -220,7 +269,11 @@ export function ActivityControls({
             onClick={(event) => {
               setOpen(false);
               event.currentTarget.parentElement?.parentElement
-                ?.querySelector<HTMLButtonElement>("[aria-expanded]")
+                ?.querySelector<HTMLButtonElement>(
+                  today && !moreButton.current?.offsetWidth
+                    ? '[aria-label="Edit Activities"]'
+                    : "[aria-expanded]",
+                )
                 ?.focus();
             }}
           >

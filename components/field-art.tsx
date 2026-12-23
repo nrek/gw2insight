@@ -15,7 +15,9 @@ export function FieldIcon({ name }: { name: Glyph }) {
 export function FieldArt({
   name,
   slot,
+  responsive = false,
 }: {
+  responsive?: boolean;
   name: Scene;
   slot: "lead" | "card" | "route" | "strip";
 }) {
@@ -36,8 +38,12 @@ export function FieldArt({
       className={`field-art field-${slot === "card" ? "illustration" : slot}`}
     >
       <source
-        media={slot === "card" ? undefined : "(min-width:720px)"}
-        sizes={sizes[slot]}
+        media={responsive || slot === "card" ? undefined : "(min-width:720px)"}
+        sizes={
+          responsive && slot === "lead"
+            ? "(max-width: 640px) 95vw, (max-width: 1300px) 50vw, 640px"
+            : sizes[slot]
+        }
         srcSet={`${small} ${width / 2}w, ${fieldRoot}/${art.file} ${width}w`}
       />
       <img

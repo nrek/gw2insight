@@ -1,6 +1,10 @@
 import { pickerRoster } from "@/lib/simulation";
 import { fieldEnabled } from "@/lib/field";
-import { PursuitGallery } from "@/components/pursuit-gallery";
+import { TodayColumns } from "@/components/today-layout";
+import { FieldArt, FieldIcon } from "@/components/field-art";
+import { SIM_PREFIX } from "@/lib/constants";
+import { todayStories } from "@/lib/today-stories";
+import { allActivities } from "@/lib/activities";
 import { FieldPursuit } from "@/components/field-pursuit";
 import Link from "next/link";
 import { PinnedCraftCard, SavedCraftCard } from "@/components/craft-batch";
@@ -36,11 +40,16 @@ import {
   wishlistProgress,
 } from "@/lib/wishlist";
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ activities?: string }>;
+}) {
+  const all = fieldEnabled && (await searchParams).activities === "all";
   const active = await getActiveProfile();
   const db = getDb();
   const character = active ? readCharacterContext(db, active.id) : null;
-  const activities = active ? readActivityPreferences(db, active.id) : [];
+  const activities = all ? allActivities() : active ? readActivityPreferences(db, active.id) : [];
   const wallet = active ? readWalletState(db, active.id) : null;
   const wishlistTasks =
     active && wallet
@@ -124,7 +133,7 @@ export default async function HomePage() {
   const focus =
     goals.find((goal) => goal.isActive && !goal.pauseReason && !goal.liveAdvice) ?? null;
   const hit = focus ? await hitFromGoal(db, focus) : null;
-  const pursuits = goals.filter((goal) => goal.isActive && goal.pauseReason !== "Complete");
+  const pursuits = todayStories(goals);
   const craftFocus = Boolean(focus?.discipline && focus.targetRating);
   const checklist = hit && craftFocus ? { ...hit, nextStep: null } : hit;
   const tracked = goals
@@ -165,6 +174,112 @@ export default async function HomePage() {
       ) : null}
     </div>
   );
+  if (fieldEnabled && active) {
+    const paused = goals.some((g) => g.pauseReason && !pursuits.includes(g));
+    const story = (goal: (typeof goals)[number] | null, lead = false) => (
+      <FieldPursuit
+        key={goal?.id ?? "empty"}
+        db={db}
+        goal={goal}
+        lead={lead}
+        paused={paused}
+        connected={active.hasApiKey}
+        simulated={active.id.startsWith(SIM_PREFIX)}
+        lastSync={freshness?.succeededAt}
+        task={todayItems.find((item) => item.goalId === goal?.id)}
+      />
+    );
+    const others = pursuits.slice(1);
+    const extraItems = todayItems.filter((item) => !pursuits.some((g) => g.id === item.goalId));
+    return (
+      <div className="ty-page" key={active.id}>
+        {character?.selectionNotice && <p role="status">{character.selectionNotice}</p>}
+        {story(pursuits[0] ?? null, true)}
+        <TodayColumns
+          stories={
+            others.length ? (
+              <>
+                {others.slice(0, 2).map((g) => story(g))}
+                {others.length > 2 && (
+                  <details className="ty-rest">
+                    <summary>More pursuits ({others.length - 2})</summary>
+                    {others.slice(2).map((g) => story(g))}
+                  </details>
+                )}
+              </>
+            ) : null
+          }
+          vault={
+            vault ? (
+              <VaultBoard
+                compact
+                profileId={active.id}
+                daily={vault.daily}
+                weekly={vault.weekly}
+                hasApiKey={active.hasApiKey}
+                initialNow={initialNow}
+              />
+            ) : (
+              <p>Vault unavailable</p>
+            )
+          }
+        />
+        <Link href="/world" className="ty-travel">
+          <h2>
+            Explore Tyria <FieldIcon name="arrow" />
+          </h2>
+          <FieldArt responsive name="coast" slot="strip" />
+        </Link>
+        <div id="goal-tools">
+          <HitListBuilder saved={savedLinks} today />
+          <details>
+            <summary>Saved checklist and history</summary>
+            {checklist ? (
+              <TodayScreen
+                goal={checklist}
+                saved={savedLinks}
+                tracked={tracked}
+                featuredFocus
+                craftFocus={false}
+              />
+            ) : (
+              <TrackedGoals goals={tracked} />
+            )}
+            <div className="ty-links">
+              <Link href="/lists">Open Hit List</Link>
+              <Link href="/disciplines">Level a discipline</Link>
+              <Link href="/workshop">Craft an item</Link>
+            </div>
+          </details>
+        </div>
+        {hasCrafting && crafting}
+        {remainingPins.length > 0 && (
+          <ul aria-label="Pinned goals">
+            {remainingPins.map((pin) => {
+              const payload = pin.payload as { href?: string; summary?: string } | null;
+              return (
+                <li key={pin.id}>
+                  <Link href={payload?.href || "/lists"}>{pin.title}</Link>
+                  {payload?.summary && <p>{payload.summary}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <TodayEdition
+          items={extraItems}
+          panels={[]}
+          mobilePanels={null}
+          editionKey={editionKey}
+          profileName={active.name}
+          characterName={character?.characterName ?? null}
+          roster={[]}
+          freshness={freshness?.succeededAt ?? null}
+          limitedEvidence={Boolean(freshness?.problems.length)}
+        />
+      </div>
+    );
+  }
   const panels = [
     vault && (
       <VaultBoard
@@ -265,18 +380,6 @@ export default async function HomePage() {
             <a className="text-sm text-brass underline" href="/lists">
               Review paused goals
             </a>
-          )}
-          {fieldEnabled && pursuits.length > 0 && (
-            <PursuitGallery key={pursuits.map((g) => g.id).join("|")}>
-              {pursuits.map((goal) => (
-                <FieldPursuit
-                  key={goal.id}
-                  db={db}
-                  goal={goal}
-                  task={todayItems.find((item) => item.goalId === goal.id)}
-                />
-              ))}
-            </PursuitGallery>
           )}
           <TodayEdition
             key={editionKey}

@@ -5,9 +5,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function HitListBuilder({ saved = {} }: { saved?: Record<string, string> }) {
+export function HitListBuilder({
+  saved = {},
+  today = false,
+}: {
+  today?: boolean;
+  saved?: Record<string, string>;
+}) {
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -22,6 +29,7 @@ export function HitListBuilder({ saved = {} }: { saved?: Record<string, string> 
     const field = new FormData(event.currentTarget).get("prompt");
     const text = typeof field === "string" ? field : prompt;
     setError(null);
+    setNotice("");
     setPending(true);
     try {
       const response = await fetch("/api/goals", {
@@ -38,7 +46,8 @@ export function HitListBuilder({ saved = {} }: { saved?: Record<string, string> 
         return;
       }
       setPrompt("");
-      router.push(hitListHref(body.goal.id));
+      if (today) setNotice(text + " added to your Hit List.");
+      else router.push(hitListHref(body.goal.id));
       router.refresh();
     } catch {
       setError("Could not add that to the hit list. Try again.");
@@ -85,6 +94,7 @@ export function HitListBuilder({ saved = {} }: { saved?: Record<string, string> 
       >
         Browse goals
       </Link>
+      {today && <p role="status">{pending ? "Adding goal…" : notice}</p>}
       {error ? (
         <p role="alert" className="mt-3 text-sm text-bad">
           {error}

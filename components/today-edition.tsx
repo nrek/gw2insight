@@ -153,16 +153,6 @@ export function TodayEdition({
         ) : null}
       </div>
 
-      {fieldEnabled && (
-        <>
-          <Link href="/world" className="field-world">
-            <h2>Explore Tyria</h2>
-            <FieldArt name="coast" slot="strip" />
-            <FieldIcon name="arrow" />
-          </Link>
-        </>
-      )}
-
       <TodayMosaic>
         {rest.flatMap((section) => {
           const cards =

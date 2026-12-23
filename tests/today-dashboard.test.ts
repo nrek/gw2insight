@@ -1,3 +1,4 @@
+import { todayStories, pursuitAction } from "../lib/today-stories";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { openDatabase } from "../lib/db";
@@ -130,4 +131,32 @@ test("map tasks group into one stable trip while preserving ranked order", () =>
     group?.items.map((entry) => entry.actionId),
     ["map:first", "map:second"],
   );
+});
+
+test("Today retains pursuit order and deduplicates only within a goal scope", () => {
+  const goal = { id: "a", profileId: "one", characterName: null, isActive: true };
+  const actor = { ...goal, characterName: "Enwrek" };
+  const other = { ...goal, profileId: "two" };
+  const stale = { ...goal, id: "b", pauseReason: "Refresh crafting data" };
+  assert.deepEqual(
+    todayStories([
+      stale,
+      goal,
+      { ...goal },
+      actor,
+      other,
+      { ...goal, id: "c", pauseReason: "Paused" },
+      { ...goal, id: "d", isActive: false },
+    ]),
+    [stale, goal, actor, other],
+  );
+  assert.deepEqual(todayStories([]), []);
+});
+test("a stale pursuit returns to its guide after successful verification", () => {
+  const state = { connected: true, permission: false, simulated: false, stale: true };
+  assert.equal(pursuitAction(state), "refresh");
+  assert.equal(pursuitAction({ ...state, stale: false }), "guide");
+  assert.equal(pursuitAction({ ...state, connected: false }), "connect");
+  assert.equal(pursuitAction({ ...state, permission: true }), "connect");
+  assert.equal(pursuitAction({ ...state, simulated: true }), "guide");
 });

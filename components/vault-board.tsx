@@ -1,3 +1,4 @@
+import { FieldIcon } from "./field-art";
 import { SIM_PREFIX } from "@/lib/constants";
 import { StepGuide } from "./step-guide";
 import { vaultSteps } from "@/lib/guide";
@@ -14,6 +15,7 @@ export type VaultLane = {
 };
 
 export function VaultBoard({
+  compact = false,
   columns = false,
   profileId,
   daily,
@@ -21,6 +23,7 @@ export function VaultBoard({
   hasApiKey,
   initialNow,
 }: {
+  compact?: boolean;
   columns?: boolean;
   profileId?: string;
   daily: VaultLane;
@@ -29,7 +32,8 @@ export function VaultBoard({
   initialNow: number;
 }) {
   return (
-    <section className="app-panel p-4">
+    <section className={compact ? "ty-bulletin" : "app-panel p-4"}>
+      {compact && <p className="ty-label">Daily bulletin</p>}
       <h2 className="font-display text-3xl text-paper">Wizard&apos;s Vault</h2>
       {!hasApiKey && !profileId?.startsWith(SIM_PREFIX) ? (
         <p className="mt-3 text-sm text-mute">Add an ArenaNet key to load these.</p>
@@ -39,6 +43,7 @@ export function VaultBoard({
           (period) => (
             <VaultGroup
               key={period}
+              compact={compact}
               profileId={profileId}
               title={period === "weekly" ? "Weekly" : "Daily"}
               period={period}
@@ -54,6 +59,7 @@ export function VaultBoard({
 }
 
 function VaultGroup({
+  compact,
   profileId,
   title,
   period,
@@ -62,6 +68,7 @@ function VaultGroup({
   initialNow,
 }: {
   profileId?: string;
+  compact: boolean;
   title: string;
   period: "daily" | "weekly";
   lane: VaultLane;
@@ -75,6 +82,61 @@ function VaultGroup({
       : null;
   const percent = completed === null ? null : Math.round((completed / target) * 100);
   const done = completed === target;
+  const content = (
+    <>
+      {lane.error ? <p className="mt-2 text-sm text-bad">{lane.error}</p> : null}
+      {hasApiKey && lane.status === "missing" && !lane.error ? (
+        <p className="mt-2 text-sm text-mute">{title} quests appear after the first sync.</p>
+      ) : null}
+      {lane.status === "expired" ? (
+        <p className="mt-2 text-sm text-paper">
+          {title === "Daily" ? "The previous dailies expired." : "The previous weeklies expired."}{" "}
+          The new set loads on the next sync.
+        </p>
+      ) : null}
+      {lane.status === "ready" && !done && lane.objectives.length === 0 ? (
+        <p className="mt-2 text-sm text-paper">{title} vault is clear.</p>
+      ) : null}
+      {profileId && !done && completed !== null && !lane.error && (
+        <StepGuide
+          scope={JSON.stringify([profileId, "vault", period])}
+          steps={vaultSteps(period, new Date(initialNow), completed, lane.objectives)}
+          observed={lane.observed}
+          finish="Check the chest in game and sync for account credit."
+        />
+      )}
+      {lane.objectives.length > 0 ? (
+        done ? (
+          <VaultExtras period={period} count={lane.objectives.length}>
+            <ObjectiveList objectives={lane.objectives} />
+          </VaultExtras>
+        ) : (
+          <ObjectiveList objectives={lane.objectives} />
+        )
+      ) : null}
+    </>
+  );
+  if (compact)
+    return (
+      <details>
+        <summary>
+          <FieldIcon name={done ? "done" : "mastery"} />
+          <strong>{title}</strong>
+          <span>{completed === null ? "—" : completed + "/" + target}</span>
+          <span>
+            {done
+              ? "✓ Complete"
+              : completed === null
+                ? lane.status === "expired"
+                  ? "Reset"
+                  : "Unavailable"
+                : "In progress"}
+          </span>
+          <VaultCountdown period={period} initialNow={initialNow} />
+        </summary>
+        {content}
+      </details>
+    );
   return (
     <div className="mt-4 min-w-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -122,36 +184,7 @@ function VaultGroup({
           <VaultCountdown period={period} initialNow={initialNow} />
         </div>
       )}
-      {lane.error ? <p className="mt-2 text-sm text-bad">{lane.error}</p> : null}
-      {hasApiKey && lane.status === "missing" && !lane.error ? (
-        <p className="mt-2 text-sm text-mute">{title} quests appear after the first sync.</p>
-      ) : null}
-      {lane.status === "expired" ? (
-        <p className="mt-2 text-sm text-paper">
-          {title === "Daily" ? "The previous dailies expired." : "The previous weeklies expired."}{" "}
-          The new set loads on the next sync.
-        </p>
-      ) : null}
-      {lane.status === "ready" && !done && lane.objectives.length === 0 ? (
-        <p className="mt-2 text-sm text-paper">{title} vault is clear.</p>
-      ) : null}
-      {profileId && !done && completed !== null && !lane.error && (
-        <StepGuide
-          scope={JSON.stringify([profileId, "vault", period])}
-          steps={vaultSteps(period, new Date(initialNow), completed, lane.objectives)}
-          observed={lane.observed}
-          finish="Check the chest in game and sync for account credit."
-        />
-      )}
-      {lane.objectives.length > 0 ? (
-        done ? (
-          <VaultExtras period={period} count={lane.objectives.length}>
-            <ObjectiveList objectives={lane.objectives} />
-          </VaultExtras>
-        ) : (
-          <ObjectiveList objectives={lane.objectives} />
-        )
-      ) : null}
+      {content}
     </div>
   );
 }
