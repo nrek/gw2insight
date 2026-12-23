@@ -1,3 +1,4 @@
+import { balanceAmounts, balanceKey, marketplaceLink } from "@/lib/item-balances";
 import { SpendingIdeas } from "@/components/spending-ideas";
 import { listWishlistGoals } from "@/lib/wishlist";
 import { spendingIdeas } from "@/lib/spending";
@@ -25,7 +26,8 @@ export default async function CurrencyPage({
 }) {
   const { currencyId } = await params;
   const query = await searchParams;
-  const currency = currencyById(Number(currencyId));
+  const id = Number(currencyId);
+  const currency = currencyById(id);
   if (!currency)
     return (
       <section className="app-panel panel-inset p-6">
@@ -47,7 +49,7 @@ export default async function CurrencyPage({
     (source) => evaluateActivityRequirement(source.requirement, selected, view).included,
   );
   const offers = VENDOR_OFFERS.filter((offer) =>
-    offer.costs.some((cost) => cost.kind === "currency" && cost.currencyId === currency.id),
+    offer.costs.some((cost) => balanceKey(cost) === currency.id),
   );
   const goals = profile ? listWishlistGoals(db, profile.id) : [];
   const materials =
@@ -74,7 +76,8 @@ export default async function CurrencyPage({
             {currency.name || `Currency ${currency.id}`}
           </h1>
           <p className="text-sm text-mute">
-            Balance: {formatWalletBalance(wallet?.balances.get(currency.id))}
+            Balance: {formatWalletBalance(wallet ? balanceAmounts(wallet).get(currency.id) : undefined)}
+            {id < 0 && (wallet?.itemsComplete ? " · Inventory" : " · Partial inventory")}
           </p>
         </div>
       </div>
@@ -154,7 +157,7 @@ export default async function CurrencyPage({
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-2xl text-paper">What can I buy?</h2>
           <Link
-            href={`/marketplace?currency=${currency.id}${view === "all" ? "&activities=all" : ""}`}
+            href={marketplaceLink(currency.id, view === "all")}
             className="text-sm text-brass underline"
           >
             Open Marketplace

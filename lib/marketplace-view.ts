@@ -1,3 +1,4 @@
+import { balanceKey } from "./item-balances";
 import { evaluateActivityRequirement, type ActivityId, type ActivityView } from "@/lib/activities";
 import { currencyById, type VendorOffer } from "@/lib/marketplace-catalog";
 import { evaluateOffer } from "@/lib/data-contracts";
@@ -119,11 +120,7 @@ export function offerMatchesMarketplace(
   if (!offerMatchesText(offer, filters.query)) return false;
   if (
     filters.currencyId &&
-    !offer.costs.some((cost) =>
-      cost.kind === "coin"
-        ? filters.currencyId === 1
-        : cost.kind === "currency" && cost.currencyId === filters.currencyId,
-    )
+    !offer.costs.some((cost) => balanceKey(cost) === filters.currencyId)
   ) {
     return false;
   }

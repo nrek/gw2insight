@@ -1,3 +1,4 @@
+import { ITEM_BALANCES } from "./item-balances";
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ActivityId, ActivityRequirement } from "@/lib/activities";
@@ -71,10 +72,13 @@ export type VendorOffer = {
 
 export const CURRENCIES = currencySnapshot.definitions as CurrencyDefinition[];
 export const NON_COIN_CURRENCIES = CURRENCIES.filter((currency) => currency.id !== 1);
+export const ALL_BALANCES = [...CURRENCIES, ...ITEM_BALANCES.map((row) => row.currency)];
+export const BALANCE_CATALOG = ALL_BALANCES.filter((entry) => entry.id !== 1);
 
 const OPEN_WORLD: ActivityRequirement = { verified: true, anyOf: ["open-world"] };
 
 export const EARNING_SOURCES: EarningSource[] = [
+  ...ITEM_BALANCES.map((row) => row.source),
   {
     id: "volatile-magic-dragonfall-events",
     currencyId: 45,
@@ -261,7 +265,7 @@ export const CATALOG_META = {
 };
 
 export function currencyById(id: number) {
-  return CURRENCIES.find((currency) => currency.id === id) ?? null;
+  return ALL_BALANCES.find((currency) => currency.id === id) ?? null;
 }
 
 export function offerById(id: string) {

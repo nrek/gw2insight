@@ -463,7 +463,7 @@ export function MarketplaceBrowser({
               <summary className="text-sm font-semibold text-paper">Advanced filters</summary>
               <div className="mt-3 grid gap-3">
                 <label className="grid gap-1 text-xs text-mute">
-                  Currency
+                  Currency or item
                   <select
                     disabled={filters.coinOnly || filters.source === "trading-post"}
                     value={filters.currencyId ?? ""}
@@ -475,7 +475,7 @@ export function MarketplaceBrowser({
                     <option value="">
                       {filters.coinOnly || filters.source === "trading-post"
                         ? "Coin"
-                        : "Any currency"}
+                        : "Any currency or item"}
                     </option>
                     {currencyOptions.map((currency) => (
                       <option key={currency.id} value={currency.id}>
@@ -539,7 +539,7 @@ export function MarketplaceBrowser({
               </div>
             </details>
             <section className="mt-5 border-t border-line pt-4">
-              <h2 className="text-sm font-semibold text-paper">Relevant wallet</h2>
+              <h2 className="text-sm font-semibold text-paper">Relevant balances</h2>
               <p className="mt-1 text-xs text-mute">Snapshot: {walletState}</p>
               <ul className="mt-3 grid gap-2">
                 {wallet.map((entry) => (

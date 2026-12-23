@@ -1,3 +1,4 @@
+import { balanceAmounts, balanceKey, marketplaceLink } from "@/lib/item-balances";
 import { SpendingIdeas } from "@/components/spending-ideas";
 import { pursuitMaterials } from "@/lib/pursuit-materials";
 import { spendingIdeas } from "@/lib/spending";
@@ -10,7 +11,7 @@ import { CurrencyIcon } from "@/components/catalog-ui";
 import { PinButton } from "@/components/insight-controls";
 import { evaluateActivityRequirement, readActivityPreferences } from "@/lib/activities";
 import { PUBLIC_CATALOG_SUPPORT } from "@/lib/data-contracts";
-import { EARNING_SOURCES, NON_COIN_CURRENCIES, VENDOR_OFFERS } from "@/lib/marketplace-catalog";
+import { EARNING_SOURCES, BALANCE_CATALOG, VENDOR_OFFERS } from "@/lib/marketplace-catalog";
 import { getDb } from "@/lib/db";
 import { listInsightGoals } from "@/lib/insight/goals";
 import { getActiveProfile } from "@/lib/session";
@@ -53,6 +54,7 @@ export default async function WalletsPage({
         state: "missing" as const,
         error: null,
       };
+  const amounts = balanceAmounts(wallet);
   const goals = profile ? listWishlistGoals(db, profile.id) : [];
   const materials =
     profile && wallet.itemsComplete
@@ -98,10 +100,11 @@ export default async function WalletsPage({
   const offersByCurrency = new Map<number, typeof VENDOR_OFFERS>();
   for (const offer of VENDOR_OFFERS) {
     for (const cost of offer.costs) {
-      if (cost.kind !== "currency") continue;
-      const rows = offersByCurrency.get(cost.currencyId) ?? [];
+      const key = balanceKey(cost);
+      if (key === null || key === 1) continue;
+      const rows = offersByCurrency.get(key) ?? [];
       rows.push(offer);
-      offersByCurrency.set(cost.currencyId, rows);
+      offersByCurrency.set(key, rows);
     }
   }
   const locationLabels = new Map<string, string>([["unmapped", "Account-wide or unmapped"]]);
@@ -113,11 +116,11 @@ export default async function WalletsPage({
     locationLabels.set(`region:${location.region}`, location.region);
     locationLabels.set(`map:${location.mapSlug}`, `${location.map} — ${location.region}`);
   }
-  const currencies = NON_COIN_CURRENCIES.filter((currency) => {
+  const currencies = BALANCE_CATALOG.filter((currency) => {
     const sources = earningByCurrency.get(currency.id) ?? [];
     const offers = offersByCurrency.get(currency.id) ?? [];
-    const balance = wallet.balances.has(currency.id)
-      ? (wallet.balances.get(currency.id) ?? 0)
+    const balance = amounts.has(currency.id)
+      ? (amounts.get(currency.id) ?? 0)
       : null;
     const personalized = [...sources, ...offers].some(
       (entry) =>
@@ -135,7 +138,7 @@ export default async function WalletsPage({
       },
       { show, locations, locationMode, hideEmpty },
     );
-  }).sort(walletOrder(wallet.balances, sort));
+  }).sort(walletOrder(amounts, sort));
   return (
     <div className="w-full">
       <MobilePageTitle>Balances</MobilePageTitle>
@@ -244,25 +247,30 @@ export default async function WalletsPage({
         >
           <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
             <h2 id="balance-title" className="font-display text-2xl text-paper">
-              {currencies.length.toLocaleString()} of {NON_COIN_CURRENCIES.length.toLocaleString()}{" "}
-              currencies · Held first
+              {currencies.length.toLocaleString()} of {BALANCE_CATALOG.length.toLocaleString()}{" "}
+              currencies and items · Held first
             </h2>
             <Link href="/marketplace" className="text-sm text-brass underline">
               Browse Marketplace
             </Link>
           </header>
+          {!wallet.itemsComplete && (
+            <p className="px-4 pb-4 text-sm text-mute">
+              Inventory is incomplete. + means at least this many. -- means unknown.
+            </p>
+          )}
           {wallet.state !== "fresh" && (
             <p role="status" className="px-4 pb-4 text-sm text-warn">
               {wallet.state === "missing-permission"
-                ? "Enable wallet access on your API key to see balances."
+                ? "Enable wallet access to see wallet currencies. Inventory is synced separately."
                 : wallet.state === "stale"
                   ? "Balances may be out of date."
-                  : "Balances unavailable. Sync your wallet to try again."}
+                  : "Wallet unavailable. Sync your account to try again."}
             </p>
           )}
           <div className="border-t border-line">
             {currencies.map((currency) => {
-              const balance = wallet.balances.get(currency.id);
+              const balance = amounts.get(currency.id);
               const sources = earningByCurrency.get(currency.id) ?? [];
               const wikiFallback = wikiCurrencyFallbackFor(currency.id, EARNING_SOURCES);
               const offers = offersByCurrency.get(currency.id) ?? [];
@@ -289,6 +297,7 @@ export default async function WalletsPage({
                     <div className="text-right">
                       <p className="text-lg font-semibold text-paper">
                         {formatWalletBalance(balance)}
+                        {currency.id < 0 && !wallet.itemsComplete && balance !== undefined && "+"}
                       </p>
                       {ideas.some((i) => i.check.eligible) && (
                         <p className="text-xs text-good">Within budget</p>
@@ -384,7 +393,7 @@ export default async function WalletsPage({
                           {offers.length === 1 ? "" : "s"} use this currency.
                         </p>
                         <Link
-                          href={`/marketplace?currency=${currency.id}`}
+                          href={marketplaceLink(currency.id)}
                           className="mt-3 inline-block text-sm text-brass underline"
                         >
                           Browse matching Marketplace offers
@@ -412,7 +421,7 @@ export default async function WalletsPage({
               );
             })}
             {currencies.length === 0 ? (
-              <p className="p-6 text-sm text-mute">No currencies match these filters.</p>
+              <p className="p-6 text-sm text-mute">No balances match these filters.</p>
             ) : null}
           </div>
         </section>

@@ -1,3 +1,4 @@
+import { balanceKey } from "./item-balances";
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { ActivityId } from "@/lib/activities";
@@ -404,9 +405,8 @@ export function wishlistHitTask(
     };
   }
   const source = missing
-    .filter((component) => component.kind === "currency")
     .flatMap((component) =>
-      EARNING_SOURCES.filter((candidate) => candidate.currencyId === component.currencyId).map(
+      EARNING_SOURCES.filter((candidate) => candidate.currencyId === balanceKey(component)).map(
         (candidate) => ({ component, candidate }),
       ),
     )
@@ -443,7 +443,10 @@ export function wishlistCurrencyIds(goals: WishlistGoal[]) {
   const ids = new Set<number>();
   for (const goal of goals) {
     const offer = offerById(goal.offerId);
-    for (const cost of offer?.costs ?? []) if (cost.kind === "currency") ids.add(cost.currencyId);
+    for (const cost of offer?.costs ?? []) {
+      const key = balanceKey(cost);
+      if (key !== null && key !== 1) ids.add(key);
+    }
   }
   return ids;
 }

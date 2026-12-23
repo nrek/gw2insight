@@ -1,3 +1,6 @@
+import { balanceAmounts, balanceKey, ITEM_BALANCES, marketplaceLink } from "../lib/item-balances";
+import { offerMatchesMarketplace } from "../lib/marketplace-view";
+import { wishlistCurrencyIds } from "../lib/wishlist";
 import { marketplaceColumns } from "../lib/marketplace-layout";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -138,6 +141,68 @@ function marketplaceFilters(overrides: Partial<MarketplaceFilters> = {}): Market
     ...overrides,
   };
 }
+
+test("inventory rewards combine account storage and bags without touching wallet currencies", () => {
+  const db = openDatabase(":memory:");
+  const a = createProfile(db, { name: "Alpha" });
+  const b = createProfile(db, { name: "Beta" });
+  const ore = (count: number) => ({ id: 46682, count });
+  const amounts = () => balanceAmounts(readWalletState(db, a.id));
+  assert.equal(amounts().get(-46682), undefined);
+  saveSnapshot(db, a.id, "materials", { ok: true, payload: [ore(4)] });
+  assert.equal(amounts().get(-46682), 4);
+  assert.equal(amounts().has(-79280), false);
+  saveSnapshot(db, a.id, "bank", { ok: true, payload: [ore(2)] });
+  saveSnapshot(db, a.id, "shared", { ok: true, payload: [ore(3)] });
+  saveSnapshot(db, a.id, "characters", {
+    ok: true, payload: [5, 6].map((count) => ({ bags: [{ inventory: [ore(count)] }] })),
+  });
+  const wallet = readWalletState(db, a.id);
+  wallet.balances.set(46682, 99);
+  assert.equal(balanceAmounts(wallet).get(-46682), 20);
+  assert.equal(balanceAmounts(wallet).get(46682), 99);
+  assert.equal(wallet.balances.has(-46682), false);
+  assert.equal(amounts().get(-79280), 0);
+  assert.equal(balanceAmounts(readWalletState(db, b.id)).has(-46682), false);
+  db.close();
+});
+
+test("item balances have distinct earning routes and match exact vendor costs", () => {
+  const db = openDatabase(":memory:");
+  const profile = createProfile(db, { name: "Alpha" });
+  const wallet = readWalletState(db, profile.id);
+  const keys = new Set(ITEM_BALANCES.map(({ currency }) => currency.id));
+  assert.equal(keys.size, ITEM_BALANCES.length);
+  for (const { currency, source } of ITEM_BALANCES) {
+    assert.ok(!CURRENCIES.some((c) => c.name === currency.name), currency.name);
+    assert.equal(source.currencyId, currency.id);
+    const offer = VENDOR_OFFERS.find((o) => o.availability !== "retired" &&
+      o.costs.some((cost) => balanceKey(cost) === currency.id));
+    assert.ok(offer, currency.name);
+    assert.ok(offerMatchesMarketplace(offer, marketplaceFilters({ currencyId: currency.id }), [], wallet));
+    assert.ok(wishlistCurrencyIds([fixtureGoal(offer.id)]).has(currency.id));
+  }
+  assert.equal(balanceKey({ kind: "item", itemId: 19700, name: "Mithril Ore", amount: 1 }), null);
+  assert.equal(marketplaceLink(-46682), "/marketplace?currency=-46682&mode=all&activities=all");
+  db.close();
+});
+
+test("a tracked Crystalline Ore shortfall points to Dragon's Stand", () => {
+  const db = openDatabase(":memory:");
+  const profile = createProfile(db, { name: "Ore" });
+  saveCompleteHoldings(db, profile.id);
+  const wallet = readWalletState(db, profile.id);
+  wallet.items.set(46682, 2);
+  const offer: VendorOffer = {
+    ...FIXTURE_OFFERS[0],
+    costs: [{ kind: "item", itemId: 46682, name: "Crystalline Ore", amount: 5 }],
+  };
+  const progress = wishlistProgress(fixtureGoal(), wallet, ["open-world"], [offer]);
+  const task = wishlistHitTask(progress, ["open-world"]);
+  assert.equal(task?.mapSlug, "dragons-stand");
+  assert.match(task?.detail ?? "", /13 Crystalline Ore.*Noxious Pods/);
+  db.close();
+});
 
 test("wallet balances distinguish unknown from zero and only hide known empty rows", () => {
   assert.equal(formatWalletBalance(undefined), "--");

@@ -1,7 +1,8 @@
+import { balanceAmounts, balanceKey } from "@/lib/item-balances";
 import { MarketplaceBrowser } from "@/components/marketplace-browser";
 import { readActivityPreferences, type ActivityView } from "@/lib/activities";
 import { getDb } from "@/lib/db";
-import { currentMarketplace, CURRENCIES, VENDOR_OFFERS } from "@/lib/marketplace-catalog";
+import { currentMarketplace, ALL_BALANCES, currencyById, VENDOR_OFFERS } from "@/lib/marketplace-catalog";
 import {
   buildMarketplaceResults,
   MARKETPLACE_CATEGORIES,
@@ -77,7 +78,7 @@ export default async function MarketplacePage({
     source: source === "vendor" || source === "trading-post" ? source : undefined,
     coinOnly: stringParam(params.coinOnly) === "1",
     query: stringParam(params.q).toLowerCase().trim(),
-    currencyId: numberParam(params.currency, 0, 0, Number.MAX_SAFE_INTEGER) || null,
+    currencyId: numberParam(params.currency, 0, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER) || null,
     mapSlug: stringParam(params.map),
     categories,
     activities,
@@ -101,19 +102,21 @@ export default async function MarketplacePage({
   const pageCount = Math.max(1, Math.ceil(results.filteredTotal / pageSize));
   const page = Math.min(pageCount, requestedPage);
   const rewards = results.rewards.slice((page - 1) * pageSize, page * pageSize);
+  const amounts = balanceAmounts(wallet);
   const relevantCurrencyIds = [
     ...new Set(
       rewards.flatMap((reward) =>
-        reward.offer.costs.flatMap((cost) =>
-          cost.kind === "currency" ? [cost.currencyId] : cost.kind === "coin" ? [1] : [],
-        ),
+        reward.offer.costs.flatMap((cost) => {
+          const key = balanceKey(cost);
+          return key === null ? [] : [key];
+        }),
       ),
     ),
   ].slice(0, 8);
   const walletSummary = relevantCurrencyIds.flatMap((id) => {
-    const currency = CURRENCIES.find((candidate) => candidate.id === id);
+    const currency = currencyById(id);
     return currency
-      ? [{ id, name: currency.name, icon: currency.icon, amount: wallet.balances.get(id) ?? null }]
+      ? [{ id, name: currency.name, icon: currency.icon, amount: id < 0 && !wallet.itemsComplete ? null : amounts.get(id) ?? null }]
       : [];
   });
   const fallbackReason =
@@ -133,7 +136,7 @@ export default async function MarketplacePage({
       filters={filters}
       categories={[...MARKETPLACE_CATEGORIES]}
       categoryCounts={results.categoryCounts}
-      currencyNames={Object.fromEntries(CURRENCIES.map((currency) => [currency.id, currency.name]))}
+      currencyNames={Object.fromEntries(ALL_BALANCES.map((currency) => [currency.id, currency.name]))}
       wallet={walletSummary}
       walletState={wallet.state}
       fallbackReason={fallbackReason}
@@ -142,11 +145,11 @@ export default async function MarketplacePage({
       total={results.filteredTotal}
       fullCatalogTotal={catalog.rewardCount}
       savedCount={goals.length}
-      currencyOptions={CURRENCIES.filter(
+      currencyOptions={ALL_BALANCES.filter(
         (currency) =>
           currency.id === 1 ||
           VENDOR_OFFERS.some((offer) =>
-            offer.costs.some((cost) => cost.kind === "currency" && cost.currencyId === currency.id),
+            offer.costs.some((cost) => balanceKey(cost) === currency.id),
           ),
       ).map((currency) => ({ id: currency.id, name: currency.name }))}
       mapOptions={[
