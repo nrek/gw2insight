@@ -13,6 +13,7 @@ import { ActivityControls } from "@/components/activity-controls";
 import { SIM_PREFIX, SIM_CHARACTER } from "@/lib/constants";
 import { CharacterPicker, type RosterChoice } from "@/components/character-picker";
 import { preparationStep } from "@/lib/first-today";
+import { scheduleVaultRefresh } from "@/lib/vault-refresh";
 import { FirstTodayPreparation } from "@/components/first-today-preparation";
 import { ProfileMark, ProfileSelect } from "@/components/profile-select";
 import { SyncBar } from "@/components/sync-bar";
@@ -501,13 +502,10 @@ function ProfileShell({
       currentResource: null,
     });
     let cancelled = false;
-    let timer = 0;
     let poll = 0;
     let syncing = false;
     let shellPainted = false;
-    const refreshInterval = 5 * 60_000;
     const checkedAt = scheduleTime ? Date.parse(scheduleTime) : Number.NaN;
-    let nextDueAt = preparing ? 0 : Number.isFinite(checkedAt) ? checkedAt + refreshInterval : 0;
 
     async function readProgress() {
       if (!syncing || cancelled) return;
@@ -583,34 +581,17 @@ function ProfileShell({
         if (!cancelled) setFirstTodayError("The account refresh could not reach the server.");
       } finally {
         syncing = false;
-        nextDueAt = Date.now() + refreshInterval;
         window.clearInterval(poll);
         if (!cancelled)
           setSync((current) => ({ ...current, running: false, currentResource: null }));
       }
     }
 
-    function arm() {
-      window.clearTimeout(timer);
-      const delay =
-        document.visibilityState === "hidden" ? 30_000 : Math.max(1_000, nextDueAt - Date.now());
-      timer = window.setTimeout(async () => {
-        await tick();
-        if (!cancelled) arm();
-      }, delay);
-    }
-
-    function onVisibility() {
-      if (document.visibilityState === "visible" && Date.now() >= nextDueAt) void tick();
-    }
-
-    arm();
-    document.addEventListener("visibilitychange", onVisibility);
+    const stop = scheduleVaultRefresh(checkedAt, () => refreshPage.current(), tick);
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      stop();
       window.clearInterval(poll);
-      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [entered, hasApiKey, activeId, preparing, scheduleTime, retryNonce]);
 

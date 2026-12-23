@@ -117,11 +117,11 @@ function VaultGroup({
             <VaultCountdown period={period} initialNow={initialNow} />
           </div>
         </div>
-      ) : lane.status === "ready" || lane.status === "expired" ? (
+      ) : (
         <div className="mt-1">
           <VaultCountdown period={period} initialNow={initialNow} />
         </div>
-      ) : null}
+      )}
       {lane.error ? <p className="mt-2 text-sm text-bad">{lane.error}</p> : null}
       {hasApiKey && lane.status === "missing" && !lane.error ? (
         <p className="mt-2 text-sm text-mute">{title} quests appear after the first sync.</p>

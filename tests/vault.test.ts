@@ -6,6 +6,8 @@ import type { Gw2Result } from "../lib/gw2";
 import { createProfile, getProfile } from "../lib/profiles";
 import { readSnapshots, saveSnapshot } from "../lib/snapshots";
 import { syncProfile } from "../lib/sync";
+import { scheduleVaultRefresh } from "../lib/vault-refresh";
+import { vaultView } from "../lib/view";
 import {
   completedCount,
   currentPeriodStart,
@@ -46,6 +48,73 @@ const daily = {
     },
   ],
 };
+
+test("open tab expires at UTC reset, queues one follow-up and catches a hidden weekly reset", async (t) => {
+  const midnight = Date.parse("2026-12-07T00:00:00Z");
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: midnight - 2_000 });
+  const doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  const win = Object.assign(new EventTarget(), { setTimeout, clearTimeout });
+  Object.assign(globalThis, { document: doc, window: win });
+  t.after(() => {
+    Reflect.deleteProperty(globalThis, "document");
+    Reflect.deleteProperty(globalThis, "window");
+  });
+  const events: string[] = [];
+  let finish!: () => void;
+  const stop = scheduleVaultRefresh(
+    Date.now() - 299_000,
+    () => events.push("expire"),
+    () => {
+      events.push("sync");
+      return new Promise<void>((resolve) => { finish = resolve; });
+    },
+  );
+  t.mock.timers.tick(1_000);
+  assert.deepEqual(events, ["sync"]);
+  t.mock.timers.tick(1_000);
+  assert.deepEqual(events, ["sync", "expire"]);
+  finish();
+  await Promise.resolve();
+  assert.deepEqual(events, ["sync", "expire", "sync"]);
+  finish();
+  await Promise.resolve();
+  doc.visibilityState = "hidden";
+  doc.dispatchEvent(new Event("visibilitychange"));
+  t.mock.timers.tick(450 * 60_000);
+  assert.equal(events.length, 3);
+  doc.visibilityState = "visible";
+  doc.dispatchEvent(new Event("visibilitychange"));
+  win.dispatchEvent(new Event("pageshow"));
+  assert.deepEqual(events, ["sync", "expire", "sync", "expire", "sync"]);
+  stop();
+  finish();
+  await Promise.resolve();
+  t.mock.timers.tick(86_400_000);
+  assert.equal(events.length, 5);
+});
+
+test("both accounts roll over together and retain independent progress after publication", () => {
+  const db = openDatabase(":memory:");
+  const midnight = new Date("2026-12-07T00:00:00Z");
+  const weekly = new Date("2026-12-07T07:30:00Z");
+  const ids = ["Alpha", "Beta"].map((name) =>
+    createProfile(db, { name, apiKey: "test-key", permissions: ["account", "progression"] }).id,
+  );
+  const view = (id: string, now: Date) => vaultView(readSnapshots(db, id, now), now);
+  for (const id of ids) {
+    for (const resource of ["vault_daily", "vault_weekly"] as const)
+      saveSnapshot(db, id, resource, { ok: true, payload: daily }, "2026-12-06T23:59:59.000Z");
+    assert.equal(view(id, midnight).daily.status, "expired");
+    assert.equal(view(id, midnight).weekly.completed, 2);
+    saveSnapshot(db, id, "vault_daily", {
+      ok: true, payload: { ...daily, meta_progress_current: id === ids[0] ? 2 : 0 },
+    }, midnight.toISOString());
+  }
+  assert.equal(view(ids[0], weekly).daily.completed, 2);
+  assert.equal(view(ids[1], weekly).daily.completed, 0);
+  for (const id of ids) assert.equal(view(id, weekly).weekly.status, "expired");
+  db.close();
+});
 
 test("guide keeps stale reports, drops credited IDs and reopens fresh contradictions", () => {
   const marks = { a: 100, b: 200 };
